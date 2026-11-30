@@ -4,15 +4,17 @@
 Checks, per SKILL.md:
   - frontmatter parses as YAML and has name, description, metadata.status
   - name matches the folder, is kebab-case, at most 64 chars, and is unique
-  - description is at most 1024 chars
+  - description is at most MAX_DESC chars: it is loaded into every session, so keep it to what the
+    skill does and the words that should trigger it
   - metadata.parent, when set, names an existing skill
   - a finished skill is listed in its product's .claude-plugin/plugin.json; a draft (TODO in
     description) is not, so stubs never ship
   - SKILL.md is at most MAX_LINES lines
   - stable skills have every required section
 
-Also checks that every plugin.json skill path and marketplace.json plugin source exists, and that
-OLAKE_VERSION (the one OLake release every skill is verified against) is a vX.Y.Z tag.
+Also checks that every plugin.json skill path and marketplace.json plugin source exists, that
+olake-go/OLAKE_VERSION (the one OLake release every skill is verified against) is a vX.Y.Z tag, and that
+every link to the olake repo at a tag uses that tag.
 Exits 1 on any error.
 """
 
@@ -25,7 +27,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_LINES = 200
+MAX_DESC = 300
 VERSION_RE = re.compile(r"^v\d+\.\d+\.\d+$")
+OLAKE_LINK_RE = re.compile(r"github\.com/datazip-inc/olake/(?:blob|tree)/(v\d+\.\d+\.\d+)/")
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 STATUSES = {"stable", "experimental"}
 REQUIRED_SECTIONS = [
@@ -77,8 +81,8 @@ def check_skill(path, data, text):
     desc = data.get("description")
     if not isinstance(desc, str) or not desc.strip():
         error(path, "missing description")
-    elif len(desc) > 1024:
-        error(path, f"description is {len(desc)} chars, max 1024")
+    elif len(desc) > MAX_DESC:
+        error(path, f"description is {len(desc)} chars, max {MAX_DESC}; keep what it does and its triggers")
 
     meta = data.get("metadata") or {}
     if not isinstance(meta, dict):
@@ -144,13 +148,18 @@ def check_marketplace():
 
 
 def check_olake_version():
-    path = ROOT / "OLAKE_VERSION"
+    path = ROOT / "olake-go" / "OLAKE_VERSION"
     if not path.is_file():
         error(path, "missing; it holds the OLake release the skills are verified against, e.g. v1.2.0")
         return
     version = path.read_text(encoding="utf-8").strip()
     if not VERSION_RE.match(version):
         error(path, f"must be one vX.Y.Z tag, got {version!r}")
+        return
+    for md in sorted((ROOT / "olake-go").rglob("*.md")):
+        for tag in set(OLAKE_LINK_RE.findall(md.read_text(encoding="utf-8"))):
+            if tag != version:
+                error(md, f"links to olake at {tag}; OLAKE_VERSION is {version}")
 
 
 def main():
