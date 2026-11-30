@@ -13,7 +13,7 @@ Checks, per SKILL.md:
   - stable skills have every required section
 
 Also checks that every plugin.json skill path and marketplace.json plugin source exists, that
-olake/OLAKE_VERSION (the one OLake release every skill is verified against) is a vX.Y.Z tag, and that
+olake-go/OLAKE_VERSION (the one OLake release every skill is verified against) is a vX.Y.Z tag, and that
 every link to the olake repo at a tag uses that tag.
 Exits 1 on any error.
 """
@@ -148,7 +148,7 @@ def check_marketplace():
 
 
 def check_olake_version():
-    path = ROOT / "olake" / "OLAKE_VERSION"
+    path = ROOT / "olake-go" / "OLAKE_VERSION"
     if not path.is_file():
         error(path, "missing; it holds the OLake release the skills are verified against, e.g. v1.2.0")
         return
@@ -156,7 +156,7 @@ def check_olake_version():
     if not VERSION_RE.match(version):
         error(path, f"must be one vX.Y.Z tag, got {version!r}")
         return
-    for md in sorted((ROOT / "olake").rglob("*.md")):
+    for md in sorted((ROOT / "olake-go").rglob("*.md")):
         for tag in set(OLAKE_LINK_RE.findall(md.read_text(encoding="utf-8"))):
             if tag != version:
                 error(md, f"links to olake at {tag}; OLAKE_VERSION is {version}")

@@ -13,7 +13,7 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 
 | Agent | Install |
 | --- | --- |
-| Claude Code | `/plugin marketplace add datazip-inc/ai-skills`, then `/plugin install olake@olake-ai-skills` |
+| Claude Code | `/plugin marketplace add datazip-inc/ai-skills`, then `/plugin install olake-go@olake-ai-skills` |
 | Cursor, Codex, Copilot, Cortex Code and other `SKILL.md` agents | `npx skills add datazip-inc/ai-skills` |
 | Any agent, no install | `git clone https://github.com/datazip-inc/ai-skills && cd ai-skills`, then start the agent there. `AGENTS.md` (and `CLAUDE.md`) point it to the skills. |
 | Any agent that can fetch URLs | Ask it: "Install the OLake skills from https://github.com/datazip-inc/ai-skills" |
@@ -36,31 +36,31 @@ The skills write secrets as placeholders, never print them, and ask before anyth
 
 ## Skill map
 
-The `olake/` folder mirrors the [olake-go repo](https://github.com/datazip-inc/olake-go) layout.
+The `olake-go/` folder mirrors the [olake-go repo](https://github.com/datazip-inc/olake-go) layout.
 
 | Folder | Skill | What it does |
 | --- | --- | --- |
-| `olake/olake-protocol/` | `olake-protocol` | Base skill: spec, check, discover, sync, clear and verify for any source and destination |
-| `olake/drivers/olake-driver-abstract/` | `olake-driver-abstract` | Shared source behaviour: sync modes, backfill, CDC, incremental, prerequisites |
-| `olake/drivers/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
-| `olake/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
-| `olake/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
-| `olake/deploy/olake-deploy-docker-compose/` | `olake-deploy-docker-compose` | Run OLake locally with docker compose |
-| `olake/deploy/olake-deploy-helm/` | `olake-deploy-helm` | Run OLake on Kubernetes with the Helm chart |
-| `olake/olake-troubleshoot/` | `olake-troubleshoot` | Logs, stage triage, error to fix |
+| `olake-go/olake-protocol/` | `olake-protocol` | Base skill: spec, check, discover, sync, clear and verify for any source and destination |
+| `olake-go/drivers/olake-driver-abstract/` | `olake-driver-abstract` | Shared source behaviour: sync modes, backfill, CDC, incremental, prerequisites |
+| `olake-go/drivers/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
+| `olake-go/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
+| `olake-go/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
+| `olake-go/deploy/olake-deploy-docker-compose/` | `olake-deploy-docker-compose` | Run OLake locally with docker compose |
+| `olake-go/deploy/olake-deploy-helm/` | `olake-deploy-helm` | Run OLake on Kubernetes with the Helm chart |
+| `olake-go/olake-troubleshoot/` | `olake-troubleshoot` | Logs, stage triage, error to fix |
 
-`olake/features/` holds cross-cutting feature skills, and `olake/experimental/` holds skills for features
+`olake-go/features/` holds cross-cutting feature skills, and `olake-go/experimental/` holds skills for features
 that are on `staging` and not yet released.
 
 ## Contributing
 
-1. Copy `template/SKILL.md.tmpl` to `olake/<group>/<skill-name>/SKILL.md`. The folder name must match
+1. Copy `template/SKILL.md.tmpl` to `olake-go/<group>/<skill-name>/SKILL.md`. The folder name must match
    `name` in the frontmatter.
-2. Add the skill path to `olake/.claude-plugin/plugin.json` once it is written. Drafts (`TODO` in
+2. Add the skill path to `olake-go/.claude-plugin/plugin.json` once it is written. Drafts (`TODO` in
    `description`) stay out of it, so they do not ship. Then run `python tools/gen_matrix.py` to add it
-   to `olake/olake-protocol/references/compatibility-matrix.md`; never edit that file by hand.
+   to `olake-go/olake-protocol/references/compatibility-matrix.md`; never edit that file by hand.
 
-`olake/OLAKE_VERSION` is the one
+`olake-go/OLAKE_VERSION` is the one
 [olake-go release](https://github.com/datazip-inc/olake-go/releases) every skill is verified against.
 It ships with the plugin and is the default image tag of `run_sync.sh`. After re-checking the skills
 against a new release, bump it there and run `python tools/gen_config_refs.py`; `validate.py` fails on

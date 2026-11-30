@@ -6,7 +6,7 @@
 #   <source>       postgres mysql mongodb mssql oracle db2 s3 kafka
 #   <CONFIG_DIR>   folder with source.json and destination.json
 # Options:
-#   --tag <tag>        image tag (default: $OLAKE_TAG, else olake/OLAKE_VERSION)
+#   --tag <tag>        image tag (default: $OLAKE_TAG, else olake-go/OLAKE_VERSION)
 #   --network <name>   docker network, e.g. olake-poc for the local Iceberg stack
 #   --stages <list>    comma-separated, default check,discover,sync
 #                      (check = check-source,check-destination)
