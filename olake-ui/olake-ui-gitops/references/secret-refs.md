@@ -108,6 +108,42 @@ kubectl -n <ns> label secret pg-creds olake.io/managed=true
 
 Then `"password": "${secrets:pg-creds#password}"`.
 
+A Secret made by an operator needs the label on the Secret the operator writes, not on the operator's own object.
+Without it, the reference fails with `Secret "<name>" not found in namespace <ns>, or not labelled olake.io/managed=true`.
+Set it in the operator's template for the target Secret; check each field against the operator version in use:
+
+| Operator | Object | Where the label goes |
+| --- | --- | --- |
+| External Secrets Operator | `ExternalSecret` | `spec.target.template.metadata.labels` |
+| Sealed Secrets | `SealedSecret` | `spec.template.metadata.labels` |
+| Vault Secrets Operator | `VaultStaticSecret`, `VaultDynamicSecret` | `spec.destination.labels` |
+
+```yaml
+apiVersion: external-secrets.io/v1     # v1beta1 before release v0.17
+kind: ExternalSecret
+metadata:
+  name: pg-creds
+spec:
+  secretStoreRef:
+    name: <store>
+    kind: SecretStore
+  target:
+    name: pg-creds
+    template:
+      metadata:
+        labels:
+          olake.io/managed: "true"
+  data:
+    - secretKey: password
+      remoteRef:
+        key: <path in the secret store>
+```
+
+- Never add `olake.io/kind` to such a Secret: with it, olake-ui reads the Secret as a source or destination manifest.
+- When the operator rotates the Secret, the new value reaches OLake at the next refresh interval, or at once with a re-sync (Rotation and errors).
+- The operator and olake-ui's direct cloud providers (`${aws-sm:...}` and the others) do the same job.
+  Use the operator when the cluster already runs it, so olake-ui needs no cloud identity of its own; use a direct provider otherwise.
+
 ### Environment variable
 
 In docker compose, put the value in the stack's `.env` and pass it to olake-ui only (`olake-ui-deploy` references/settings.md, GitOps file mode):
