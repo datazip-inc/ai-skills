@@ -1,7 +1,7 @@
 # Settings
 
 Every setting goes in `compose.override.yml`, next to `docker-compose-v1.yml`, and takes effect with the start command of step 4.
-**The** downloaded compose file is never edited: an upgrade replaces it, and a setting written there would be lost.
+The downloaded compose file is never edited: an upgrade replaces it, and a setting written there would be lost.
 Compose merges the override into the compose file: an `environment` key replaces the same key, and a volume replaces the one with the same container path.
 Read from olake-ui `docker-compose-v1.yml` and `server/conf/app.yaml` at v0.9.3, and the worker's `constants/env.go` at olake-helm v0.5.1.
 
@@ -69,6 +69,16 @@ services:
       PASSWORD: "<PASSWORD>"
       EMAIL: "<email>"
 ```
+
+The gate of step 4 logs in as `admin` / `password` unless it is given the login in its environment:
+
+```bash
+export OLAKE_USERNAME='<user>'
+read -rs OLAKE_PASSWORD && export OLAKE_PASSWORD      # type the password; it is not shown
+${CLAUDE_SKILL_DIR}/scripts/compose-gate.sh <project> ~/olake
+```
+
+With the wrong login it ends, at its timeout, with `GATE FAIL: POST .../login returned 401`, on a stack that is otherwise up.
 
 ## Encryption key for stored configs
 
@@ -253,6 +263,8 @@ services:
     ports: !override
       - "8080:8000"
 ```
+
+Give the gate of step 4 the new address as its fourth argument, after the timeout: `${CLAUDE_SKILL_DIR}/scripts/compose-gate.sh <project> ~/olake 180 http://localhost:8080`.
 
 ## Temporal UI
 

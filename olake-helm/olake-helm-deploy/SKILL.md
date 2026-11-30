@@ -103,7 +103,8 @@ Write the flag out on every call; never keep it in a shell variable, which zsh d
    ${CLAUDE_SKILL_DIR}/scripts/k8s-gate.sh ~/olake-helm/kubeconfig olake 600
    ```
 
-   The gate polls every 10 seconds and stops at the first broken state: a crash loop, an image that cannot be pulled, a pod that cannot be scheduled, or a failed Job.
+   The gate polls every 10 seconds and stops at the first broken state: a crash loop, an image that cannot be pulled, or a failed Job.
+   A pod that cannot be scheduled only waits, since an autoscaler may add a node: on such a cluster, pass a longer limit than 600 seconds.
    It ends with `GATE PASS` and the image of each Deployment, or `GATE FAIL: <reason>` with the latest warning events.
    On a failure, stop helm (`kill "$(cat ~/olake-helm/helm.pid)"`) before fixing the cause.
 6. Reach the UI:

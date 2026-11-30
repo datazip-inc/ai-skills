@@ -104,7 +104,7 @@ Run builds in the background, write output to `<run-dir>/logs/build-<image>.log`
 The UI and worker builds can run alongside the driver builds, but build the drivers of one olake checkout one at a time: each also compiles the Iceberg Java writer in the same folder, and two at once fail with `Non-readable POM`.
 
 Check, for each image: its `olake.test.sha` and `olake.test.diff` labels match the values recorded before the build; a build that silently did not run leaves an older image with the same tag.
-A build can edit files git tracks, such as `go.work.sum`: run `checkout-info.sh --compare <path> <run-dir>/snapshot-<repo>.tsv`, restore each `REVERT` file with `git -C <path> checkout -- <file>`, and report `ASK` and `NEW` files without touching them.
+A build can edit files git tracks, such as `go.work.sum`: run `checkout-info.sh --compare <path> <run-dir>/snapshot-<repo>.tsv`, restore each `REVERT` file with `git -C <path> checkout -- <file>`, and report `ASK`, `NEW` and `LOST` files without touching them (`LOST`: the build undid an uncommitted edit of the user's).
 
 ## 4. Deploy
 
@@ -181,7 +181,7 @@ Poll every 15 seconds; the gate scripts and `api-op.py` poll on their own and re
 | Step | Fails at once on | Silence limit |
 | --- | --- | --- |
 | Image build | The build command exits non-zero, or its log shows `ERROR` or `failed to solve` | No new log line for 3 minutes |
-| Stack up | What `compose-gate.sh` or `kind-gate.sh` reports as broken: a crash loop, a failed one-shot or Job, an unhealthy service, an image that cannot be pulled, a pod that cannot be scheduled | The gate's timeout: 180 s on compose, 300 s on kind |
+| Stack up | What `compose-gate.sh` or `kind-gate.sh` reports as broken: a crash loop, a failed one-shot or Job, an unhealthy service, a stopped service, an image that cannot be pulled | The gate's timeout: 180 s on compose, 300 s on kind |
 | Spec, test connection, discover | The operation is `failed`, or the API returns an error | 2 minutes |
 | Sync | A job task that stopped running without success, or an `error` or `fatal` line in `olake.log` or `worker.log` | No new `olake.log` line for 2 minutes |
 

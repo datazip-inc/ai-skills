@@ -1,18 +1,25 @@
 #!/bin/bash
 # Deploy gate for the OLake Helm chart on any Kubernetes cluster: wait until every workload is ready, and stop at the first broken state
 # instead of waiting out the timeout. Reads the workloads from the namespace itself, so it needs no list of names.
+# Used by the olake-helm-deploy skill (k8s-gate.sh) and the olake-e2e-test skill (kind-gate.sh): keep the two copies identical.
 #
 # Usage: <this script> <kubeconfig> [namespace] [timeout-seconds]
 #   kubeconfig       the kubeconfig file whose current context is the target cluster
 #   namespace        default olake
-#   timeout-seconds  default 300: a first install on kind takes about 2 minutes with the images loaded
+#   timeout-seconds  default 300: a first install takes about 2 minutes with the images on the nodes; give more on a
+#                    cluster that pulls every image or adds nodes on demand
 #
 # Ready means: every Deployment and StatefulSet finished its rollout with all replicas ready, and every Job succeeded.
 # Run it after the change is applied (helm install started, or helm upgrade returned), so it sees the new spec.
 # Broken means, seen in two polls in a row: a container that crashed (CrashLoopBackOff, or terminated with Error or
-# OOMKilled, outside a Job), an image that cannot be pulled or used, a pod that cannot be scheduled, or a Job marked
-# Failed. Two polls, so a state that clears by itself does not fail the gate. The chart's init containers wait for
-# their dependencies, so a normal install never crashes a container.
+# OOMKilled, outside a Job), an image that cannot be pulled or used, or a Job marked Failed. Two polls, so a state
+# that clears by itself does not fail the gate. The chart's init containers wait for their dependencies, so a normal
+# install never crashes a container.
+# A pod that cannot be scheduled is waiting, not broken: a cluster autoscaler may still add a node. It fails the gate
+# only at the timeout.
+# Pods the worker starts are not part of the deploy and are left out: task pods (label olake.io/operation-type), whose
+# failure is a task's result, and GitOps failure indicators (label olake.io/indicator=true), which end in Error by
+# design and stay until their manifest is fixed.
 # Prints one line per poll while waiting, and ends with "GATE PASS" (exit 0), or "GATE FAIL: <reason>" with the
 # workloads and the latest warning events (exit 1). Exit 2 on bad input.
 set -u
@@ -36,7 +43,7 @@ jobs() {
   k get jobs -o jsonpath='{range .items[*]}{.metadata.name}|{.status.succeeded}|{.status.conditions[?(@.type=="Failed")].status}{"\n"}{end}' 2> /dev/null
 }
 pods() {
-  k get pods -o jsonpath='{range .items[*]}{.metadata.name}|{.metadata.ownerReferences[0].kind}|{range .status.initContainerStatuses[*]}{.state.waiting.reason} {.state.terminated.reason} {end}{range .status.containerStatuses[*]}{.state.waiting.reason} {.state.terminated.reason} {end}|{.status.conditions[?(@.type=="PodScheduled")].reason}{"\n"}{end}' 2> /dev/null
+  k get pods -o jsonpath='{range .items[*]}{.metadata.name}|{.metadata.ownerReferences[0].kind}|{range .status.initContainerStatuses[*]}{.state.waiting.reason} {.state.terminated.reason} {end}{range .status.containerStatuses[*]}{.state.waiting.reason} {.state.terminated.reason} {end}|{.status.conditions[?(@.type=="PodScheduled")].reason}|{.metadata.labels.olake\.io/operation-type}{.metadata.labels.olake\.io/indicator}{"\n"}{end}' 2> /dev/null
 }
 
 report() {
@@ -63,8 +70,9 @@ while :; do
     if [ "$failed" = True ]; then broken="$broken job/$name(Failed)"
     elif [ -z "$ok" ]; then waiting="$waiting job/$name"; fi
   done <<< "$j"
-  while IFS='|' read -r name owner reasons scheduled; do
+  while IFS='|' read -r name owner reasons scheduled worker_pod; do
     [ -n "$name" ] || continue
+    [ -z "$worker_pod" ] || continue # a task pod or a GitOps failure indicator: not part of the deploy
     state=""
     for r in $reasons; do
       case $r in
@@ -76,7 +84,7 @@ while :; do
       esac
     done
     [ -n "$state" ] && broken="$broken pod/$name($state)"
-    [ "$scheduled" = Unschedulable ] && broken="$broken pod/$name(Unschedulable)"
+    [ "$scheduled" = Unschedulable ] && waiting="$waiting pod/$name(Unschedulable)"
   done <<< "$p"
 
   if [ -n "$broken" ] && [ "$broken" = "$broken_before" ]; then

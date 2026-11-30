@@ -1,6 +1,5 @@
 # How OLake UI behaves when things change
 
-
 ## Streams catalog formats
 
 | Format | Fields | Driver versions |

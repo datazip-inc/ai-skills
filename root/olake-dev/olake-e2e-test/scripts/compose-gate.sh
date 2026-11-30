@@ -2,18 +2,22 @@
 # Deploy gate for the OLake compose stack: wait until every service is ready, log in, and show the images in use.
 # Reads the services from the running project itself, so it needs no list of service names.
 #
+# Used by the olake-ui-deploy and olake-e2e-test skills: keep the two copies identical.
+#
 # Usage: compose-gate.sh <project> <run-dir> [timeout-seconds] [ui-url]
-#   project          the stack's compose project, olake-dev-<run-id>
+#   project          the stack's compose project: the stack folder's name, or the name given with -p
 #   run-dir          the login cookie jar is written to <run-dir>/cookies.txt
-#   timeout-seconds  default 180: the "stack up" limit in the skill's Waits table
-#   ui-url           default http://localhost:8000
+#   timeout-seconds  default 180: a start with the images already pulled takes about a minute
+#   ui-url           default http://localhost:8000; pass it when the UI is published on another host port
+# Environment: OLAKE_USERNAME and OLAKE_PASSWORD, the admin login, when it is not the default admin / password.
 #
 # Ready means: a service with a healthcheck is healthy, a one-shot service (migration, signup-init) exited 0
 # (signup-init may exit 1 with HTTP 409 on a later start, when the admin user already exists),
-# and every other service is running. Then POST /login with the default admin login must return 200.
+# and every other service is running. Then POST /login with the admin login must return 200.
 # It stops at the first broken state instead of waiting out the timeout: a one-shot that stays failed or a service
 # that stays unhealthy across two polls, or a long-running service (restart always or unless-stopped) restarted twice
-# during the gate. Long-running services start behind service_healthy conditions, so a normal start never restarts one.
+# during the gate, or a long-running service that is stopped (exited, whatever its exit code).
+# Long-running services start behind service_healthy conditions, so a normal start never restarts one.
 # Prints one line per poll while waiting, then one line per service, the login result and the images,
 # and ends with "GATE PASS" (exit 0) or "GATE FAIL: <reason>" (exit 1). Exit 2 on bad input.
 set -u
@@ -36,6 +40,8 @@ restarts() {
     $(docker compose -p "$project" ps -aq 2> /dev/null) 2> /dev/null | awk -F'|' '$3 == "always" || $3 == "unless-stopped" { print $1 "|" $2 }'
 }
 restarts_at_start=$(restarts)
+# True for a long-running service. Read on each call: a container created late is not in restarts_at_start.
+long_running() { restarts | grep -q "^$1|"; }
 
 while :; do
   rows=$(services)
@@ -47,11 +53,13 @@ while :; do
       running/healthy | running/) ;;                      # ready; no healthcheck means running is enough
       exited/*)
         # signup-init runs again on every "up" and gets HTTP 409 once the admin user exists: that is done, not failed.
-        if [ "$code" != 0 ] && ! { [ "$svc" = signup-init ] && docker compose -p "$project" logs signup-init 2> /dev/null | grep -q 'HTTP 409'; }; then
+        if long_running "$svc"; then
+          failed="$failed $svc(stopped, exit=$code)" # only a one-shot may end; Docker restarts these unless someone stopped them
+        elif [ "$code" != 0 ] && ! { [ "$svc" = signup-init ] && docker compose -p "$project" logs signup-init 2> /dev/null | grep -q 'HTTP 409'; }; then
           failed="$failed $svc(exit=$code)"
         fi ;;
       running/unhealthy) failed="$failed $svc(unhealthy)" ;;
-      *) waiting="$waiting $svc($state${health:+/$health})" ;; # created, restarting, starting, unhealthy
+      *) waiting="$waiting $svc($state${health:+/$health})" ;; # created, restarting, running/starting
     esac
   done <<< "$rows"
   # A crash loop: the restart count only grows, so one poll is enough evidence.
@@ -85,10 +93,12 @@ done
 printf '%s\n' "$rows" | awk -F'|' '{ printf "%s %s %s exit=%s\n", $1, $2, ($3 == "" ? "-" : $3), $4 }'
 
 # Healthy does not always mean serving: the login is the real readiness check, and its cookie is reused later.
+json_string() { local s=${1//\\/\\\\}; printf '"%s"' "${s//\"/\\\"}"; }
+login_body="{\"username\":$(json_string "${OLAKE_USERNAME:-admin}"),\"password\":$(json_string "${OLAKE_PASSWORD:-password}")}"
 code=000
 while :; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -c "$run_dir/cookies.txt" -H 'Content-Type: application/json' \
-    -d '{"username":"admin","password":"password"}' "$url/login" || true)
+    -d "$login_body" "$url/login" || true)
   [ "$code" = 200 ] && break
   [ "$(date +%s)" -ge "$deadline" ] && { echo "GATE FAIL: POST $url/login returned $code"; exit 1; }
   sleep "$poll"
