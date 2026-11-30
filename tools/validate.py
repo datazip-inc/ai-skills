@@ -120,22 +120,35 @@ def check_plugin(plugin_dir, skill_dirs):
 
 
 def check_marketplace():
+    """Check the marketplace manifest and return the plugin directories it lists."""
     manifest = ROOT / ".claude-plugin" / "marketplace.json"
     if not manifest.is_file():
-        return
+        return []
     try:
         plugins = json.loads(manifest.read_text(encoding="utf-8")).get("plugins", [])
     except json.JSONDecodeError as exc:
         error(manifest, f"invalid JSON: {exc}")
-        return
+        return []
+    listed = []
     for plugin in plugins:
         source = plugin.get("source")
-        if isinstance(source, str) and not (ROOT / source / ".claude-plugin" / "plugin.json").is_file():
+        if not isinstance(source, str):
+            continue
+        if (ROOT / source / ".claude-plugin" / "plugin.json").is_file():
+            listed.append((ROOT / source).resolve())
+        else:
             error(manifest, f"plugin '{plugin.get('name')}' source '{source}' has no .claude-plugin/plugin.json")
+    return listed
 
 
 def main():
-    plugin_dirs = [p.parent.parent for p in ROOT.glob("*/.claude-plugin/plugin.json")]
+    # Plugins listed in the marketplace can sit at any depth (root/olake-dev); the glob also
+    # catches a top-level plugin that is not listed yet.
+    plugin_dirs = check_marketplace()
+    for manifest in sorted(ROOT.glob("*/.claude-plugin/plugin.json")):
+        plugin_dir = manifest.parent.parent.resolve()
+        if plugin_dir not in plugin_dirs:
+            plugin_dirs.append(plugin_dir)
     names = {}
     parents = []
 
@@ -157,8 +170,6 @@ def main():
     for path, parent in parents:
         if parent not in names:
             error(path, f"metadata.parent '{parent}' is not an existing skill")
-
-    check_marketplace()
 
     if errors:
         print("\n".join(errors))

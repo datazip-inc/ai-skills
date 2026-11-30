@@ -2,6 +2,7 @@
 name: olake-e2e-test
 description: "Tests an OLake feature or code change end to end across the olake, olake-ui and olake-helm repos, or sets up the full stack from chosen branches for manual testing: builds the changed repos, deploys with docker compose or on Kubernetes, creates source, destination and job, runs check, discover and sync, verifies the data with Spark and reports expected against actual. Use when the user says 'test if X works', 'check X with my current changes', 'spin up the full OLake stack from my branch', 'set up OLake from staging so I can test', 'does this change break staging', or asks what a change in one OLake repo affects in the others. Do NOT use to run released OLake for a POC or a customer setup, use olake-protocol for that."
 metadata:
+  olake_version: "staging: builds each repo from the given branch"
   status: experimental
   verified: "2026-11-17, staging olake 753a6008, olake-ui e55bfae3, olake-helm 879d839"
 ---
@@ -29,10 +30,9 @@ Work through the steps in order without waiting for approval, and pass each chec
 8. Locally built images get the run tag, never `latest` and never a release tag such as `v1.2.0` or `v99.0.0`, and are never pulled over.
    A local image with a release tag outlives the stack and is later taken for the real release.
 9. Set `TELEMETRY_DISABLED=true` on the UI and the worker, so tests never reach usage stats.
-10. Before planning, read [references/pitfalls.md](references/pitfalls.md): lessons that apply to every step.
+10. Before planning, read [references/pitfalls.md](references/pitfalls.md): lessons that apply to every step; look up an error message in [references/errors.md](references/errors.md) before reading code.
 11. Touch only Docker objects the skill's own stacks created.
     A stack's compose project is `olake-dev-<run-id>`, never a default or shared name (for example `olake-ui`, the default in an olake-ui checkout), which mounts the volumes of a stack the user already has.
-12. Look up an error message in [references/errors.md](references/errors.md) before reading code.
 
 ## Run directory and stack
 
@@ -63,7 +63,7 @@ From here on, `<olake>`, `<olake-ui>` and `<olake-helm>` mean the directory each
 | --- | --- |
 | Goal | Run the test. "Set up", "spin up" or "so I can test" with no test named: stack only, handed off as in step 4 |
 | What to test | From the user's message, as one sentence: the behaviour and where it shows |
-| Steps | Only those the change touches: check, discover, sync, rerun with state, schema evolution. "Full e2e" means all |
+| Steps | Only those the change touches: check, discover, sync, rerun with state, schema evolution. "Full e2e" means all. GitOps, when the change touches it or the user asks: [references/gitops.md](references/gitops.md), which picks the mode and replaces the create calls of steps 5 and 6 with manifests |
 | Environment | docker compose. Kubernetes (kind) when the change touches the chart or the worker's Kubernetes mode, or the user asks for it |
 | Repos to build | Repos with a diff against `origin/staging` or uncommitted changes. If the change touches a contract another repo depends on, say so and build both. No repo changed: build all from the given refs |
 | Driver, source, destination | The driver the change touches, else `postgres`. Local test source and local Iceberg (JDBC catalog, MinIO) from the olake repo. External systems need credentials first |

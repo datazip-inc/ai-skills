@@ -1,6 +1,6 @@
 ---
 name: olake-helm-deploy
-description: "Deploy OLake (web UI and API, worker, Temporal, Postgres) on Kubernetes with the olake Helm chart: install it at a pinned chart and image version, reach the UI, configure it with a values file (task storage in S3 or NFS, encryption key, admin user, Ingress, external Postgres or Temporal, private registry, cloud IAM for task pods, node placement and resources for jobs, custom CA), upgrade it, read its logs and uninstall it. Use when the user wants to run OLake on EKS, GKE, AKS, kind or any Kubernetes cluster, asks about the olake Helm chart or its values, or the OLake pods do not come up. Not for docker compose (olake-ui-deploy), creating sources, destinations or jobs (olake-ui-manage), or testing OLake code changes (olake-e2e-test)."
+description: "Deploy OLake (web UI and API, worker, Temporal, Postgres) on Kubernetes with the olake Helm chart: install it at a pinned chart and image version, reach the UI, configure it with a values file (task storage in S3 or NFS, encryption key, admin user, Ingress, external Postgres or Temporal, private registry, cloud IAM for task pods, node placement and resources for jobs, custom CA, GitOps), upgrade it, read its logs and uninstall it. Use when the user wants to run OLake on EKS, GKE, AKS, kind or any Kubernetes cluster, asks about the olake Helm chart or its values, or the OLake pods do not come up. Not for docker compose (olake-ui-deploy), creating sources, destinations or jobs (olake-ui-manage), or testing OLake code changes (olake-e2e-test)."
 metadata:
   olake_version: "chart olake 0.0.36, olake-ui v0.9.3, worker v0.5.1"
   status: experimental
@@ -23,7 +23,7 @@ The `fusion` add-on (table maintenance) and Elasticsearch for Temporal are off b
   - sources, destinations, jobs and syncs: `olake-ui-manage`, in the `olake-ui` plugin of this marketplace (`/plugin install olake-ui@olake-ai-skills`); it works the same on Kubernetes once the UI is reachable on `localhost:8000`.
   - docker compose: `olake-ui-deploy`, in the same `olake-ui` plugin.
   - why a task failed, hangs or waits (its steps, time limits, retries, the worker's failure messages): [../references/task-lifecycle.md](../references/task-lifecycle.md).
-  - GitOps: planned and not written yet; the chart's guide is `helm/olake/docs/gitops.md` in the olake-helm repo.
+  - GitOps manifests (labelled ConfigMaps and Secrets for sources, destinations and jobs): `olake-ui-gitops`, in the `olake-ui` plugin; turning GitOps on is in [references/values.md](references/values.md), GitOps.
 
 ## Inputs to collect
 
@@ -150,6 +150,7 @@ What each line of a task's `worker.log` means, and how far the task got: [../ref
 | One task's files, S3 mode | The bucket, under `<prefix>/<task folder>/logs/`; with the in-cluster MinIO (credentials `s3LogFileStorage.minio.auth`, `olake` / `password` by default): `kubectl --kubeconfig ~/olake-helm/kubeconfig -n olake exec olake-minio-0 -- sh -c "mc alias set local http://localhost:9000 <rootUser> <rootPassword> > /dev/null && mc ls --recursive local/olake/<task folder>/"` |
 
 The worker deletes each task pod when its task ends, so its files are the record.
+A sync's task folder is named by a hash (the SHA-256 of `sync-<project>-<job id>-<start time>`), not by the job: list the folders and match the `logs/sync_<time>` timestamp to the run.
 A run's logs can also be read through the API: `olake-ui-manage`, section "Logs of a run".
 
 ## Uninstall
@@ -184,6 +185,7 @@ For a failed, hanging or waiting task, start with the worker's own message: [../
 ## Next
 
 - Create sources, destinations and jobs: `olake-ui-manage` (plugin `olake-ui`).
+- Manage them from git: `olake-ui-gitops` (plugin `olake-ui`).
 
 ## Rules
 
