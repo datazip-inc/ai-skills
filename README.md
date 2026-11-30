@@ -45,6 +45,7 @@ The `olake-go/` folder mirrors the [olake-go repo](https://github.com/datazip-in
 | `olake-go/drivers/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
 | `olake-go/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
 | `olake-go/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
+| `olake-go/destination/olake-destination-parquet/` | `olake-destination-parquet` | Parquet destination: local or object storage, partition folders |
 | `olake-go/deploy/olake-deploy-docker-compose/` | `olake-deploy-docker-compose` | Run OLake locally with docker compose |
 | `olake-go/deploy/olake-deploy-helm/` | `olake-deploy-helm` | Run OLake on Kubernetes with the Helm chart |
 | `olake-go/olake-troubleshoot/` | `olake-troubleshoot` | Logs, stage triage, error to fix |
