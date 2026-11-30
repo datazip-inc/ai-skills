@@ -9,8 +9,8 @@
   },
   "plugins": [
     {
-      "name": "olake",
-      "source": "./olake",
+      "name": "olake-go",
+      "source": "./olake-go",
       "description": "Run OLake end to end: deploy, connect sources and destinations, sync, verify and troubleshoot."
     }
   ]

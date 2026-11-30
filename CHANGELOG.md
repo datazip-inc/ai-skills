@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to the OLake agent skills. Versions match `version` in
-`olake/.claude-plugin/plugin.json`.
+`olake-go/.claude-plugin/plugin.json`.
 
 ## Unreleased (0.1.0)
 
@@ -18,3 +18,7 @@ All notable changes to the OLake agent skills. Versions match `version` in
 - `AGENTS.md` and `CLAUDE.md`, so a cloned repo works with no install.
 - Apache-2.0 licence.
 - `tools/validate.py`, `tools/check_links.py` and `tools/measure_tokens.py`.
+- `tools/gen_matrix.py`: writes `compatibility-matrix.md` from the driver, destination and deploy
+  skills in the tree; `--ref <branch>` previews another branch.
+- `OLAKE_VERSION` moved to `olake-go/OLAKE_VERSION` so it ships with the plugin. `run_sync.sh` reads its
+  default image tag from it, and `validate.py` checks that olake links use that tag.
