@@ -85,6 +85,7 @@ The `fusion` profile (table maintenance) is not covered here.
 
    `<project>` is the folder name (`olake`).
    The gate polls every 10 seconds and stops at the first broken state; it ends with `GATE PASS` or `GATE FAIL: <reason>`.
+   With another admin login or host port, the gate needs them too: [references/settings.md](references/settings.md), Admin user and Another host port.
 5. Open `http://localhost:8000` and log in with `admin` / `password`, or the admin user set in the settings.
 
 ## Verify

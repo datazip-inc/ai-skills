@@ -16,6 +16,8 @@
 #   REVERT <file>  clean before, changed now: the build did it; restore with `git -C <path> checkout -- <file>`
 #   ASK <file>     already changed before, and changed again: holds the user's edits, so ask before touching it
 #   NEW <file>     untracked and new since the snapshot: report it, do not delete it
+#   LOST <file>    changed or untracked before, and now unchanged against HEAD or gone: the build undid the user's
+#                  edit. It cannot be restored from git: tell the user at once
 #   CLEAN          nothing changed
 set -u
 
@@ -65,6 +67,13 @@ case "${1:-}" in
         found=1
       fi
     done < "$now"
+    # A file in the snapshot that is no longer changed or untracked: its uncommitted content is gone.
+    while IFS=$'\t' read -r hash f; do
+      if ! awk -F'\t' -v f="$f" '$2 == f { found = 1 } END { exit !found }' "$now"; then
+        echo "LOST $f"
+        found=1
+      fi
+    done < "$3"
     rm -f "$now"
     [ $found -eq 0 ] && echo "CLEAN"
     exit 0

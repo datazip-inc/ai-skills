@@ -1,7 +1,5 @@
 # How OLake runs on Kubernetes
 
-
-
 ## Workloads
 
 | Workload | Kind | Role |

@@ -103,7 +103,7 @@ def main():
         json.dump(result, f, indent=1)
     print(f"{state.upper()} {op_id} -> {result_file}")
     if state != "succeeded":
-        print((polled.get("data") or {}).get("error", "")[:400])
+        print(str((polled.get("data") or {}).get("error") or "")[:400])
         return 1
     if status != 200:
         print(f"RESULT FAILED {op_id} http={status} {message(result)}")

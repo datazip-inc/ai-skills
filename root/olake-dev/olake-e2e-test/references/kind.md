@@ -98,7 +98,8 @@ ${CLAUDE_SKILL_DIR}/scripts/kind-gate.sh <run-dir>/kubeconfig olake
 ```
 
 It polls every 10 seconds until every Deployment and StatefulSet is ready and every Job (`olake-signup-init` too) has succeeded.
-It stops at the first broken state instead: a crash loop, an image that cannot be pulled, a pod that cannot be scheduled, or a failed Job.
+It stops at the first broken state instead: a crash loop, an image that cannot be pulled, or a failed Job; a pod that cannot be scheduled fails it only at the timeout.
+It leaves out the pods the worker starts: task pods, and GitOps failure indicators, which end in `Error` by design.
 It ends with `GATE PASS` and the image of each deployment, or `GATE FAIL: <reason>` with the latest warning events.
 Check the images: the run tag for each built image, the pinned release tag for the others.
 On a failure, stop helm (`kill` its background job) before fixing the cause.

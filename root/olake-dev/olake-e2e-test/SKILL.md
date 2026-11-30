@@ -2,6 +2,7 @@
 name: olake-e2e-test
 description: "Tests an OLake feature or code change end to end across the olake, olake-ui and olake-helm repos, or sets up the full stack from chosen branches for manual testing: builds the changed repos, deploys with docker compose or on Kubernetes, creates source, destination and job, runs check, discover and sync, verifies the data with Spark and reports expected against actual. Use when the user says 'test if X works', 'check X with my current changes', 'spin up the full OLake stack from my branch', 'set up OLake from staging so I can test', 'does this change break staging', or asks what a change in one OLake repo affects in the others. Do NOT use to run released OLake for a POC or a customer setup, use olake-protocol for that."
 metadata:
+  olake_version: "staging: builds each repo from the given branch"
   status: experimental
   verified: "2026-11-17, staging olake 753a6008, olake-ui e55bfae3, olake-helm 879d839"
 ---
@@ -29,10 +30,9 @@ Work through the steps in order without waiting for approval, and pass each chec
 8. Locally built images get the run tag, never `latest` and never a release tag such as `v1.2.0` or `v99.0.0`, and are never pulled over.
    A local image with a release tag outlives the stack and is later taken for the real release.
 9. Set `TELEMETRY_DISABLED=true` on the UI and the worker, so tests never reach usage stats.
-10. Before planning, read [references/pitfalls.md](references/pitfalls.md): lessons that apply to every step.
+10. Before planning, read [references/pitfalls.md](references/pitfalls.md): lessons that apply to every step; look up an error message in [references/errors.md](references/errors.md) before reading code.
 11. Touch only Docker objects the skill's own stacks created.
     A stack's compose project is `olake-dev-<run-id>`, never a default or shared name (for example `olake-ui`, the default in an olake-ui checkout), which mounts the volumes of a stack the user already has.
-12. Look up an error message in [references/errors.md](references/errors.md) before reading code.
 
 ## Run directory and stack
 
@@ -104,7 +104,7 @@ Run builds in the background, write output to `<run-dir>/logs/build-<image>.log`
 The UI and worker builds can run alongside the driver builds, but build the drivers of one olake checkout one at a time: each also compiles the Iceberg Java writer in the same folder, and two at once fail with `Non-readable POM`.
 
 Check, for each image: its `olake.test.sha` and `olake.test.diff` labels match the values recorded before the build; a build that silently did not run leaves an older image with the same tag.
-A build can edit files git tracks, such as `go.work.sum`: run `checkout-info.sh --compare <path> <run-dir>/snapshot-<repo>.tsv`, restore each `REVERT` file with `git -C <path> checkout -- <file>`, and report `ASK` and `NEW` files without touching them.
+A build can edit files git tracks, such as `go.work.sum`: run `checkout-info.sh --compare <path> <run-dir>/snapshot-<repo>.tsv`, restore each `REVERT` file with `git -C <path> checkout -- <file>`, and report `ASK`, `NEW` and `LOST` files without touching them (`LOST`: the build undid an uncommitted edit of the user's).
 
 ## 4. Deploy
 
@@ -181,7 +181,7 @@ Poll every 15 seconds; the gate scripts and `api-op.py` poll on their own and re
 | Step | Fails at once on | Silence limit |
 | --- | --- | --- |
 | Image build | The build command exits non-zero, or its log shows `ERROR` or `failed to solve` | No new log line for 3 minutes |
-| Stack up | What `compose-gate.sh` or `kind-gate.sh` reports as broken: a crash loop, a failed one-shot or Job, an unhealthy service, an image that cannot be pulled, a pod that cannot be scheduled | The gate's timeout: 180 s on compose, 300 s on kind |
+| Stack up | What `compose-gate.sh` or `kind-gate.sh` reports as broken: a crash loop, a failed one-shot or Job, an unhealthy service, a stopped service, an image that cannot be pulled | The gate's timeout: 180 s on compose, 300 s on kind |
 | Spec, test connection, discover | The operation is `failed`, or the API returns an error | 2 minutes |
 | Sync | A job task that stopped running without success, or an `error` or `fatal` line in `olake.log` or `worker.log` | No new `olake.log` line for 2 minutes |
 

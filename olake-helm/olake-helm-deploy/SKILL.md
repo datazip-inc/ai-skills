@@ -103,7 +103,8 @@ Write the flag out on every call; never keep it in a shell variable, which zsh d
    ${CLAUDE_SKILL_DIR}/scripts/k8s-gate.sh ~/olake-helm/kubeconfig olake 600
    ```
 
-   The gate polls every 10 seconds and stops at the first broken state: a crash loop, an image that cannot be pulled, a pod that cannot be scheduled, or a failed Job.
+   The gate polls every 10 seconds and stops at the first broken state: a crash loop, an image that cannot be pulled, or a failed Job.
+   A pod that cannot be scheduled only waits, since an autoscaler may add a node: on such a cluster, pass a longer limit than 600 seconds.
    It ends with `GATE PASS` and the image of each Deployment, or `GATE FAIL: <reason>` with the latest warning events.
    On a failure, stop helm (`kill "$(cat ~/olake-helm/helm.pid)"`) before fixing the cause.
 6. Reach the UI:
@@ -150,6 +151,7 @@ What each line of a task's `worker.log` means, and how far the task got: [../ref
 | One task's files, S3 mode | The bucket, under `<prefix>/<task folder>/logs/`; with the in-cluster MinIO (credentials `s3LogFileStorage.minio.auth`, `olake` / `password` by default): `kubectl --kubeconfig ~/olake-helm/kubeconfig -n olake exec olake-minio-0 -- sh -c "mc alias set local http://localhost:9000 <rootUser> <rootPassword> > /dev/null && mc ls --recursive local/olake/<task folder>/"` |
 
 The worker deletes each task pod when its task ends, so its files are the record.
+A sync's task folder is named by a hash (the SHA-256 of `sync-<project>-<job id>-<start time>`), not by the job: list the folders and match the `logs/sync_<time>` timestamp to the run.
 A run's logs can also be read through the API: `olake-ui-manage`, section "Logs of a run".
 
 ## Uninstall
