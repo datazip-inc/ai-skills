@@ -10,6 +10,7 @@ Read from olake-ui v0.9.3 (`server/internal/gitops/reconciler/`, `kubernetes/`, 
 - Phases and retries
 - Status
 - Changes and their effects
+- A clear destination that never ends
 - What GitOps never does
 - Edits in the UI or the API
 - Failure indicators
@@ -81,6 +82,20 @@ Each update goes through the same server code as the UI, with the same effects o
 | Streams selection | Discover, stream difference, job update: cancels the running sync, then clears the destination tables of the streams that differ, and their state |
 | A job update while a clear destination runs | `Pending` until the clear ends, then applied |
 | `name` of a source, destination or job | A new entity; the old one stays in OLake, unmanaged |
+
+## A clear destination that never ends
+
+A streams change starts a clear destination, and the job's next update waits as `Pending` until it ends.
+The worker retries a clear whose driver fails, without a limit, and keeps the job's schedule paused all that time, so the job can stay `Pending` for good.
+
+- Is it still running: `curl -s -b cookies.txt <api>/jobs/<id>/clear-destination` shows `data.running`.
+- Why it fails: the clear's `worker.log` and driver log, read as for a sync (`olake-ui-manage`, Logs of a run; its run has `job_type` `clear`).
+- Stop it and resume the schedule: `curl -s -X POST http://localhost:8000/internal/project/123/jobs/<job id>/clear-destination/recover`.
+  `jobs/<id>/cancel` does not stop a clear.
+  The tables of the changed streams may then be only partly cleared: fix the cause, and run clear destination again before the next sync.
+
+The job's waiting update is applied at its next 30-second retry after the clear is gone.
+How the worker retries a clear: `references/task-lifecycle.md` of the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`), Retries.
 
 ## What GitOps never does
 

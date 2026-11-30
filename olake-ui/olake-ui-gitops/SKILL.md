@@ -149,7 +149,7 @@ The message of a `Failed` object starts with `non-retryable sync error: `; the t
 | `GitOps requires source version v1.0.0 or later` | The source driver is older | Raise the source's `version` |
 | `legacy streams config (streams[]) is not supported` | The streams manifest holds a full catalog | Keep only `selected_streams` |
 | `streams config has no selected_streams` | Empty selection | Select at least one stream |
-| `clear-destination is in progress, cannot update job` (Pending) | A clear destination of the job runs | Nothing: the update is applied when it ends |
+| `clear-destination is in progress, cannot update job` (Pending) | A clear destination of the job runs | Nothing: the update is applied when it ends. Still `Pending` after the clear should be done: references/behaviours.md, A clear destination that never ends |
 | `retrying: ...` (Pending), then `sync retry timed out after 30m0s` | Temporal or the OLake database out of reach | Fix the stack, then re-sync |
 | `resolve ${...}: ...` | A secret reference failed | references/secret-refs.md, Rotation and errors |
 | `parse /etc/olake/gitops/<file>: ...` in the log, no status | The file is not valid JSON, has an unknown `kind`, or lacks `name` or `job` | Fix the file |
