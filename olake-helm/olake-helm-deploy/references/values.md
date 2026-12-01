@@ -342,6 +342,45 @@ global:
 Each key of the ConfigMap or Secret becomes a file in the mount, for example `/etc/ssl/custom-certs/ca.crt`, which the source or destination config names (for SSL, with `cert_source: path`).
 The mounts are read-only, and must not be `/`, `/etc/ssl/certs`, or inside `/mnt/config`.
 
+## GitOps
+
+olake-ui then keeps sources, destinations and jobs in line with labelled ConfigMaps and Secrets in the release namespace.
+Writing those objects is `olake-ui-gitops`, in the `olake-ui` plugin of this marketplace (`/plugin install olake-ui@olake-ai-skills`); without it, the chart's guide (`helm/olake/docs/gitops.md` in `helm pull olake/olake --version <chart-version> --untar`) and its `examples/gitops/`.
+Needs chart `olake-0.0.34` or later, with olake-ui v0.9.0 and the worker v0.5.0 or later.
+
+```yaml
+gitops:
+  enabled: true
+olakeUI:
+  replicaCount: 1
+```
+
+- This sets `OLAKE_GITOPS_MODE=kubernetes` and `POD_NAMESPACE` on olake-ui, creates a Role and RoleBinding (`olake-gitops`) for olake-ui's ServiceAccount, and lets the worker record events on failure indicator pods.
+- `olakeUI.replicaCount` must stay 1: the reconciler has no leader election, and the render fails with `gitops.enabled requires olakeUI.replicaCount: 1`.
+- olake-ui runs as the job ServiceAccount (`global.jobServiceAccount.create: true`, the default).
+  With that turned off, `gitops.serviceAccount.create: true` (the default) creates a ServiceAccount `olake-ui` for it; or set `gitops.serviceAccount.create: false` and `gitops.serviceAccount.name: <existing>` to bind the Role to an existing one.
+- The Role grants get, list, watch, update and patch on every ConfigMap and Secret in the namespace: install OLake in a namespace of its own.
+- Settings for secret references go under `olakeUI.env` (`OLAKE_GITOPS_SECRETS_*`, `olake-ui-gitops` references/secret-refs.md); cloud identities for them go on olake-ui's ServiceAccount, by default in `global.jobServiceAccount.annotations`.
+- Argo CD or Flux: sync the release first, then the managed objects; turn prune off for them and use no sync waves.
+  Argo CD Application and a health check for the managed objects: `olake-ui-gitops` references/argocd.md.
+
+File mode works inside Kubernetes too, with manifests in a mounted volume, instead of `gitops.enabled`:
+
+```yaml
+olakeUI:
+  env:
+    OLAKE_GITOPS_MODE: file
+  extraVolumes:
+    - name: olake-gitops
+      persistentVolumeClaim:
+        claimName: <pvc>              # writable: olake-ui keeps its status file there
+  extraVolumeMounts:
+    - name: olake-gitops
+      mountPath: /etc/olake/gitops
+```
+
+Check: `kubectl --kubeconfig ~/olake-helm/kubeconfig -n olake logs deploy/olake-ui -c olake-ui | grep -i 'gitops'` shows `GitOps controller manager configured for labelled ConfigMap/Secret watch in namespace olake` (or `GitOps file watcher watching /etc/olake/gitops` in file mode).
+
 ## Usage stats
 
 ```yaml

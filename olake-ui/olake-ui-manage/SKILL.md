@@ -1,6 +1,6 @@
 ---
 name: olake-ui-manage
-description: "Use a running OLake UI stack: create and test sources and destinations, discover streams, create a job with chosen streams and sync modes, run a sync, follow its status and logs, and change, pause, cancel, clear or delete jobs, in the web UI or through its REST API. Use when the user wants to connect a database to OLake UI, set up or run a replication job, check why a test connection, discover or sync failed in OLake UI, read a job's run logs, or script OLake UI through its API. Not for installing or upgrading the stack (olake-ui-deploy), Kubernetes deployment, GitOps manifests, or testing OLake code changes (olake-e2e-test)."
+description: "Use a running OLake UI stack: create and test sources and destinations, discover streams, create a job with chosen streams and sync modes, run a sync, follow its status and logs, and change, pause, cancel, clear or delete jobs, in the web UI or through its REST API. Use when the user wants to connect a database to OLake UI, set up or run a replication job, check why a test connection, discover or sync failed in OLake UI, read a job's run logs, or script OLake UI through its API. Not for installing or upgrading the stack (olake-ui-deploy), Kubernetes deployment, GitOps manifests (olake-ui-gitops), or testing OLake code changes (olake-e2e-test)."
 metadata:
   olake_version: "olake-ui v0.9.3, worker v0.5.1, drivers v1.2.2"
   status: experimental

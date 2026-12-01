@@ -1,6 +1,6 @@
 ---
 name: olake-ui-deploy
-description: "Run the OLake UI stack (web UI and API, Temporal, worker) on one machine with docker compose: install it at a pinned version, log in, change its settings (admin user, data folder, encryption key, S3 log storage, custom CA and client keys for drivers, private registry, usage stats), upgrade it, read its logs and tear it down. Use when the user wants to install, start, upgrade, configure or remove OLake UI on a laptop, server or VM with docker compose, or asks why the OLake UI stack does not come up. Not for Kubernetes, creating sources, destinations or jobs (olake-ui-manage), or testing OLake code changes (olake-e2e-test)."
+description: "Run the OLake UI stack (web UI and API, Temporal, worker) on one machine with docker compose: install it at a pinned version, log in, change its settings (admin user, data folder, encryption key, S3 log storage, custom CA and client keys for drivers, private registry, usage stats, GitOps file mode), upgrade it, read its logs and tear it down. Use when the user wants to install, start, upgrade, configure or remove OLake UI on a laptop, server or VM with docker compose, or asks why the OLake UI stack does not come up. Not for Kubernetes, creating sources, destinations or jobs (olake-ui-manage), or testing OLake code changes (olake-e2e-test)."
 metadata:
   olake_version: "olake-ui v0.9.3, worker v0.5.1"
   verified: "2026-11-23: install, settings (usage stats, data folder, host port), upgrade from v0.9.2 and v0.5.0 with data kept, tear down"
@@ -28,7 +28,7 @@ The `fusion` profile (table maintenance) is not covered here.
 
 - Install, start, configure, upgrade or remove OLake UI with docker compose.
 - The stack does not come up, or the login fails.
-- Not covered: sources, destinations and jobs: `olake-ui-manage` (this plugin); a code change under test: `olake-e2e-test` (plugin `olake-dev`); Kubernetes: `olake-helm-deploy`, in the `olake-helm` plugin of this marketplace (`/plugin install olake-helm@olake-ai-skills`).
+- Not covered: sources, destinations and jobs: `olake-ui-manage` (this plugin); GitOps manifests: `olake-ui-gitops` (this plugin); a code change under test: `olake-e2e-test` (plugin `olake-dev`); Kubernetes: `olake-helm-deploy`, in the `olake-helm` plugin of this marketplace (`/plugin install olake-helm@olake-ai-skills`).
 
 ## Inputs to collect
 
@@ -135,6 +135,7 @@ docker compose -f docker-compose-v1.yml -f compose.override.yml down -v   # also
 ## Next
 
 - Create sources, destinations and jobs: `olake-ui-manage`.
+- Manage them from git: `olake-ui-gitops`.
 - Run on Kubernetes instead: `olake-helm-deploy` (plugin `olake-helm`).
 
 ## Rules
