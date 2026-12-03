@@ -1,29 +1,31 @@
 ---
 name: olake-protocol
-description: "Start here for anything OLake. Set up and run a sync from any source to Iceberg or Parquet: check, discover, pick streams, sync, verify, rerun with state, clear. Use for a POC, 'replicate my <database> to Iceberg', running the OLake CLI, streams files, state.json or sync flags."
+description: "Start here for anything OLake. Set up and run a sync from any source to Iceberg or Parquet with the CLI, OLake UI, Kubernetes or GitOps: check, discover, streams, sync, verify, rerun, clear. Use for a POC, 'replicate my <database> to Iceberg', the OLake CLI, streams files, state.json or sync flags."
 metadata:
   status: experimental
 ---
 
 # Run OLake: check, discover, sync, verify
 
-Base skill for every OLake run. It collects what the user wants, runs the basic path and loads the
-source, destination and deploy skills for the details.
+Base skill for every OLake run. It collects what the user wants, picks the run mode, runs the CLI
+path itself and hands the other modes to their deploy and job skills. The source and destination
+skills give the fields and rules in every mode.
 
 ## When to use
 
 - The user wants to set up or try OLake, or replicate a database or stream into Iceberg or Parquet.
 - The user wants to run `check`, `discover`, `sync` or `clear-destination`, or rerun a sync.
 - The user asks about `available_streams.json`, `selected_streams.json`, `state.json` or sync flags.
+- The user wants OLake UI, OLake on Kubernetes or OLake jobs in git, and has not named a skill.
 
 ## Inputs to collect
 
-Ask only for what is missing. Check the combination against
+Ask only for what is missing, in one turn. Check the combination against
 [references/compatibility-matrix.md](references/compatibility-matrix.md) before going further.
 
 | Input | Example | Where it comes from |
 | --- | --- | --- |
-| Run mode | `cli` | This release covers the CLI only. If the user asks for the OLake UI, say these skills do not cover it yet and point to https://olake.io/docs. |
+| Run mode | `cli`, `ui-compose`, `ui-helm`, `gitops` | User. Default `cli` for a first try or a POC. See [Run modes](#run-modes). |
 | Source type | `postgres` | One of `postgres mysql mongodb mssql oracle db2 s3 kafka`. |
 | Source connection | host, port, database, user, `<PASSWORD>` | User. Field list in the driver skill. |
 | Destination type | `iceberg` or `parquet` | User. |
@@ -33,7 +35,33 @@ Ask only for what is missing. Check the combination against
 | OLake version | latest release | Image tag. Look up the latest release (see [references/cli.md](references/cli.md#image)) and pin it, not `latest`, for anything beyond a first try. |
 | Config folder (CLI) | `/abs/path/olake-run/` | User. Holds configs and every file OLake writes. |
 
+## Run modes
+
+| Run mode | When | Skills, in order | Plugin |
+| --- | --- | --- | --- |
+| `cli` | First try, POC, a script or cron runs the sync | This skill: [Steps](#steps) | `olake-go` |
+| `ui-compose` | OLake UI on one machine (laptop, server, VM) | `olake-ui-deploy`, then `olake-ui-manage` | `olake-ui` |
+| `ui-helm` | OLake UI on Kubernetes (EKS, GKE, AKS, kind) | `olake-helm-deploy`, then `olake-ui-manage` | `olake-helm`, `olake-ui` |
+| `gitops` | Sources, destinations and jobs kept in git | `olake-ui-deploy` or `olake-helm-deploy` with GitOps on, then `olake-ui-gitops` | `olake-ui`, plus `olake-helm` on Kubernetes |
+
+- `olake-ui-manage` drives the UI through its API by default. When the user wants to click, give
+  the steps from its "In the UI" section instead; without that skill, use
+  [references/ui.md](references/ui.md).
+- In every mode, load the driver and destination skills for the fields, prerequisites and errors.
+  The per-stream keys are the same in `selected_streams.json`, a UI job and a GitOps manifest:
+  `sync_mode`, `cursor_field`, `normalization`, `partition_regex`, `append_mode`, `update_type`.
+  Decide them with `olake-driver-abstract` and `olake-destination-abstract` before the job is created.
+- A skill for the chosen mode is not installed: tell the user to install its plugin, for example
+  `/plugin install olake-ui@olake-ai-skills` and `/plugin install olake-helm@olake-ai-skills`, or
+  `npx skills add datazip-inc/ai-skills` on other agents. Do not switch to another mode silently.
+- Moving from `cli` to another mode: reuse the values of `source.json`, `destination.json` and
+  `selected_streams.json` in the source, destination and job of that mode.
+- Testing an OLake code change from branches, not released OLake: `olake-e2e-test`, in the
+  `olake-dev` plugin.
+
 ## Prerequisites
+
+For `cli`. The other modes list theirs in their deploy skill.
 
 - [ ] Docker is installed and running: `docker info` succeeds.
 - [ ] The source and destination are reachable from where the containers run. From a container,
@@ -42,6 +70,9 @@ Ask only for what is missing. Check the combination against
 - [ ] Run through [references/poc-checklist.md](references/poc-checklist.md) for a POC.
 
 ## Steps
+
+These steps are the `cli` mode. For the other modes, follow the skills in [Run modes](#run-modes);
+steps 1 and 5 still say where the field values come from.
 
 CLI mode uses one image per source: `olakego/source-<source>:<tag>`. The same image writes to every
 destination. Full commands and mount rules: [references/cli.md](references/cli.md).
@@ -76,6 +107,8 @@ The raw `docker run` commands: [references/cli.md](references/cli.md).
 - The destination table exists and its row count matches the source:
   run `SELECT COUNT(*)` on the source table and the verify query from the destination skill.
 - For `cdc`: insert one row in the source, rerun with `--state`, and confirm the count rises by one.
+- Other modes: the job run shows as succeeded (`olake-ui-manage` Verify, or the object status in
+  `olake-ui-gitops`), then the same row-count check.
 
 ## Common errors
 
@@ -91,7 +124,8 @@ Everything else: load `olake-troubleshoot`.
 
 ## Next
 
-- Schedule the sync: run the step 7 command from cron or any scheduler, always with `--state`.
+- Schedule the sync: run the step 7 command from cron or any scheduler, always with `--state`, or
+  move to a UI job with a schedule (`ui-compose`, `ui-helm`).
 - Tune sync modes, cursors or CDC: `olake-driver-abstract` and the driver skill.
 - Partitioning, normalization or delete formats: `olake-destination-abstract` and the destination skill.
 - Every CLI flag: [references/flags.md](references/flags.md).
@@ -104,4 +138,5 @@ Everything else: load `olake-troubleshoot`.
   selected streams.
 - Tell the user before a `full_refresh` rerun: it drops and rewrites the destination table.
 - Do not delete or hand-edit `state.json`. To restart a stream, use `clear-destination`.
+- Never install into a Kubernetes cluster before the user confirms the kube context.
 - Use released images (`olakego/source-<source>:<tag>`), not source builds.

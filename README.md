@@ -19,7 +19,8 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 | Any agent that can fetch URLs | Ask it: "Install the OLake skills from https://github.com/datazip-inc/ai-skills" |
 
 The Claude Code plugin also adds `/olake-poc` and `/olake-debug`, and a prompt hook that points the agent
-to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a source or a sync.
+to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a source, a sync
+or a deploy target (Helm, Kubernetes, docker compose, GitOps).
 
 ## Use
 
@@ -40,13 +41,11 @@ The `olake-go/` folder mirrors the [olake-go repo](https://github.com/datazip-in
 
 | Folder | Skill | What it does |
 | --- | --- | --- |
-| `olake-go/olake-protocol/` | `olake-protocol` | Base skill: spec, check, discover, sync, clear and verify for any source and destination |
+| `olake-go/olake-protocol/` | `olake-protocol` | Base skill: picks the run mode (`cli`, `ui-compose`, `ui-helm`, `gitops`); spec, check, discover, sync, clear and verify for any source and destination |
 | `olake-go/drivers/olake-driver-abstract/` | `olake-driver-abstract` | Shared source behaviour: sync modes, backfill, CDC, incremental, prerequisites |
 | `olake-go/drivers/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
 | `olake-go/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
 | `olake-go/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
-| `olake-go/deploy/olake-deploy-docker-compose/` | `olake-deploy-docker-compose` | Run OLake locally with docker compose |
-| `olake-go/deploy/olake-deploy-helm/` | `olake-deploy-helm` | Run OLake on Kubernetes with the Helm chart |
 | `olake-go/olake-troubleshoot/` | `olake-troubleshoot` | Logs, stage triage, error to fix |
 
 `olake-go/features/` holds cross-cutting feature skills, and `olake-go/experimental/` holds skills for features

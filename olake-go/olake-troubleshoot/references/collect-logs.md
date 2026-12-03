@@ -16,7 +16,7 @@ Find the run mode first, then save the log of the failing step to a file and run
   run's logs in the UI.
 - Services: `docker compose logs --tail=200 temporal-worker > worker.log 2>&1`, and the same for
   `olake-ui`.
-- Details: `olake-deploy-docker-compose`, `references/logs.md`.
+- Details: `olake-ui-deploy`, Logs.
 
 ## Helm (Kubernetes)
 
@@ -24,7 +24,12 @@ Find the run mode first, then save the log of the failing step to a file and run
   it starts and the pod's final status.
 - Job pods are deleted when the run ends: `kubectl logs -n olake <POD>` works only while it runs.
   After that, read `<run folder>/logs/sync_<timestamp>/olake.log` from the job storage.
-- Details: `olake-deploy-helm`, `references/logs.md`.
+- Details: `olake-helm-deploy`, Logs.
+
+## GitOps
+
+- Read each object's status, then the logs of the stack it runs on (above).
+- Details: `olake-ui-gitops`, Status.
 
 ## From the user
 

@@ -18,7 +18,13 @@ and use the connector and writer pages on https://olake.io/docs.
 | --- | --- | --- | --- |
 | Iceberg | [rest](../../destination/olake-destination-iceberg/references/catalogs/rest.md) | [minio](../../destination/olake-destination-iceberg/references/storage/minio.md) | [`olake-destination-iceberg`](../../destination/olake-destination-iceberg/SKILL.md) |
 
-## Run modes and deployment
+## Run modes
 
-- Run modes: `cli`
-- Deploy skills: none yet
+Skills without a link are in a plugin that is not in this tree: install it to use that mode.
+
+| Run mode | Skills | Plugin |
+| --- | --- | --- |
+| `cli` | [`olake-protocol`](../../../olake-go/olake-protocol/SKILL.md) | `olake-go` |
+| `ui-compose` | `olake-ui-deploy`, `olake-ui-manage` | `olake-ui` |
+| `ui-helm` | `olake-helm-deploy`, `olake-ui-manage` | `olake-helm`, `olake-ui` |
+| `gitops` | `olake-ui-deploy`, `olake-helm-deploy`, `olake-ui-gitops` | `olake-ui`, plus `olake-helm` on Kubernetes |

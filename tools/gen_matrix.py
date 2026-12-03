@@ -6,8 +6,8 @@ are added. Per skill it reads:
   - driver skills (olake-go/drivers/olake-driver-<name>/): the "Sync modes:" line of SKILL.md
   - destination skills (olake-go/destination/olake-destination-<name>/): references/catalogs/*.md,
     and references/storage/*.md or the "## " headings of references/storage.md
-  - deploy skills (olake-go/deploy/*/)
-  - run modes: the "Run mode" row of olake-protocol/SKILL.md
+  - run modes: the "## Run modes" table of olake-protocol/SKILL.md; each skill it names is linked
+    when the skill is in the tree, in any plugin (olake-ui, olake-helm), and left plain otherwise
 Draft skills (description starts with TODO) are left out.
 
 --ref reads a git ref instead of the working tree, to see the matrix another branch would get.
@@ -38,12 +38,15 @@ class Tree:
         self.ref = ref
         if ref:
             out = subprocess.run(
-                ["git", "-C", str(ROOT), "ls-tree", "-r", "--name-only", ref, "--", "olake-go"],
+                ["git", "-C", str(ROOT), "ls-tree", "-r", "--name-only", ref],
                 capture_output=True, text=True, check=True,
             ).stdout
             self.files = set(out.split())
         else:
-            self.files = {p.relative_to(ROOT).as_posix() for p in (ROOT / "olake-go").rglob("*") if p.is_file()}
+            self.files = {
+                p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*")
+                if p.is_file() and ".git" not in p.relative_to(ROOT).parts
+            }
 
     def read(self, path):
         if self.ref:
@@ -67,6 +70,10 @@ class Tree:
             found.append(("/".join(parts[:3]), meta, body))
         return found
 
+    def skill_dir(self, name):
+        """Return the folder of the skill called name in any plugin, or None."""
+        return next((p.removesuffix("/SKILL.md") for p in sorted(self.files) if p.endswith(f"/{name}/SKILL.md")), None)
+
     def listed(self, folder):
         """Return the stems of the .md files directly in folder."""
         return sorted(
@@ -85,6 +92,28 @@ def title(body, suffix):
 
 def link(skill_dir, name):
     return f"[`{name}`](../../{skill_dir.removeprefix('olake-go/')}/SKILL.md)"
+
+
+def run_modes(tree):
+    """Rows of the "## Run modes" table in olake-protocol/SKILL.md, with the skills it names linked."""
+    body = tree.read("olake-go/olake-protocol/SKILL.md").split("## Run modes", 1)[1]
+    rows = []
+    for line in body.splitlines()[1:]:
+        if line.startswith("## "):
+            break
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 4 or not cells[0].startswith("`"):
+            continue
+        mode, _, skills, plugin = cells
+        names = re.findall(r"`([a-z0-9-]+)`", skills) or ["olake-protocol"]
+        linked = []
+        for name in dict.fromkeys(names):
+            found = tree.skill_dir(name)
+            linked.append(f"[`{name}`](../../../{found}/SKILL.md)" if found else f"`{name}`")
+        rows.append(f"| {mode} | {', '.join(linked)} | {plugin} |")
+    if not rows:
+        sys.exit("olake-go/olake-protocol/SKILL.md: no '## Run modes' table")
+    return rows
 
 
 def sync_modes(skill_dir, body):
@@ -121,12 +150,6 @@ def render(tree):
         for d, meta, body in tree.skills("destination")
         if not meta["name"].endswith("-abstract")
     ]
-    deploys = [link(d, meta["name"]) for d, meta, _ in tree.skills("deploy")]
-    run_modes = next(
-        re.findall(r"`[^`]+`", line.split("|")[2])
-        for line in tree.read("olake-go/olake-protocol/SKILL.md").splitlines()
-        if line.startswith("| Run mode |")
-    )
 
     return "\n".join([
         MARKER,
@@ -149,10 +172,13 @@ def render(tree):
         "| --- | --- | --- | --- |",
         *destinations,
         "",
-        "## Run modes and deployment",
+        "## Run modes",
         "",
-        f"- Run modes: {', '.join(run_modes)}",
-        f"- Deploy skills: {', '.join(deploys) if deploys else 'none yet'}",
+        "Skills without a link are in a plugin that is not in this tree: install it to use that mode.",
+        "",
+        "| Run mode | Skills | Plugin |",
+        "| --- | --- | --- |",
+        *run_modes(tree),
         "",
     ])
 
