@@ -21,7 +21,7 @@ only the rows that match the log, so the whole log never has to be read into the
 
 | Input | Example | Where it comes from |
 | --- | --- | --- |
-| Run mode | CLI, docker compose, Helm | User |
+| Run mode | `cli`, `ui-compose`, `ui-helm`, `gitops` | User |
 | Failing step | `check --destination` | User, or the `run_sync.sh` summary |
 | Log | `<CONFIG_DIR>/sync.log` | [references/collect-logs.md](references/collect-logs.md) |
 
@@ -47,7 +47,8 @@ only the rows that match the log, so the whole log never has to be read into the
 
 | Stage | Log sign | Skill to load |
 | --- | --- | --- |
-| Deploy | UI not reachable, worker or Temporal not running | `olake-deploy-docker-compose`, `olake-deploy-helm` |
+| Deploy | UI not reachable, worker or Temporal not running | `olake-ui-deploy`, `olake-helm-deploy` |
+| GitOps | object `Pending` or `Failed`, `olake-failed` pods | `olake-ui-gitops` |
 | Check source | `connectionStatus` `FAILED` in `check-source.log` | the driver skill |
 | Check destination | `FAILED` in `check-destination.log`; catalog or storage errors | the destination skill |
 | Discover | no streams, missing tables | the driver skill, `olake-protocol` |
