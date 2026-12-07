@@ -8,6 +8,9 @@
   },
   "homepage": "https://olake.io",
   "repository": "https://github.com/datazip-inc/ai-skills",
+  "documentationUrl": "https://olake.io/docs",
+  "supportUrl": "https://github.com/datazip-inc/ai-skills/issues",
+  "privacyPolicyUrl": "https://olake.io/privacy-policy",
   "skills": [
     "./skills/olake-protocol",
     "./skills/drivers/olake-driver-abstract",

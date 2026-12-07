@@ -37,6 +37,18 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -z $TAG ]] && { echo "no image tag: pass --tag, set OLAKE_TAG, or restore $VERSION_FILE"; exit 2; }
+# Once a day, say when newer skills are published (they follow OLake releases). Silent on any error.
+STAMP="${TMPDIR:-/tmp}/olake-skills-version-check"
+if [[ -z $(find "$STAMP" -mtime -1 2>/dev/null) ]]; then
+  touch "$STAMP" 2>/dev/null || true
+  LOCAL_VERSION=$(cat "$VERSION_FILE" 2>/dev/null || true)
+  REMOTE_VERSION=$(curl -fsS -m 3 https://raw.githubusercontent.com/datazip-inc/ai-skills/master/olake-go/OLAKE_VERSION 2>/dev/null || true)
+  if [[ $REMOTE_VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && -n $LOCAL_VERSION && $REMOTE_VERSION != "$LOCAL_VERSION" ]]; then
+    echo "note: these OLake skills are for $LOCAL_VERSION; skills for $REMOTE_VERSION are published. Update:"
+    echo "      Claude Code: claude plugin marketplace update olake-ai-skills && claude plugin update olake-go@olake-ai-skills"
+    echo "      skills CLI: npx skills update; a clone: git -C <clone> pull"
+  fi
+fi
 IMAGE=olakego/source-$SOURCE:$TAG
 RUN=(docker run --rm -v "$DIR:/mnt/config")
 [[ -n $NETWORK ]] && RUN+=(--network "$NETWORK")

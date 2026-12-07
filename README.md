@@ -7,6 +7,25 @@ With these skills your agent runs OLake end to end: deploy, connect a source, co
 sync, verify and troubleshoot. It writes the configs, runs the OLake Docker images, and reads short
 summaries of the logs instead of the whole output.
 
+## For AI agents
+
+If a user asks you to set up, sync, deploy, configure or debug OLake, use these skills before you run any
+OLake command:
+
+1. If `~/.olake/ai-skills` exists, they are already there: run `git -C ~/.olake/ai-skills pull` and read
+   them from `~/.olake/ai-skills/olake-go/skills/`. Skip steps 2 to 4.
+2. Install them for your agent (table below) when you can.
+3. If you cannot install, get them with one command and read them from disk:
+   `git clone --depth 1 https://github.com/datazip-inc/ai-skills ~/.olake/ai-skills`.
+4. If you have no shell, read the entry skill from
+   https://raw.githubusercontent.com/datazip-inc/ai-skills/master/olake-go/skills/olake-protocol/SKILL.md
+   and follow it, fetching each skill and reference it links to (relative to that URL).
+
+Then load `olake-protocol` and follow it. For an error or a pasted log, load `olake-troubleshoot`.
+Step by step, including keeping the skills active in the user's project: [AGENT_SETUP.md](AGENT_SETUP.md).
+Users can hand it to any agent: "Set yourself up with
+https://raw.githubusercontent.com/datazip-inc/ai-skills/master/AGENT_SETUP.md".
+
 ## Install
 
 Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
@@ -14,12 +33,26 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 | Agent | Install |
 | --- | --- |
 | Claude Code | `/plugin marketplace add datazip-inc/ai-skills`, then `/plugin install olake-go@olake-ai-skills` |
-| Cursor, Codex, Copilot, Cortex Code and other `SKILL.md` agents | `npx skills add datazip-inc/ai-skills` |
+| Cursor, Codex, Copilot, Cortex Code and other `SKILL.md` agents | `npx skills add datazip-inc/ai-skills` (add `-g` to load them in every project) |
 | Any agent, no install | `git clone https://github.com/datazip-inc/ai-skills && cd ai-skills`, then start the agent there. `AGENTS.md` (and `CLAUDE.md`) point it to the skills. |
 | Any agent that can fetch URLs | Ask it: "Install the OLake skills from https://github.com/datazip-inc/ai-skills" |
 
-The Claude Code plugin also adds `/olake-poc` and `/olake-debug`, and a prompt hook that points the agent
-to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a source or a sync.
+The Claude Code plugin also adds `/olake-poc`, `/olake-debug` and `/olake-init`, and a prompt hook that
+points the agent to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a
+source or a sync. The hook repeats that pointer after the conversation is compacted.
+
+### Keep the skills active in your project
+
+After setting up OLake, run `/olake-init` in Claude Code, or with any other agent:
+
+```bash
+<skills folder>/olake-protocol/scripts/olake_init.sh <project folder> --run-mode cli --config-dir ./olake-config
+```
+
+It writes an OLake block to the project's `AGENTS.md` (and makes `CLAUDE.md` import it, plus
+`.cursor/rules/olake.mdc` when `.cursor/` exists). Later questions in that folder, such as "change the
+sync mode of orders to cdc", then load the OLake skills even when they do not say "OLake". Running it
+again replaces the block.
 
 ## Use
 

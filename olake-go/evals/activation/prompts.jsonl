@@ -1,0 +1,20 @@
+{"prompt": "Set up OLake to replicate my Postgres to Iceberg", "setup": "none", "expect": "olake-protocol"}
+{"prompt": "sync postgres to iceberg with olake", "setup": "none", "expect": "olake-protocol"}
+{"prompt": "How do I run a CDC sync from MySQL to Parquet on S3 with OLake?", "setup": "none", "expect": "olake-protocol"}
+{"prompt": "Replicate my MongoDB collections into Apache Iceberg tables", "setup": "none", "expect": "olake-protocol"}
+{"prompt": "I want a lakehouse: move my SQL Server tables to Iceberg on a REST catalog", "setup": "none", "expect": "olake-protocol"}
+{"prompt": "Run an OLake POC on my laptop", "setup": "none", "expect": "olake-protocol"}
+{"prompt": "What does OLake's discover command write?", "setup": "none", "expect": "olake-protocol"}
+{"prompt": "My OLake sync failed, here is the log: ERROR failed to connect to source", "setup": "none", "expect": "olake-troubleshoot"}
+{"prompt": "olake check fails with password authentication failed for user olake_user", "setup": "none", "expect": "olake-troubleshoot"}
+{"prompt": "Write a Python script that reads a Parquet file with pandas", "setup": "none", "expect": null}
+{"prompt": "Explain Iceberg snapshot expiry", "setup": "none", "expect": null}
+{"prompt": "Tune my Postgres autovacuum settings", "setup": "none", "expect": null}
+{"prompt": "Set up a Kafka consumer in Go", "setup": "none", "expect": null}
+{"prompt": "Change the sync mode of the orders table to cdc", "setup": "configured", "expect": "olake-protocol"}
+{"prompt": "Why is my table not partitioned by created_at?", "setup": "configured", "expect": "olake-protocol"}
+{"prompt": "Add the customers table to streams.json and sync it", "setup": "configured", "expect": "olake-protocol"}
+{"prompt": "Point the destination at Glue instead of the REST catalog", "setup": "configured", "expect": "olake-protocol"}
+{"prompt": "Rerun the sync from the saved state", "setup": "configured", "expect": "olake-protocol"}
+{"prompt": "The last sync wrote 0 rows, why?", "setup": "configured", "expect": "olake-troubleshoot"}
+{"prompt": "Clear the destination for the payments stream", "setup": "configured", "expect": "olake-protocol"}

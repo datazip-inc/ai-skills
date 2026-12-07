@@ -1,6 +1,6 @@
 ---
 name: olake-protocol
-description: "Start here for anything OLake. Set up and run a sync from any source to Iceberg or Parquet: check, discover, pick streams, sync, verify, rerun with state, clear. Use for a POC, 'replicate my <database> to Iceberg', running the OLake CLI, streams files, state.json or sync flags."
+description: "Use for any OLake task; start here. Set up and run a sync from any source to Iceberg or Parquet: check, discover, pick streams, sync, verify, rerun with state, clear. Use for a POC, 'replicate my <database> to Iceberg', the OLake CLI, streams files, state.json or sync flags."
 metadata:
   status: experimental
 ---
@@ -91,6 +91,10 @@ Everything else: load `olake-troubleshoot`.
 
 ## Next
 
+- Keep the skills active for later questions in the user's project: run
+  `scripts/olake_init.sh <project folder> --run-mode cli --config-dir <CONFIG_DIR>`. It writes an OLake block
+  to the project's `AGENTS.md` (replacing an earlier one) and makes `CLAUDE.md` import it. Tell the user
+  which files it wrote.
 - Schedule the sync: run the step 7 command from cron or any scheduler, always with `--state`.
 - Tune sync modes, cursors or CDC: `olake-driver-abstract` and the driver skill.
 - Partitioning, normalization or delete formats: `olake-destination-abstract` and the destination skill.
