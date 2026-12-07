@@ -5,11 +5,11 @@ Iceberg or Parquet, then verify and troubleshoot the run.
 
 ## For any OLake task
 
-1. Read [`olake-go/olake-protocol/SKILL.md`](olake-go/olake-protocol/SKILL.md) first. It picks the run mode
+1. Read [`olake-go/skills/olake-protocol/SKILL.md`](olake-go/skills/olake-protocol/SKILL.md) first. It picks the run mode
    (CLI, OLake UI on docker compose or Kubernetes, GitOps), routes to the right source, destination,
-   deploy and job skill, and runs every CLI step with `olake-go/olake-protocol/scripts/run_sync.sh`.
+   deploy and job skill, and runs every CLI step with `olake-go/skills/olake-protocol/scripts/run_sync.sh`.
 2. On an error, a failed run or a pasted log, use
-   [`olake-go/olake-troubleshoot/SKILL.md`](olake-go/olake-troubleshoot/SKILL.md).
+   [`olake-go/skills/olake-troubleshoot/SKILL.md`](olake-go/skills/olake-troubleshoot/SKILL.md).
 3. Open a skill's `references/` file only when a step points to it. Run its `scripts/` instead of reading
    whole logs.
 

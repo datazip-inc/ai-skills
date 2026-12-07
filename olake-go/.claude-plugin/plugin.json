@@ -9,11 +9,11 @@
   "homepage": "https://olake.io",
   "repository": "https://github.com/datazip-inc/ai-skills",
   "skills": [
-    "./olake-protocol",
-    "./drivers/olake-driver-abstract",
-    "./drivers/olake-driver-postgres",
-    "./destination/olake-destination-abstract",
-    "./destination/olake-destination-iceberg",
-    "./olake-troubleshoot"
+    "./skills/olake-protocol",
+    "./skills/drivers/olake-driver-abstract",
+    "./skills/drivers/olake-driver-postgres",
+    "./skills/destination/olake-destination-abstract",
+    "./skills/destination/olake-destination-iceberg",
+    "./skills/olake-troubleshoot"
   ]
 }
