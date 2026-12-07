@@ -21,7 +21,7 @@ The stack is olake-ui's `docker-compose-v1.yml`:
 | `temporal-ui` | `temporal-ui` | 8081 | Only with `--profile debug` |
 
 For each task, olake-ui writes the configs to a job folder in `olake-data/` and starts a Temporal workflow; the worker runs the driver container on that folder, and the driver writes its state, stats and logs back into it.
-The flow, where each kind of state lives, and why some settings go on both services: [../references/architecture.md](../references/architecture.md).
+The flow, where each kind of state lives, and why some settings go on both services: [../../references/architecture.md](../../references/architecture.md).
 The `fusion` profile (table maintenance) is not covered here.
 
 ## When to use

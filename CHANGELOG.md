@@ -7,18 +7,25 @@ All notable changes to the OLake agent skills. Versions match `version` in
 
 ### Added
 
-- `olake-protocol`: entry skill for spec, check, discover, sync, clear and verify, with
-  `scripts/run_sync.sh`.
-- `olake-troubleshoot`: stage triage and `scripts/triage_logs.py`, which matches a log against every
-  skill's Common errors table.
-- `olake-driver-abstract` and `olake-driver-postgres`.
-- `olake-destination-abstract` and `olake-destination-iceberg`, with a local REST catalog + MinIO stack.
-- `/olake-poc` and `/olake-debug` commands.
-- A `UserPromptSubmit` hook that points the agent to `olake-protocol` on OLake prompts.
-- `AGENTS.md` and `CLAUDE.md`, so a cloned repo works with no install.
+- Skills: `olake-protocol` (entry: check, discover, sync, verify), `olake-troubleshoot`,
+  `olake-driver-abstract`, `olake-driver-postgres`, `olake-destination-abstract`,
+  `olake-destination-iceberg` (local REST catalog + MinIO stack).
+- Scripts: `run_sync.sh` (runs a stage, prints a summary), `triage_logs.py` (matches a log to known
+  errors), `olake_init.sh` (writes an OLake block to the user's project `AGENTS.md` / `CLAUDE.md`).
+- Commands: `/olake-poc`, `/olake-debug`, `/olake-init`.
+- Hook: points the agent to `olake-protocol` on OLake prompts, on config questions in a folder with an
+  OLake setup, and again after compaction; once a day says when newer skills are published.
+- `AGENT_SETUP.md` and README "For AI agents": install, else use or make a clone at `~/.olake/ai-skills`,
+  else read the skills from GitHub.
+- `AGENTS.md` and `CLAUDE.md`, so a cloned repo works without install.
+- Activation eval prompts in `olake-go/evals/activation/`.
+- Tools: `validate.py`, `check_links.py`, `measure_tokens.py`, `gen_matrix.py`, `bump_olake.py` with the
+  `olake-bump` workflow (bumps `OLAKE_VERSION` on each OLake release).
+- `plugin.json` directory fields: `documentationUrl`, `supportUrl`, `privacyPolicyUrl`.
 - Apache-2.0 licence.
-- `tools/validate.py`, `tools/check_links.py` and `tools/measure_tokens.py`.
-- `tools/gen_matrix.py`: writes `compatibility-matrix.md` from the driver, destination and deploy
-  skills in the tree; `--ref <branch>` previews another branch.
-- `OLAKE_VERSION` moved to `olake-go/OLAKE_VERSION` so it ships with the plugin. `run_sync.sh` reads its
-  default image tag from it, and `validate.py` checks that olake links use that tag.
+
+### Changed
+
+- Layout: `olake-go/skills/<group>/<skill>/`; `olake-ui/` and `olake-helm/` are placeholders.
+- `OLAKE_VERSION` moved to `olake-go/OLAKE_VERSION`; `run_sync.sh` uses it as the default image tag.
+- `olake-protocol` description starts with "Use for any OLake task".

@@ -5,10 +5,10 @@ Iceberg or Parquet, then verify and troubleshoot the run.
 
 ## For any OLake task
 
-1. Read [`olake-go/olake-protocol/SKILL.md`](olake-go/olake-protocol/SKILL.md) first. It routes to the right
-   source, destination and deploy skill and runs every step with `olake-go/olake-protocol/scripts/run_sync.sh`.
+1. Read [`olake-go/skills/olake-protocol/SKILL.md`](olake-go/skills/olake-protocol/SKILL.md) first. It routes to the right
+   source, destination and deploy skill and runs every step with `olake-go/skills/olake-protocol/scripts/run_sync.sh`.
 2. On an error, a failed run or a pasted log, use
-   [`olake-go/olake-troubleshoot/SKILL.md`](olake-go/olake-troubleshoot/SKILL.md).
+   [`olake-go/skills/olake-troubleshoot/SKILL.md`](olake-go/skills/olake-troubleshoot/SKILL.md).
 3. Open a skill's `references/` file only when a step points to it. Run its `scripts/` instead of reading
    whole logs.
 

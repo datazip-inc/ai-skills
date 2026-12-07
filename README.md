@@ -7,6 +7,25 @@ With these skills your agent runs OLake end to end: deploy, connect a source, co
 sync, verify and troubleshoot. It writes the configs, runs the OLake Docker images, and reads short
 summaries of the logs instead of the whole output.
 
+## For AI agents
+
+If a user asks you to set up, sync, deploy, configure or debug OLake, use these skills before you run any
+OLake command:
+
+1. If `~/.olake/ai-skills` exists, they are already there: run `git -C ~/.olake/ai-skills pull` and read
+   them from `~/.olake/ai-skills/olake-go/skills/`. Skip steps 2 to 4.
+2. Install them for your agent (table below) when you can.
+3. If you cannot install, get them with one command and read them from disk:
+   `git clone --depth 1 https://github.com/datazip-inc/ai-skills ~/.olake/ai-skills`.
+4. If you have no shell, read the entry skill from
+   https://raw.githubusercontent.com/datazip-inc/ai-skills/master/olake-go/skills/olake-protocol/SKILL.md
+   and follow it, fetching each skill and reference it links to (relative to that URL).
+
+Then load `olake-protocol` and follow it. For an error or a pasted log, load `olake-troubleshoot`.
+Step by step, including keeping the skills active in the user's project: [AGENT_SETUP.md](AGENT_SETUP.md).
+Users can hand it to any agent: "Set yourself up with
+https://raw.githubusercontent.com/datazip-inc/ai-skills/master/AGENT_SETUP.md".
+
 ## Install
 
 Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
@@ -14,7 +33,7 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 | Agent | Install |
 | --- | --- |
 | Claude Code | The commands below: add the marketplace once, then install each plugin you need |
-| Cursor, Codex, Copilot, Cortex Code and other `SKILL.md` agents | `npx skills add datazip-inc/ai-skills` |
+| Cursor, Codex, Copilot, Cortex Code and other `SKILL.md` agents | `npx skills add datazip-inc/ai-skills` (add `-g` to load them in every project) |
 | Any agent, no install | `git clone https://github.com/datazip-inc/ai-skills && cd ai-skills`, then start the agent there. `AGENTS.md` (and `CLAUDE.md`) point it to the skills. |
 | Any agent that can fetch URLs | Ask it: "Install the OLake skills from https://github.com/datazip-inc/ai-skills" |
 
@@ -26,8 +45,22 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 /plugin install olake-dev@olake-ai-skills          # test OLake code changes across repos (developers)
 ```
 
-The Claude Code plugin also adds `/olake-poc` and `/olake-debug`, and a prompt hook that points the agent
-to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a source or a sync.
+The `olake-go` Claude Code plugin also adds `/olake-poc`, `/olake-debug` and `/olake-init`, and a prompt hook that
+points the agent to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a
+source or a sync. The hook repeats that pointer after the conversation is compacted.
+
+### Keep the skills active in your project
+
+After setting up OLake, run `/olake-init` in Claude Code, or with any other agent:
+
+```bash
+<skills folder>/olake-protocol/scripts/olake_init.sh <project folder> --run-mode cli --config-dir ./olake-config
+```
+
+It writes an OLake block to the project's `AGENTS.md` (and makes `CLAUDE.md` import it, plus
+`.cursor/rules/olake.mdc` when `.cursor/` exists). Later questions in that folder, such as "change the
+sync mode of orders to cdc", then load the OLake skills even when they do not say "OLake". Running it
+again replaces the block.
 
 ## Use
 
@@ -49,38 +82,42 @@ Developer tooling, which is not a product, lives under `root/`.
 
 | Plugin | For | Contents |
 | --- | --- | --- |
-| `olake-go/` | Users | Run OLake: drivers, destinations, deploy, troubleshoot. Mirrors the [olake-go repo](https://github.com/datazip-inc/olake-go) layout |
+| `olake-go/` | Users | Run OLake: drivers, destinations, deploy, troubleshoot. Mirrors the [olake repo](https://github.com/datazip-inc/olake) layout |
 | `root/olake-dev/` | Developers | `olake-e2e-test`: build olake, olake-ui and olake-helm from chosen branches, deploy them together and test a change end to end |
 | `olake-ui/` | Users and developers | `olake-ui-deploy`: run the OLake UI stack with docker compose (install, settings, upgrade, tear down). `olake-ui-manage`: create sources, destinations and jobs, sync and read run logs, in the UI or through the API. `olake-ui-gitops`: manage them as code with GitOps, in file mode on docker compose or with ConfigMaps on Kubernetes |
 | `olake-helm/` | Users and developers | `olake-helm-deploy`: run OLake on Kubernetes with the Helm chart (install, values for storage, encryption, access, external databases, registry, job placement and GitOps, upgrade, uninstall). Also how the worker runs a task: steps, time limits, retries, failure messages (`references/task-lifecycle.md`) |
 
 `olake-dev` has optional settings for the local paths of the three code repos. They are only needed to test local, unpushed changes; pushed branches are fetched automatically.
 
+Every plugin holds its skills under `skills/`, next to its `.claude-plugin/` and any `commands/`, `hooks/` or shared `references/`.
+`olake-go/` groups them further as `skills/<group>/<skill-name>/`; the other plugins use `skills/<skill-name>/`.
+
 Skills in `olake-go/`:
 
 | Folder | Skill | What it does |
 | --- | --- | --- |
-| `olake-go/olake-protocol/` | `olake-protocol` | Base skill: spec, check, discover, sync, clear and verify for any source and destination |
-| `olake-go/drivers/olake-driver-abstract/` | `olake-driver-abstract` | Shared source behaviour: sync modes, backfill, CDC, incremental, prerequisites |
-| `olake-go/drivers/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
-| `olake-go/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
-| `olake-go/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
-| `olake-go/deploy/olake-deploy-docker-compose/` | `olake-deploy-docker-compose` | Run OLake locally with docker compose |
-| `olake-go/deploy/olake-deploy-helm/` | `olake-deploy-helm` | Run OLake on Kubernetes with the Helm chart |
-| `olake-go/olake-troubleshoot/` | `olake-troubleshoot` | Logs, stage triage, error to fix |
+| `olake-go/skills/olake-protocol/` | `olake-protocol` | Base skill: spec, check, discover, sync, clear and verify for any source and destination |
+| `olake-go/skills/drivers/olake-driver-abstract/` | `olake-driver-abstract` | Shared source behaviour: sync modes, backfill, CDC, incremental, prerequisites |
+| `olake-go/skills/drivers/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
+| `olake-go/skills/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
+| `olake-go/skills/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
+| `olake-go/skills/deploy/olake-deploy-docker-compose/` | `olake-deploy-docker-compose` | Run OLake locally with docker compose |
+| `olake-go/skills/deploy/olake-deploy-helm/` | `olake-deploy-helm` | Run OLake on Kubernetes with the Helm chart |
+| `olake-go/skills/olake-troubleshoot/` | `olake-troubleshoot` | Logs, stage triage, error to fix |
 
-`olake-go/features/` holds cross-cutting feature skills, and `olake-go/experimental/` holds skills for features
+`olake-go/skills/features/` holds cross-cutting feature skills, and `olake-go/skills/experimental/` holds skills for features
 that are on `staging` and not yet released.
 
 ## Contributing
 
-1. Copy `template/SKILL.md.tmpl` to `<plugin>/<group>/<skill-name>/SKILL.md`. The folder name must match
+1. Copy `template/SKILL.md.tmpl` to the plugin's skill folder: `olake-go/skills/<group>/<skill-name>/SKILL.md`
+   in `olake-go`, `<plugin>/skills/<skill-name>/SKILL.md` in the other plugins. The folder name must match
    `name` in the frontmatter.
 2. Add the skill path to `<plugin>/.claude-plugin/plugin.json`. A new plugin also needs an entry in
    `.claude-plugin/marketplace.json`: the checks only see plugins listed there.
    In `olake-go`, drafts (`TODO` in `description`) stay out of `plugin.json`, so they do not ship; after adding a
    skill there, run `python tools/gen_matrix.py` to add it to
-   `olake-go/olake-protocol/references/compatibility-matrix.md`; never edit that file by hand.
+   `olake-go/skills/olake-protocol/references/compatibility-matrix.md`; never edit that file by hand.
 3. Run the checks:
 
    ```bash
@@ -91,7 +128,12 @@ that are on `staging` and not yet released.
    ```
 
 `olake-go/OLAKE_VERSION` is the one
-[olake-go release](https://github.com/datazip-inc/olake-go/releases) every skill is verified against.
-It ships with the plugin and is the default image tag of `run_sync.sh`. After re-checking the skills
-against a new release, bump it there and run `python tools/gen_config_refs.py`; `validate.py` fails on
-any olake link at another tag. No skill carries its own version.
+[OLake release](https://github.com/datazip-inc/olake/releases) every skill is verified against.
+It ships with the plugin and is the default image tag of `run_sync.sh`. No skill carries its own
+version, and nobody bumps it by hand: `.github/workflows/olake-bump.yml` runs on each OLake release
+(an `olake-release` `repository_dispatch`, daily as a fallback) and calls
+`python tools/bump_olake.py`. It writes the new tag, rewrites olake links in `olake-go/**/*.md`,
+regenerates the references and the matrix, adds a CHANGELOG entry and commits straight to master.
+Every olake PR either links the ai-skills PR that updates the skills for it or ticks N/A (olake's AI
+skills check); the bump holds until every linked ai-skills PR since the current version is merged.
+`validate.py` fails on any olake link at another tag.

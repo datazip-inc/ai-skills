@@ -10,7 +10,7 @@ metadata:
 
 The chart is `olake` from the Helm repository `https://datazip-inc.github.io/olake-helm`, built from the olake-helm repo (`helm/olake/`).
 It runs `olake-ui` (UI and API), `olake-workers` (one pod per task), Temporal and Postgres, plus a store for task files: S3 or NFS.
-Workloads, the flow of a task, task storage and where each kind of state lives: [../references/architecture.md](../references/architecture.md).
+Workloads, the flow of a task, task storage and where each kind of state lives: [../../references/architecture.md](../../references/architecture.md).
 Every values key this skill uses, with examples: [references/values.md](references/values.md).
 After the install (task pods, backup, changing the task storage, rollback): [references/operations.md](references/operations.md).
 The `fusion` add-on (table maintenance) and Elasticsearch for Temporal are off by default and not covered here.
@@ -22,7 +22,7 @@ The `fusion` add-on (table maintenance) and Elasticsearch for Temporal are off b
 - Not covered:
   - sources, destinations, jobs and syncs: `olake-ui-manage`, in the `olake-ui` plugin of this marketplace (`/plugin install olake-ui@olake-ai-skills`); it works the same on Kubernetes once the UI is reachable on `localhost:8000`.
   - docker compose: `olake-ui-deploy`, in the same `olake-ui` plugin.
-  - why a task failed, hangs or waits (its steps, time limits, retries, the worker's failure messages): [../references/task-lifecycle.md](../references/task-lifecycle.md).
+  - why a task failed, hangs or waits (its steps, time limits, retries, the worker's failure messages): [../../references/task-lifecycle.md](../../references/task-lifecycle.md).
   - GitOps manifests (labelled ConfigMaps and Secrets for sources, destinations and jobs): `olake-ui-gitops`, in the `olake-ui` plugin; turning GitOps on is in [references/values.md](references/values.md), GitOps.
 
 ## Inputs to collect
@@ -140,7 +140,7 @@ Never move to an older release: the OLake database may hold migrations the older
 
 ## Logs
 
-What each line of a task's `worker.log` means, and how far the task got: [../references/task-lifecycle.md](../references/task-lifecycle.md).
+What each line of a task's `worker.log` means, and how far the task got: [../../references/task-lifecycle.md](../../references/task-lifecycle.md).
 
 | What | Command |
 | --- | --- |
@@ -171,7 +171,7 @@ helm pull olake/olake --version <chart-version> --untar --untardir ~/olake-helm/
 
 ## Common errors
 
-For a failed, hanging or waiting task, start with the worker's own message: [../references/task-lifecycle.md](../references/task-lifecycle.md).
+For a failed, hanging or waiting task, start with the worker's own message: [../../references/task-lifecycle.md](../../references/task-lifecycle.md).
 
 | Error | Cause | Fix |
 | --- | --- | --- |

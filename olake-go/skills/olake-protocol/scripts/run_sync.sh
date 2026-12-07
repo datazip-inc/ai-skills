@@ -21,7 +21,7 @@ usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 SOURCE=$1
 DIR=$(cd "$2" 2>/dev/null && pwd) || { echo "config folder not found: $2"; exit 2; }
 shift 2
-VERSION_FILE="$(dirname "$0")/../../OLAKE_VERSION"
+VERSION_FILE="$(dirname "$0")/../../../OLAKE_VERSION"
 TAG=${OLAKE_TAG:-$(cat "$VERSION_FILE" 2>/dev/null)}
 NETWORK=""
 STAGES="check,discover,sync"
@@ -37,6 +37,18 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -z $TAG ]] && { echo "no image tag: pass --tag, set OLAKE_TAG, or restore $VERSION_FILE"; exit 2; }
+# Once a day, say when newer skills are published (they follow OLake releases). Silent on any error.
+STAMP="${TMPDIR:-/tmp}/olake-skills-version-check"
+if [[ -z $(find "$STAMP" -mtime -1 2>/dev/null) ]]; then
+  touch "$STAMP" 2>/dev/null || true
+  LOCAL_VERSION=$(cat "$VERSION_FILE" 2>/dev/null || true)
+  REMOTE_VERSION=$(curl -fsS -m 3 https://raw.githubusercontent.com/datazip-inc/ai-skills/master/olake-go/OLAKE_VERSION 2>/dev/null || true)
+  if [[ $REMOTE_VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && -n $LOCAL_VERSION && $REMOTE_VERSION != "$LOCAL_VERSION" ]]; then
+    echo "note: these OLake skills are for $LOCAL_VERSION; skills for $REMOTE_VERSION are published. Update:"
+    echo "      Claude Code: claude plugin marketplace update olake-ai-skills && claude plugin update olake-go@olake-ai-skills"
+    echo "      skills CLI: npx skills update; a clone: git -C <clone> pull"
+  fi
+fi
 IMAGE=olakego/source-$SOURCE:$TAG
 RUN=(docker run --rm -v "$DIR:/mnt/config")
 [[ -n $NETWORK ]] && RUN+=(--network "$NETWORK")
@@ -96,7 +108,10 @@ PY
         --available-streams /mnt/config/available_streams.json --selected-streams /mnt/config/selected_streams.json)
       [[ -n $STATE ]] && args+=(--state /mnt/config/state.json)
       "${RUN[@]}" "${args[@]}" >"$log" 2>&1 || fail sync "$log"
-      grep -q -i -E '"level":"fatal"|\bFATAL\b' "$log" && fail sync "$log"
+      # A fatal log line fails the sync even when the exit code is 0. The engine logs JSON ("level":"fatal") to its file
+      # and colored console lines ("<date> <time> FATAL <message>") to stdout; match only the level, never a word in a message.
+      awk '{ gsub(/\033\[[0-9;]*m/, "") } /"level":"fatal"/ || /^[0-9-]+ [0-9:]+ FATAL / { found = 1 } END { exit !found }' "$log" \
+        && fail sync "$log"
       echo "ok   sync"
       records=$(grep -o 'Total records read: [^|"]*' "$log" | tail -1)
       echo "     ${records:-Total records read: not logged}"
@@ -105,8 +120,9 @@ import json, sys
 s = json.load(open(sys.argv[1]))
 print(f"     stats.json: Synced Records {s.get('Synced Records')}, {s.get('Seconds Elapsed')} s")
 PY
-      [[ -f $DIR/state.json ]] && echo "     state.json written (rerun with --state)"
+      if [[ -f $DIR/state.json ]]; then echo "     state.json written (rerun with --state)"; fi
       ;;
     *) echo "unknown stage: $stage"; exit 2 ;;
   esac
 done
+exit 0

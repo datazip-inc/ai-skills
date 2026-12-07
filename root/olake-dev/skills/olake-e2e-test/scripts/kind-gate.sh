@@ -19,7 +19,8 @@
 # only at the timeout.
 # Pods the worker starts are not part of the deploy and are left out: task pods (label olake.io/operation-type), whose
 # failure is a task's result, and GitOps failure indicators (label olake.io/indicator=true), which end in Error by
-# design and stay until their manifest is fixed.
+# design and stay until their manifest is fixed. Pods being deleted are left out too: an old replica that exits with
+# Error on SIGTERM during a rollout is shutting down, not crashing.
 # Prints one line per poll while waiting, and ends with "GATE PASS" (exit 0), or "GATE FAIL: <reason>" with the
 # workloads and the latest warning events (exit 1). Exit 2 on bad input.
 set -u
@@ -43,7 +44,7 @@ jobs() {
   k get jobs -o jsonpath='{range .items[*]}{.metadata.name}|{.status.succeeded}|{.status.conditions[?(@.type=="Failed")].status}{"\n"}{end}' 2> /dev/null
 }
 pods() {
-  k get pods -o jsonpath='{range .items[*]}{.metadata.name}|{.metadata.ownerReferences[0].kind}|{range .status.initContainerStatuses[*]}{.state.waiting.reason} {.state.terminated.reason} {end}{range .status.containerStatuses[*]}{.state.waiting.reason} {.state.terminated.reason} {end}|{.status.conditions[?(@.type=="PodScheduled")].reason}|{.metadata.labels.olake\.io/operation-type}{.metadata.labels.olake\.io/indicator}{"\n"}{end}' 2> /dev/null
+  k get pods -o jsonpath='{range .items[*]}{.metadata.name}|{.metadata.ownerReferences[0].kind}|{range .status.initContainerStatuses[*]}{.state.waiting.reason} {.state.terminated.reason} {end}{range .status.containerStatuses[*]}{.state.waiting.reason} {.state.terminated.reason} {end}|{.status.conditions[?(@.type=="PodScheduled")].reason}|{.metadata.labels.olake\.io/operation-type}{.metadata.labels.olake\.io/indicator}|{.metadata.deletionTimestamp}{"\n"}{end}' 2> /dev/null
 }
 
 report() {
@@ -70,9 +71,12 @@ while :; do
     if [ "$failed" = True ]; then broken="$broken job/$name(Failed)"
     elif [ -z "$ok" ]; then waiting="$waiting job/$name"; fi
   done <<< "$j"
-  while IFS='|' read -r name owner reasons scheduled worker_pod; do
+  while IFS='|' read -r name owner reasons scheduled worker_pod deleting; do
     [ -n "$name" ] || continue
     [ -z "$worker_pod" ] || continue # a task pod or a GitOps failure indicator: not part of the deploy
+    # A pod being deleted, such as an old replica during a rollout, may exit with Error on SIGTERM. That is shutdown,
+    # not a crash; the rollout check above still waits until it is gone.
+    [ -z "$deleting" ] || continue
     state=""
     for r in $reasons; do
       case $r in
