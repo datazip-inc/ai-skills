@@ -22,3 +22,6 @@ All notable changes to the OLake agent skills. Versions match `version` in
   skills in the tree; `--ref <branch>` previews another branch.
 - `OLAKE_VERSION` moved to `olake-go/OLAKE_VERSION` so it ships with the plugin. `run_sync.sh` reads its
   default image tag from it, and `validate.py` checks that olake links use that tag.
+- `tools/bump_olake.py` and the `olake-bump` workflow: bump `OLAKE_VERSION` on each OLake release,
+  rewrite olake links and regenerate the references, committed straight to master. It holds until the
+  ai-skills PRs linked from the olake PRs in the release are merged.
