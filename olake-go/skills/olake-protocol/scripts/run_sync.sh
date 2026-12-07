@@ -21,7 +21,7 @@ usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 SOURCE=$1
 DIR=$(cd "$2" 2>/dev/null && pwd) || { echo "config folder not found: $2"; exit 2; }
 shift 2
-VERSION_FILE="$(dirname "$0")/../../OLAKE_VERSION"
+VERSION_FILE="$(dirname "$0")/../../../OLAKE_VERSION"
 TAG=${OLAKE_TAG:-$(cat "$VERSION_FILE" 2>/dev/null)}
 NETWORK=""
 STAGES="check,discover,sync"

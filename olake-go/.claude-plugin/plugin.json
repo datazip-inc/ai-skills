@@ -9,14 +9,14 @@
   "homepage": "https://olake.io",
   "repository": "https://github.com/datazip-inc/ai-skills",
   "skills": [
-    "./olake-protocol",
-    "./drivers/olake-driver-abstract",
-    "./drivers/olake-driver-postgres",
-    "./destination/olake-destination-abstract",
-    "./destination/olake-destination-iceberg",
-    "./destination/olake-destination-parquet",
-    "./deploy/olake-deploy-docker-compose",
-    "./deploy/olake-deploy-helm",
-    "./olake-troubleshoot"
+    "./skills/olake-protocol",
+    "./skills/drivers/olake-driver-abstract",
+    "./skills/drivers/olake-driver-postgres",
+    "./skills/destination/olake-destination-abstract",
+    "./skills/destination/olake-destination-iceberg",
+    "./skills/destination/olake-destination-parquet",
+    "./skills/deploy/olake-deploy-docker-compose",
+    "./skills/deploy/olake-deploy-helm",
+    "./skills/olake-troubleshoot"
   ]
 }
