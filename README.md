@@ -19,7 +19,8 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 | Any agent that can fetch URLs | Ask it: "Install the OLake skills from https://github.com/datazip-inc/ai-skills" |
 
 The Claude Code plugin also adds `/olake-poc` and `/olake-debug`, and a prompt hook that points the agent
-to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a source or a sync.
+to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a source, a sync
+or a deploy target (Helm, Kubernetes, docker compose, GitOps).
 
 ## Use
 
@@ -46,13 +47,11 @@ holds its skills under `skills/<group>/<skill-name>/`, next to its `.claude-plug
 
 | Folder | Skill | What it does |
 | --- | --- | --- |
-| `olake-go/skills/olake-protocol/` | `olake-protocol` | Base skill: spec, check, discover, sync, clear and verify for any source and destination |
+| `olake-go/skills/olake-protocol/` | `olake-protocol` | Base skill: picks the run mode (`cli`, `ui-compose`, `ui-helm`, `gitops`); spec, check, discover, sync, clear and verify for any source and destination |
 | `olake-go/skills/drivers/olake-driver-abstract/` | `olake-driver-abstract` | Shared source behaviour: sync modes, backfill, CDC, incremental, prerequisites |
 | `olake-go/skills/drivers/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
 | `olake-go/skills/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
 | `olake-go/skills/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
-| `olake-go/skills/deploy/olake-deploy-docker-compose/` | `olake-deploy-docker-compose` | Run OLake locally with docker compose |
-| `olake-go/skills/deploy/olake-deploy-helm/` | `olake-deploy-helm` | Run OLake on Kubernetes with the Helm chart |
 | `olake-go/skills/olake-troubleshoot/` | `olake-troubleshoot` | Logs, stage triage, error to fix |
 
 `olake-go/skills/features/` holds cross-cutting feature skills, and `olake-go/skills/experimental/` holds skills for features

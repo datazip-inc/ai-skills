@@ -1,8 +1,10 @@
 # OLake UI flow
 
-Not covered in this release: the skills run OLake through the CLI only. Kept for a later release.
+Steps for a user who clicks through OLake UI, when the `olake-ui-manage` skill is not installed. With
+it installed, use its "In the UI" section, or let it drive the API.
 
-Prerequisite: OLake UI is running (`olake-deploy-docker-compose`), by default at `http://localhost:8000`.
+Prerequisite: OLake UI is running (`olake-ui-deploy` on docker compose, `olake-helm-deploy` on
+Kubernetes), by default at `http://localhost:8000`.
 
 1. **Sources → + Create Source.** Pick the connector, keep the OLake version at the latest stable,
    name it and fill in the connection fields (from the driver skill). Save. The UI runs the
@@ -19,4 +21,4 @@ Verify: the job run shows as succeeded in the job's history, its logs show synce
 destination query from the destination skill returns the expected row count.
 
 The UI runs the same `check`, `discover` and `sync` commands as the CLI, through the worker.
-Job settings, schedules and alerts beyond this flow: `olake-ui-jobs` (later phase).
+Job settings, schedules, logs and changes beyond this flow: `olake-ui-manage`.
