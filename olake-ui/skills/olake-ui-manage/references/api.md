@@ -116,4 +116,4 @@ Keep only the streams to sync, and set `sync_mode` on each to one of `full_refre
 
 A run's `file_path` is its Temporal workflow ID, `sync-123-<job id>-<start time>`.
 `status` is Temporal's: `Running`, then `Completed`, `Failed`, `Canceled`, `Terminated` or `TimedOut`.
-The run's files (configs, `state.json`, `stats.json`, logs) are in the job folder named after the SHA-256 of that workflow ID: [../../references/architecture.md](../../references/architecture.md).
+The run's files (configs, `state.json`, `stats.json`, logs) are in the job folder named after the SHA-256 of that workflow ID: [../../../references/architecture.md](../../../references/architecture.md).

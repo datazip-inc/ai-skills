@@ -56,7 +56,10 @@ Developer tooling, which is not a product, lives under `root/`.
 
 `olake-dev` has optional settings for the local paths of the three code repos. They are only needed to test local, unpushed changes; pushed branches are fetched automatically.
 
-`olake-go/` holds its skills under `skills/<group>/<skill-name>/`, next to its `.claude-plugin/`, `commands/` and `hooks/`:
+Every plugin holds its skills under `skills/`, next to its `.claude-plugin/` and any `commands/`, `hooks/` or shared `references/`.
+`olake-go/` groups them further as `skills/<group>/<skill-name>/`; the other plugins use `skills/<skill-name>/`.
+
+Skills in `olake-go/`:
 
 | Folder | Skill | What it does |
 | --- | --- | --- |
@@ -75,7 +78,7 @@ that are on `staging` and not yet released.
 ## Contributing
 
 1. Copy `template/SKILL.md.tmpl` to the plugin's skill folder: `olake-go/skills/<group>/<skill-name>/SKILL.md`
-   in `olake-go`, `<plugin>/<skill-name>/SKILL.md` in the other plugins. The folder name must match
+   in `olake-go`, `<plugin>/skills/<skill-name>/SKILL.md` in the other plugins. The folder name must match
    `name` in the frontmatter.
 2. Add the skill path to `<plugin>/.claude-plugin/plugin.json`. A new plugin also needs an entry in
    `.claude-plugin/marketplace.json`: the checks only see plugins listed there.

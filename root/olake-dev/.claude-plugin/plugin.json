@@ -2,7 +2,7 @@
   "name": "olake-dev",
   "description": "For developers: build olake, olake-ui and olake-helm from chosen branches, deploy them together and test a feature or change end to end.",
   "skills": [
-    "./olake-e2e-test"
+    "./skills/olake-e2e-test"
   ],
   "userConfig": {
     "olake_go_path": {
