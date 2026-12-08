@@ -64,7 +64,7 @@ When a reconcile runs, what each change does to running syncs and tables, failur
      ```
 
    Check olake-ui's log for `GitOps file watcher watching /etc/olake/gitops` (file mode) or `GitOps controller manager configured for labelled ConfigMap/Secret watch in namespace <ns>` (Kubernetes mode).
-2. Log in and read the user id for `userId`, as in `olake-ui-manage` step 1, then `curl -s -K olake.curl http://localhost:8000/api/v1/users`.
+2. Log in and read the user id for `userId`, as in `olake-ui-manage` step 1, then `curl -s -K ~/olake/api/olake.curl http://localhost:8000/api/v1/users`.
    `projectId` is always `"123"`.
 3. Pick the driver versions and get each spec, as in `olake-ui-manage` steps 2 and 3; build each `config` only from keys the spec defines.
 4. Get the stream selection: test the source and discover, as in `olake-ui-manage` steps 4 and 6, then keep the wanted entries of `data.selected_streams` and set `sync_mode` on each.
