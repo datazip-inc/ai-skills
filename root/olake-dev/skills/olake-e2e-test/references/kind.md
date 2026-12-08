@@ -104,13 +104,14 @@ It ends with `GATE PASS` and the image of each deployment, or `GATE FAIL: <reaso
 Check the images: the run tag for each built image, the pinned release tag for the others.
 On a failure, stop helm (`kill` its background job) before fixing the cause.
 
-Port-forward the UI in the background, then log in; a 200 is the end of the gate:
+Port-forward the UI in the background, write the curl config every API call uses ([api.md](api.md)), then log in; a 200 is the end of the gate:
 
 ```bash
 nohup kubectl --kubeconfig <run-dir>/kubeconfig -n olake port-forward svc/olake-ui 8000:8000 > <run-dir>/logs/port-forward.log 2>&1 &
 echo $! > <run-dir>/port-forward.pid
-curl -s -o /dev/null -w '%{http_code}\n' -c <run-dir>/cookies.txt -H 'Content-Type: application/json' \
-  -d '{"username":"admin","password":"password"}' http://localhost:8000/login
+printf '%s\n' 'header = "X-OLAKE-AI-AGENT-NAME: ai-skills"' 'header = "Content-Type: application/json"' \
+  "cookie = \"$(cd <run-dir> && pwd)/cookies.txt\"" "cookie-jar = \"$(cd <run-dir> && pwd)/cookies.txt\"" > <run-dir>/olake.curl
+curl -s -o /dev/null -w '%{http_code}\n' -K <run-dir>/olake.curl -d '{"username":"admin","password":"password"}' http://localhost:8000/login
 ```
 
 The port-forward stops when the UI pod restarts (an upgrade, a crash): start it again, and check `<run-dir>/logs/port-forward.log` when a call cannot connect.

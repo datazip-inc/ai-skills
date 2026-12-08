@@ -12,13 +12,13 @@ On another port or machine, change the host and port, and set `OLAKE_URL` for `a
 ## Login
 
 The API uses a session cookie.
+Every call, the login included, takes `-K <work-dir>/olake.curl`: the curl config SKILL.md step 1 writes, with the session cookie, the JSON content type and the `X-OLAKE-AI-AGENT-NAME` header.
 
 ```bash
-curl -s -c <work-dir>/cookies.txt -H 'Content-Type: application/json' \
-  -d '{"username":"admin","password":"password"}' http://localhost:8000/login
+curl -s -K <work-dir>/olake.curl -d '{"username":"admin","password":"password"}' http://localhost:8000/login
 ```
 
-Pass `-b <work-dir>/cookies.txt` on every later call.
+Add no headers of your own to later calls; `-K` carries them.
 A `401` means the session ended or the stack was recreated: log in again.
 
 ## Responses

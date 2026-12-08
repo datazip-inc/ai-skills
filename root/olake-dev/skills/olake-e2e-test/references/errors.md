@@ -24,7 +24,7 @@ When a test hits an error that is not listed and fits that bar, add it with its 
 
 | Message or symptom | Cause | Fix |
 | --- | --- | --- |
-| HTTP 401 after a login that succeeded | Python's `http.cookiejar` skips the `#HttpOnly_` lines that `curl -c` writes | Use `scripts/api-op.py`, which reads the cookie file directly |
+| HTTP 401 after a login that succeeded | The call left out `-K <run-dir>/olake.curl`, or Python's `http.cookiejar` skipped the `#HttpOnly_` lines curl writes to the jar | Pass `-K <run-dir>/olake.curl` to `curl`; from Python, use `scripts/api-op.py`, which reads the jar directly |
 | `failed to validate request: EOF` | The endpoint needs a JSON body | Send the body that `<olake-ui>/api-contract.md` documents for that endpoint |
 | `invalid destination type has been passed []` or `[iceberg]` | The destination config is flat | Wrap it: `{"type": "ICEBERG", "writer": {...}}` |
 | Destination test fails pulling `olakego/source-mysql:<version>` | The UI reads the destination spec from the mysql driver image at that version. `source_type` or `source_version` is missing, or no mysql image exists at that version | Send `source_type` and `source_version`. When olake was built, also build `olakego/source-mysql:<tag>` |

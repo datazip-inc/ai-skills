@@ -63,7 +63,7 @@ To change an image on a running stack, update the override and run the same `up 
 ${CLAUDE_SKILL_DIR}/scripts/compose-gate.sh olake-dev-<run-id> <run-dir>
 ```
 
-It waits until every service with a healthcheck is healthy, every one-shot service (the migrations, `signup-init`) exited 0 and every other service runs, then logs in and writes `<run-dir>/cookies.txt`.
+It waits until every service with a healthcheck is healthy, every one-shot service (the migrations, `signup-init`) exited 0 and every other service runs, then writes `<run-dir>/olake.curl`, the curl config every API call uses ([api.md](api.md)), and logs in with it.
 It ends with `GATE PASS`, or `GATE FAIL: <reason>` and the state of every service.
 Then check its `image` lines: the run tag for each built image, the pinned release tag for the others.
 

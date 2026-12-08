@@ -3,9 +3,10 @@
 
 Usage: api-op.py <run-dir> <api-path> <body.json> <result.json> [timeout-seconds]
 
-POSTs the body to $OLAKE_URL/api/v1/project/123/<api-path> (OLAKE_URL defaults to http://localhost:8000) with the session cookie
-from <run-dir>/cookies.txt (written by `curl -c` at login), long-polls the operation (POLL_WAIT seconds per call),
-writes the result to <result.json> and prints one status line.
+POSTs the body to $OLAKE_URL/api/v1/project/123/<api-path> (OLAKE_URL defaults to http://localhost:8000), long-polls the
+operation (POLL_WAIT seconds per call), writes the result to <result.json> and prints one status line.
+Every request carries what <run-dir>/olake.curl sets, the curl config every curl call of the skill uses with -K: its
+headers (the X-OLAKE-AI-AGENT-NAME header among them) and the session cookie from the jar it names, which the login fills.
 Exits 0 on "succeeded", 1 otherwise.
 
 An operation that succeeded can still carry a failed result: for a test connection, check
@@ -14,6 +15,7 @@ data.connection_result.status in <result.json>.
 
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -23,6 +25,7 @@ import urllib.request
 # under project id "123", the id the UI uses (olake-ui ui/src/config/apiConfig.ts).
 # OLAKE_URL overrides the host and port, for a stack on another port or machine.
 BASE = os.environ.get("OLAKE_URL", "http://localhost:8000").rstrip("/") + "/api/v1/project/123"
+CONFIG_LINE = re.compile(r'^([a-z-]+)\s*=\s*"(.*)"$')
 # Spec, test connection and discover finish in under 2 minutes on a warm stack: the silence limit in the skill's
 # Waits table. A failed operation returns at once, whatever the limit.
 DEFAULT_TIMEOUT = 120
@@ -36,21 +39,45 @@ class ConnectFailed(Exception):
     pass
 
 
+def curl_config_headers(config_file):
+    """Return the headers of a curl call made with `-K <config_file>`: its `header` lines, plus a Cookie header built
+    from the jar its `cookie` line names. Reads only the `name = "value"` lines the skill writes."""
+    headers, jar = {}, None
+    with open(config_file) as f:
+        for line in f:
+            match = CONFIG_LINE.match(line.strip())
+            if not match:
+                continue
+            name, value = match.groups()
+            if name == "header":
+                key, _, val = value.partition(":")
+                headers[key.strip()] = val.strip()
+            elif name == "cookie":
+                jar = value
+    if jar:
+        # curl writes the session cookie as an "#HttpOnly_" line, which http.cookiejar skips.
+        cookies = []
+        with open(jar) as f:
+            for line in f:
+                line = line.strip().removeprefix("#HttpOnly_")
+                fields = line.split("\t")
+                if len(fields) == 7 and not line.startswith("#"):
+                    cookies.append(f"{fields[5]}={fields[6]}")
+        headers["Cookie"] = "; ".join(cookies)
+    return headers
+
+
 def main():
     if len(sys.argv) < 5:
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 2
     run_dir, path, body_file, result_file = sys.argv[1:5]
     timeout = int(sys.argv[5]) if len(sys.argv) > 5 else DEFAULT_TIMEOUT
-    # curl writes the session cookie as an "#HttpOnly_" line, which http.cookiejar skips.
-    cookies = []
-    with open(f"{run_dir}/cookies.txt") as f:
-        for line in f:
-            line = line.strip().removeprefix("#HttpOnly_")
-            fields = line.split("\t")
-            if len(fields) == 7 and not line.startswith("#"):
-                cookies.append(f"{fields[5]}={fields[6]}")
-    headers = {"Content-Type": "application/json", "Cookie": "; ".join(cookies)}
+    try:
+        headers = curl_config_headers(f"{run_dir}/olake.curl")
+    except OSError as exc:
+        print(f"NO SESSION {exc}: log in first, which writes olake.curl and the cookie jar it names")
+        return 2
     opener = urllib.request.build_opener()
 
     def call(url, data=None):

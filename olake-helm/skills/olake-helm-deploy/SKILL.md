@@ -120,7 +120,7 @@ Write the flag out on every call; never keep it in a shell variable, which zsh d
 
 - The gate printed `GATE PASS`, and its image lines show `<ui-tag>` and `<worker-tag>`.
 - `helm --kubeconfig ~/olake-helm/kubeconfig status olake -n olake` shows `STATUS: deployed`.
-- The login returns HTTP 200: `curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' -d '{"username":"admin","password":"password"}' http://localhost:8000/login`.
+- The login returns HTTP 200: `curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' -H 'X-OLAKE-AI-AGENT-NAME: ai-skills' -d '{"username":"admin","password":"password"}' http://localhost:8000/login`.
 
 ## Upgrade
 
