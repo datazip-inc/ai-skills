@@ -1,0 +1,22 @@
+{
+  "name": "olake-go",
+  "version": "0.1.0",
+  "description": "Run OLake end to end: deploy, connect sources and destinations, sync, verify and troubleshoot.",
+  "author": {
+    "name": "Datazip",
+    "url": "https://github.com/datazip-inc"
+  },
+  "homepage": "https://olake.io",
+  "repository": "https://github.com/datazip-inc/ai-skills",
+  "documentationUrl": "https://olake.io/docs",
+  "supportUrl": "https://github.com/datazip-inc/ai-skills/issues",
+  "privacyPolicyUrl": "https://olake.io/privacy-policy",
+  "skills": [
+    "./skills/olake-protocol",
+    "./skills/drivers/olake-driver-abstract",
+    "./skills/drivers/olake-driver-postgres",
+    "./skills/destination/olake-destination-abstract",
+    "./skills/destination/olake-destination-iceberg",
+    "./skills/olake-troubleshoot"
+  ]
+}
