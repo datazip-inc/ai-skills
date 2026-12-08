@@ -6,6 +6,7 @@ Agent skills for [OLake](https://github.com/datazip-inc/olake-go), written in th
 With these skills your agent runs OLake end to end: deploy, connect a source, configure a destination,
 sync, verify and troubleshoot. It writes the configs, runs the OLake Docker images, and reads short
 summaries of the logs instead of the whole output.
+Other plugins run the OLake UI with docker compose and manage its sources, jobs and syncs through the UI or its API, deploy OLake on Kubernetes with the Helm chart, and test OLake code changes across repos for developers.
 
 ## For AI agents
 
@@ -13,15 +14,25 @@ If a user asks you to set up, sync, deploy, configure or debug OLake, use these 
 OLake command:
 
 1. If `~/.olake/ai-skills` exists, they are already there: run `git -C ~/.olake/ai-skills pull` and read
-   them from `~/.olake/ai-skills/olake-go/skills/`. Skip steps 2 to 4.
+   them from the `skills/` folder of each plugin in `~/.olake/ai-skills/`. Skip steps 2 to 4.
 2. Install them for your agent (table below) when you can.
 3. If you cannot install, get them with one command and read them from disk:
    `git clone --depth 1 https://github.com/datazip-inc/ai-skills ~/.olake/ai-skills`.
-4. If you have no shell, read the entry skill from
-   https://raw.githubusercontent.com/datazip-inc/ai-skills/master/olake-go/skills/olake-protocol/SKILL.md
+4. If you have no shell, read the skill for the task from
+   `https://raw.githubusercontent.com/datazip-inc/ai-skills/master/<skill folder below>SKILL.md`
    and follow it, fetching each skill and reference it links to (relative to that URL).
 
-Then load `olake-protocol` and follow it. For an error or a pasted log, load `olake-troubleshoot`.
+Then load the skill for the task and follow it:
+
+- Run OLake with the CLI or Docker (a POC, a sync, a deploy): `olake-go/skills/olake-protocol/`.
+- Install, configure or upgrade the OLake UI with docker compose: `olake-ui/skills/olake-ui-deploy/`.
+- Create sources, destinations and jobs, or run and follow syncs, in the OLake UI or its API: `olake-ui/skills/olake-ui-manage/`.
+- Manage sources, destinations and jobs as code with GitOps (file mode on docker compose, ConfigMaps on Kubernetes): `olake-ui/skills/olake-ui-gitops/`.
+- Deploy OLake on Kubernetes with the Helm chart: `olake-helm/skills/olake-helm-deploy/`.
+- Test an OLake code change across the olake, olake-ui and olake-helm repos: `root/olake-dev/skills/olake-e2e-test/`.
+
+For an error, a failed run or a pasted log, from the CLI or the UI, load `olake-go/skills/olake-troubleshoot/`.
+
 Step by step, including keeping the skills active in the user's project: [AGENT_SETUP.md](AGENT_SETUP.md).
 Users can hand it to any agent: "Set yourself up with
 https://raw.githubusercontent.com/datazip-inc/ai-skills/master/AGENT_SETUP.md".
@@ -29,6 +40,8 @@ https://raw.githubusercontent.com/datazip-inc/ai-skills/master/AGENT_SETUP.md".
 ## Install
 
 Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
+`olake-helm` also needs `kubectl` and `helm`.
+`olake-dev` also needs `git` and `make`, plus `kind`, `kubectl` and `helm` for a Kubernetes run.
 
 | Agent | Install |
 | --- | --- |
@@ -69,6 +82,9 @@ Ask your agent, for example:
 - "Set up OLake to replicate my Postgres to Iceberg with a REST catalog on MinIO."
 - "Run a CDC sync from MySQL to Parquet on S3 and check the row counts."
 - "My OLake sync failed, here is the log: ..."
+- "Install OLake UI with docker compose and create a job from my Postgres to Iceberg."
+- "Deploy OLake on my EKS cluster with Helm, with task storage in S3."
+- "Test my olake-ui branch end to end and tell me if it breaks staging."
 
 In Claude Code, `/olake-poc postgres to iceberg` starts the POC flow, and `/olake-debug <log>` finds why a
 run failed.

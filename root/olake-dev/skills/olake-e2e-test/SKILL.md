@@ -1,6 +1,6 @@
 ---
 name: olake-e2e-test
-description: "Tests an OLake feature or code change end to end across the olake, olake-ui and olake-helm repos, or sets up the full stack from chosen branches for manual testing: builds the changed repos, deploys with docker compose or on Kubernetes, creates source, destination and job, runs check, discover and sync, verifies the data with Spark and reports expected against actual. Use when the user says 'test if X works', 'check X with my current changes', 'spin up the full OLake stack from my branch', 'set up OLake from staging so I can test', 'does this change break staging', or asks what a change in one OLake repo affects in the others. Do NOT use to run released OLake for a POC or a customer setup, use olake-protocol for that."
+description: "Tests an OLake change end to end across olake, olake-ui and olake-helm, or sets up the full stack from chosen branches. Use for 'test if X works', 'check X with my current changes', 'spin up OLake from my branch' or 'does this break staging'. Not for POCs or customer setups: use olake-protocol."
 metadata:
   olake_version: "staging: builds each repo from the given branch"
   status: experimental
@@ -9,8 +9,8 @@ metadata:
 
 # Test OLake across repos
 
-Builds the OLake stack from the user's branches, then runs a test end to end and reports the result, or hands the running stack to the user.
-One stack serves many tests: a follow-up reuses it.
+Builds the changed repos from the user's branches, deploys them with docker compose or on Kubernetes, creates a source, destination and job, runs check, discover and sync, verifies the data with Spark and reports expected against actual, or hands the running stack to the user for manual testing.
+Also use it for 'set up OLake from staging so I can test', 'spin up the full OLake stack from my branch', 'does this change break staging', or what a change in one OLake repo affects in the others.
 Work through the steps in order without waiting for approval, and pass each check before moving on.
 
 ## Rules for every test

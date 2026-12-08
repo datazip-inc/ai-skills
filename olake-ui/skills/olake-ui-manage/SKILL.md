@@ -1,6 +1,6 @@
 ---
 name: olake-ui-manage
-description: "Use a running OLake UI stack: create and test sources and destinations, discover streams, create a job with chosen streams and sync modes, run a sync, follow its status and logs, and change, pause, cancel, clear or delete jobs, in the web UI or through its REST API. Use when the user wants to connect a database to OLake UI, set up or run a replication job, check why a test connection, discover or sync failed in OLake UI, read a job's run logs, or script OLake UI through its API. Not for installing or upgrading the stack (olake-ui-deploy), Kubernetes deployment, GitOps manifests (olake-ui-gitops), or testing OLake code changes (olake-e2e-test)."
+description: "Create and test OLake UI sources and destinations, discover streams, create and run jobs, follow their status and logs, and change or delete them, in the web UI or REST API. Use to connect a database, run a replication job, script OLake UI, or debug a failed test, discover or sync. Not for installs."
 metadata:
   olake_version: "olake-ui v0.9.3, worker v0.5.1, drivers v1.2.2"
   status: experimental
@@ -18,9 +18,11 @@ How a task flows from the API to the driver, and where its files land: `referenc
 ## When to use
 
 - Create, test, change or delete a source or a destination.
-- Discover streams, create a job, choose streams and sync modes, run a sync, read its logs.
+- Discover streams, create a job, choose streams and sync modes, run a sync, follow its status and read its run logs.
+- Change, pause, cancel, clear or delete a job, in the web UI or through the REST API, or script OLake UI through its API.
 - A test connection, discover or sync fails in OLake UI.
-- Not covered: what a source's or destination's config keys mean, which sync mode to pick, and driver or writer errors.
+- Not covered: installing or upgrading the stack (`olake-ui-deploy`, this plugin), Kubernetes deployment (`olake-helm-deploy`, plugin `olake-helm`), GitOps manifests (`olake-ui-gitops`, this plugin), and testing OLake code changes (`olake-e2e-test`, plugin `olake-dev`).
+- Also not covered: what a source's or destination's config keys mean, which sync mode to pick, and driver or writer errors.
   Those are in the `olake-go` plugin of this marketplace (`/plugin install olake-go@olake-ai-skills`): `olake-driver-postgres` and the other `olake-driver-*` skills, `olake-destination-iceberg`, and `olake-troubleshoot` for a failing sync.
   Without that plugin, use the `title` and `description` of each key in the spec's JSON schema (step 3), and do not guess a key's meaning beyond them.
 

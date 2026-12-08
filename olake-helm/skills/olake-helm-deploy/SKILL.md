@@ -1,6 +1,6 @@
 ---
 name: olake-helm-deploy
-description: "Deploy OLake (web UI and API, worker, Temporal, Postgres) on Kubernetes with the olake Helm chart: install it at a pinned chart and image version, reach the UI, configure it with a values file (task storage in S3 or NFS, encryption key, admin user, Ingress, external Postgres or Temporal, private registry, cloud IAM for task pods, node placement and resources for jobs, custom CA, GitOps), upgrade it, read its logs and uninstall it. Use when the user wants to run OLake on EKS, GKE, AKS, kind or any Kubernetes cluster, asks about the olake Helm chart or its values, or the OLake pods do not come up. Not for docker compose (olake-ui-deploy), creating sources, destinations or jobs (olake-ui-manage), or testing OLake code changes (olake-e2e-test)."
+description: "Deploy OLake on Kubernetes (EKS, GKE, AKS, kind) with the olake Helm chart: install at a pinned version, configure values, reach the UI, upgrade, read logs and uninstall. Use for the chart, its values, or OLake pods that do not come up. Not for docker compose, sources or jobs, or code tests."
 metadata:
   olake_version: "chart olake 0.0.36, olake-ui v0.9.3, worker v0.5.1"
   status: experimental
@@ -13,17 +13,18 @@ metadata:
 The chart is `olake` from the Helm repository `https://datazip-inc.github.io/olake-helm`, built from the olake-helm repo (`helm/olake/`).
 It runs `olake-ui` (UI and API), `olake-workers` (one pod per task), Temporal and Postgres, plus a store for task files: S3 or NFS.
 Workloads, the flow of a task, task storage and where each kind of state lives: [references/architecture.md](references/architecture.md).
-Every values key this skill uses, with examples: [references/values.md](references/values.md).
+Every values key this skill uses, with examples: [references/values.md](references/values.md): task storage in S3 or NFS, encryption key, admin user, Ingress, external Postgres or Temporal, private registry, cloud IAM for task pods, node placement and resources for jobs, custom CA and GitOps.
 After the install (task pods, backup, changing the task storage, rollback): [references/operations.md](references/operations.md).
 The `fusion` add-on (table maintenance) and Elasticsearch for Temporal are off by default and not covered here.
 
 ## When to use
 
-- Install, configure, upgrade or uninstall OLake on a Kubernetes cluster with Helm.
+- Install, configure, upgrade or uninstall OLake on a Kubernetes cluster (EKS, GKE, AKS, kind or any other) with Helm, at a pinned chart and image version; reach the UI and read the logs.
 - The OLake pods do not come up, or the UI cannot be reached.
 - Not covered:
   - sources, destinations, jobs and syncs: `olake-ui-manage`, in the `olake-ui` plugin of this marketplace (`/plugin install olake-ui@olake-ai-skills`); it works the same on Kubernetes once the UI is reachable on `localhost:8000`.
   - docker compose: `olake-ui-deploy`, in the same `olake-ui` plugin.
+  - testing OLake code changes: `olake-e2e-test`, in the `olake-dev` plugin.
   - why a task failed, hangs or waits (its steps, time limits, retries, the worker's failure messages): [references/task-lifecycle.md](references/task-lifecycle.md).
   - GitOps manifests (labelled ConfigMaps and Secrets for sources, destinations and jobs): `olake-ui-gitops`, in the `olake-ui` plugin; turning GitOps on is in [references/values.md](references/values.md), GitOps.
 

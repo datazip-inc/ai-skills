@@ -5,9 +5,15 @@ Iceberg or Parquet, then verify and troubleshoot the run.
 
 ## For any OLake task
 
-1. Read [`olake-go/skills/olake-protocol/SKILL.md`](olake-go/skills/olake-protocol/SKILL.md) first. It routes to the right
-   source, destination and deploy skill and runs every step with `olake-go/skills/olake-protocol/scripts/run_sync.sh`.
-2. On an error, a failed run or a pasted log, use
+1. Start from the skill for the task:
+   - Run OLake with the CLI or Docker (a POC, a sync, a deploy): [`olake-protocol`](olake-go/skills/olake-protocol/SKILL.md).
+     It routes to the right source, destination and deploy skill and runs every step with `olake-go/skills/olake-protocol/scripts/run_sync.sh`.
+   - Install, configure or upgrade the OLake UI with docker compose: [`olake-ui-deploy`](olake-ui/skills/olake-ui-deploy/SKILL.md).
+   - Create sources, destinations and jobs, or run and follow syncs, in the OLake UI or its API: [`olake-ui-manage`](olake-ui/skills/olake-ui-manage/SKILL.md).
+   - Manage sources, destinations and jobs as code with GitOps (file mode on docker compose, ConfigMaps on Kubernetes): [`olake-ui-gitops`](olake-ui/skills/olake-ui-gitops/SKILL.md).
+   - Deploy OLake on Kubernetes with the Helm chart: [`olake-helm-deploy`](olake-helm/skills/olake-helm-deploy/SKILL.md).
+   - Test an OLake code change across the olake, olake-ui and olake-helm repos: [`olake-e2e-test`](root/olake-dev/skills/olake-e2e-test/SKILL.md).
+2. On an error, a failed run or a pasted log, from the CLI or the UI, use
    [`olake-go/skills/olake-troubleshoot/SKILL.md`](olake-go/skills/olake-troubleshoot/SKILL.md).
 3. Open a skill's `references/` file only when a step points to it. Run its `scripts/` instead of reading
    whole logs.
