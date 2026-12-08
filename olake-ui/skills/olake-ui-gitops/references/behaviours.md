@@ -88,9 +88,9 @@ Each update goes through the same server code as the UI, with the same effects o
 A streams change starts a clear destination, and the job's next update waits as `Pending` until it ends.
 The worker retries a clear whose driver fails, without a limit, and keeps the job's schedule paused all that time, so the job can stay `Pending` for good.
 
-- Is it still running: `curl -s -b cookies.txt <api>/jobs/<id>/clear-destination` shows `data.running`.
+- Is it still running: `curl -s -K olake.curl <api>/jobs/<id>/clear-destination` shows `data.running`.
 - Why it fails: the clear's `worker.log` and driver log, read as for a sync (`olake-ui-manage`, Logs of a run; its run has `job_type` `clear`).
-- Stop it and resume the schedule: `curl -s -X POST http://localhost:8000/internal/project/123/jobs/<job id>/clear-destination/recover`.
+- Stop it and resume the schedule: `curl -s -K olake.curl -X POST http://localhost:8000/internal/project/123/jobs/<job id>/clear-destination/recover`.
   `jobs/<id>/cancel` does not stop a clear.
   The tables of the changed streams may then be only partly cleared: fix the cause, and run clear destination again before the next sync.
 

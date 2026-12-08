@@ -27,7 +27,7 @@ Every manifest also carries:
 | Field | Value |
 | --- | --- |
 | `projectId` | `"123"`, the only project OLake UI has |
-| `userId` | The id of an existing OLake user, on source, destination and job only. The admin user created at install is the first user; list the users with `curl -s -b cookies.txt http://localhost:8000/api/v1/users` |
+| `userId` | The id of an existing OLake user, on source, destination and job only. The admin user created at install is the first user; list the users with `curl -s -K olake.curl http://localhost:8000/api/v1/users` |
 
 Build `config` from the driver's spec at the chosen version, as in `olake-ui-manage` steps 2 and 3 (this plugin), never from memory: an unknown key is ignored silently.
 The source `version` must be v1.0.0 or later, or every job of the source fails (Stream selection).
