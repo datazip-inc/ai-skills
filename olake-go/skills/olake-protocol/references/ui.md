@@ -1,7 +1,8 @@
 # OLake UI flow
 
-Prerequisite: OLake UI is running: `olake-deploy-docker-compose` (default `http://localhost:8000`) or
-`olake-deploy-helm` (port-forward or ingress, see its `references/ports.md`).
+Not covered in this release: the skills run OLake through the CLI only. Kept for a later release.
+
+Prerequisite: OLake UI is running (`olake-deploy-docker-compose`), by default at `http://localhost:8000`.
 
 1. **Sources → + Create Source.** Pick the connector, keep the OLake version at the latest stable,
    name it and fill in the connection fields (from the driver skill). Save. The UI runs the

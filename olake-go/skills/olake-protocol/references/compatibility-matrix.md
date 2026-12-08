@@ -21,5 +21,5 @@ and use the connector and writer pages on https://olake.io/docs.
 
 ## Run modes and deployment
 
-- Run modes: `cli`, `ui`
-- Deploy skills: [`olake-deploy-docker-compose`](../../deploy/olake-deploy-docker-compose/SKILL.md), [`olake-deploy-helm`](../../deploy/olake-deploy-helm/SKILL.md)
+- Run modes: `cli`
+- Deploy skills: none yet

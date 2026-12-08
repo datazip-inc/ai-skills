@@ -15,8 +15,6 @@
     "./skills/destination/olake-destination-abstract",
     "./skills/destination/olake-destination-iceberg",
     "./skills/destination/olake-destination-parquet",
-    "./skills/deploy/olake-deploy-docker-compose",
-    "./skills/deploy/olake-deploy-helm",
     "./skills/olake-troubleshoot"
   ]
 }
