@@ -1,6 +1,6 @@
 ---
 name: olake-helm-deploy
-description: "Deploy OLake (web UI and API, worker, Temporal, Postgres) on Kubernetes with the olake Helm chart: install it at a pinned chart and image version, reach the UI, configure it with a values file (task storage in S3 or NFS, encryption key, admin user, Ingress, external Postgres or Temporal, private registry, cloud IAM for task pods, node placement and resources for jobs, custom CA), upgrade it, read its logs and uninstall it. Use when the user wants to run OLake on EKS, GKE, AKS, kind or any Kubernetes cluster, asks about the olake Helm chart or its values, or the OLake pods do not come up. Not for docker compose (olake-ui-deploy), creating sources, destinations or jobs (olake-ui-manage), or testing OLake code changes (olake-e2e-test)."
+description: "Deploy OLake on Kubernetes (EKS, GKE, AKS, kind) with the olake Helm chart: install at a pinned version, configure values, reach the UI, upgrade, read logs and uninstall. Use for the chart, its values, or OLake pods that do not come up. Not for docker compose, sources or jobs, or code tests."
 metadata:
   olake_version: "chart olake 0.0.36, olake-ui v0.9.3, worker v0.5.1"
   status: experimental
@@ -17,11 +17,13 @@ The `fusion` add-on (table maintenance) and Elasticsearch for Temporal are off b
 
 ## When to use
 
-- Install, configure, upgrade or uninstall OLake on a Kubernetes cluster with Helm.
+- Install, configure, upgrade or uninstall OLake on a Kubernetes cluster (EKS, GKE, AKS, kind or any other) with Helm, at a pinned chart and image version; reach the UI and read the logs.
+- Values: task storage in S3 or NFS, encryption key, admin user, Ingress, external Postgres or Temporal, private registry, cloud IAM for task pods, node placement and resources for jobs, custom CA.
 - The OLake pods do not come up, or the UI cannot be reached.
 - Not covered:
   - sources, destinations, jobs and syncs: `olake-ui-manage`, in the `olake-ui` plugin of this marketplace (`/plugin install olake-ui@olake-ai-skills`); it works the same on Kubernetes once the UI is reachable on `localhost:8000`.
   - docker compose: `olake-ui-deploy`, in the same `olake-ui` plugin.
+  - testing OLake code changes: `olake-e2e-test`, in the `olake-dev` plugin.
   - why a task failed, hangs or waits (its steps, time limits, retries, the worker's failure messages): [../../references/task-lifecycle.md](../../references/task-lifecycle.md).
   - GitOps: planned and not written yet; the chart's guide is `helm/olake/docs/gitops.md` in the olake-helm repo.
 
