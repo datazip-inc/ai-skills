@@ -55,7 +55,7 @@ Decide per repo where its code comes from:
 | Nothing: the repo is not part of the change | Its newest release image, pinned by tag, no build | No |
 
 Local paths: olake `${user_config.olake_go_path}`, olake-ui `${user_config.olake_ui_path}`, olake-helm `${user_config.olake_helm_path}`.
-Ask for a path only when that repo needs its local checkout and the path is empty or still shows the literal `${user_config...}` text.
+Ask for a path only when that repo needs its local checkout and the path is empty or still shows the literal `${user_config...}` text; likewise, outside Claude Code `${CLAUDE_SKILL_DIR}` in this skill and its references stays literal and means the folder this SKILL.md is in.
 Commands for each source, and the release tag lookup: [references/code-sources.md](references/code-sources.md).
 From here on, `<olake>`, `<olake-ui>` and `<olake-helm>` mean the directory each repo's code comes from.
 

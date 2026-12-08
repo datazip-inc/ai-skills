@@ -7,7 +7,7 @@ Read from olake-ui `docker-compose-v1.yml` and `server/conf/app.yaml` at v0.9.3,
 
 ## Settings for both services
 
-Many settings must reach both `olake-ui` and `temporal-worker`, because both touch the same configs and job folder; [../../../references/architecture.md](../../../references/architecture.md) says why, per setting.
+Many settings must reach both `olake-ui` and `temporal-worker`, because both touch the same configs and job folder; [architecture.md](architecture.md) says why, per setting.
 YAML anchors only work inside one file, so the override defines its own shared block, the way the compose file does with `x-envs`.
 Add it once, the first time a shared setting is needed:
 

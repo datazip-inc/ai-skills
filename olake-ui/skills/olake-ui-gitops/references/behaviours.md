@@ -95,7 +95,7 @@ The worker retries a clear whose driver fails, without a limit, and keeps the jo
   The tables of the changed streams may then be only partly cleared: fix the cause, and run clear destination again before the next sync.
 
 The job's waiting update is applied at its next 30-second retry after the clear is gone.
-How the worker retries a clear: `references/task-lifecycle.md` of the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`), Retries.
+How the worker retries a clear: `references/task-lifecycle.md` of the `olake-helm-deploy` skill, in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`), Retries.
 
 ## What GitOps never does
 

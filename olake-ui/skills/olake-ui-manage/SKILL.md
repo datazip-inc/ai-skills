@@ -8,10 +8,12 @@ metadata:
 
 # Use OLake UI: sources, destinations, jobs and syncs
 
+`${CLAUDE_SKILL_DIR}` in this skill and its references is this skill's folder; outside Claude Code, use the folder this SKILL.md is in.
+
 The stack must already be running and reachable: `olake-ui-deploy` (this plugin) sets it up with docker compose; on Kubernetes, `olake-helm-deploy` in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`) installs it and port-forwards the UI to `localhost:8000`.
 Every call, body and server rule is in [references/api.md](references/api.md).
 What each change does to running syncs, sync state, the schedule and the destination tables is in [references/behaviours.md](references/behaviours.md): read it before changing or deleting anything that has synced.
-How a task flows from the API to the driver, and where its files land: [../../references/architecture.md](../../references/architecture.md).
+How a task flows from the API to the driver, and where its files land: `references/architecture.md` of the `olake-ui-deploy` skill (this plugin); without that skill, [references/api.md](references/api.md) has what this skill needs: the job folder is named after the SHA-256 of the workflow ID.
 
 ## When to use
 
@@ -94,7 +96,7 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
 
 ## Logs of a run
 
-What the worker's lines and failure messages mean: `references/task-lifecycle.md` of the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
+What the worker's lines and failure messages mean: `references/task-lifecycle.md` of the `olake-helm-deploy` skill, in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
 
 ```bash
 curl -s -b cookies.txt -H 'Content-Type: application/json' -d '{"file_path":"<file_path of the run>"}' \
