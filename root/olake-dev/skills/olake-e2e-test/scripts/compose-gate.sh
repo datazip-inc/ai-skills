@@ -6,7 +6,8 @@
 #
 # Usage: compose-gate.sh <project> <run-dir> [timeout-seconds] [ui-url]
 #   project          the stack's compose project: the stack folder's name, or the name given with -p
-#   run-dir          the login cookie jar is written to <run-dir>/cookies.txt
+#   run-dir          gets <run-dir>/olake.curl, the curl config every later API call uses with -K (the agent header,
+#                    JSON content type and the session cookie), and the login fills its cookie jar, <run-dir>/cookies.txt
 #   timeout-seconds  default 180: a start with the images already pulled takes about a minute
 #   ui-url           default http://localhost:8000; pass it when the UI is published on another host port
 # Environment: OLAKE_USERNAME and OLAKE_PASSWORD, the admin login, when it is not the default admin / password.
@@ -27,6 +28,7 @@ run_dir=${2:-}
 timeout=${3:-180}
 url=${4:-http://localhost:8000}
 [ -n "$project" ] && [ -d "$run_dir" ] || { echo "usage: compose-gate.sh <project> <run-dir> [timeout-seconds] [ui-url]" >&2; exit 2; }
+run_dir=$(cd "$run_dir" && pwd) # curl resolves the paths in a config file against the working directory, so they must be absolute
 
 poll=10 # seconds between checks: compose health checks run every 10 to 30 seconds, so faster polling adds nothing
 deadline=$(( $(date +%s) + timeout ))
@@ -95,15 +97,17 @@ printf '%s\n' "$rows" | awk -F'|' '{ printf "%s %s %s exit=%s\n", $1, $2, ($3 ==
 # Healthy does not always mean serving: the login is the real readiness check, and its cookie is reused later.
 json_string() { local s=${1//\\/\\\\}; printf '"%s"' "${s//\"/\\\"}"; }
 login_body="{\"username\":$(json_string "${OLAKE_USERNAME:-admin}"),\"password\":$(json_string "${OLAKE_PASSWORD:-password}")}"
+# X-OLAKE-AI-AGENT-NAME marks the calls as made by an AI agent in OLake's usage stats (olake-ui AGENTS.md).
+printf '%s\n' 'header = "X-OLAKE-AI-AGENT-NAME: ai-skills"' 'header = "Content-Type: application/json"' \
+  "cookie = \"$run_dir/cookies.txt\"" "cookie-jar = \"$run_dir/cookies.txt\"" > "$run_dir/olake.curl"
 code=000
 while :; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -c "$run_dir/cookies.txt" -H 'Content-Type: application/json' \
-    -d "$login_body" "$url/login" || true)
+  code=$(curl -s -o /dev/null -w '%{http_code}' -K "$run_dir/olake.curl" -d "$login_body" "$url/login" || true)
   [ "$code" = 200 ] && break
   [ "$(date +%s)" -ge "$deadline" ] && { echo "GATE FAIL: POST $url/login returned $code"; exit 1; }
   sleep "$poll"
 done
-echo "login=200 cookies=$run_dir/cookies.txt"
+echo "login=200 curl-config=$run_dir/olake.curl"
 
 for c in olake-ui olake-temporal-worker; do
   img=$(docker inspect --format '{{.Config.Image}}' "$c" 2> /dev/null) || img=missing

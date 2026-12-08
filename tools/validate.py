@@ -15,6 +15,8 @@ Checks, per SKILL.md:
 Also checks that every plugin.json skill path and marketplace.json plugin source exists, that
 olake-go/OLAKE_VERSION (the one OLake release every skill is verified against) is a vX.Y.Z tag, and that
 every link to the olake repo at a tag uses that tag.
+Every curl call to the OLake UI API in a skill (its Markdown or scripts) sends the X-OLAKE-AI-AGENT-NAME header,
+directly or through a `-K` curl config, so OLake counts the work as agent-driven.
 Exits 1 on any error.
 """
 
@@ -169,6 +171,23 @@ def check_olake_version():
                 error(md, f"links to olake at {tag}; OLAKE_VERSION is {version}")
 
 
+# A curl call to the OLake UI API: the login, or any path under /api/v1 (written out or as the <api> placeholder).
+UI_API_CALL_RE = re.compile(r"\bcurl\b.*(/login\b|/api/v1/|<api>)")
+AGENT_HEADER_RE = re.compile(r"(^|\s)-K\s|X-OLAKE-AI-AGENT-NAME")
+
+
+def check_agent_header(plugin_dirs):
+    for plugin_dir in plugin_dirs:
+        for path in sorted(plugin_dir.rglob("*")):
+            if path.suffix not in (".md", ".sh") or not path.is_file():
+                continue
+            # Join backslash-continued lines, so a curl call split over lines is checked as one.
+            lines = path.read_text(encoding="utf-8").replace("\\\n", " ").splitlines()
+            for line in lines:
+                if UI_API_CALL_RE.search(line) and not AGENT_HEADER_RE.search(line):
+                    error(path, f"curl to the OLake UI API without -K <olake.curl> or X-OLAKE-AI-AGENT-NAME: {line.strip()[:120]}")
+
+
 def main():
     # Plugins listed in the marketplace can sit at any depth (root/olake-dev); the glob also
     # catches a top-level plugin that is not listed yet.
@@ -203,6 +222,7 @@ def main():
             error(path, f"metadata.parent '{parent}' is not an existing skill")
 
     check_olake_version()
+    check_agent_header(plugin_dirs)
 
     if errors:
         print("\n".join(errors))

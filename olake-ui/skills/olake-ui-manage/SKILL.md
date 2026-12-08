@@ -53,16 +53,18 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
 
 ## Steps, through the API
 
-1. Make the work folder private, since request bodies hold credentials, and log in:
+1. Make the work folder private, since request bodies hold credentials, write the curl config every call uses, and log in:
 
    ```bash
    mkdir -p ~/olake/api && chmod 700 ~/olake/api && cd ~/olake/api
-   curl -s -c cookies.txt -H 'Content-Type: application/json' \
-     -d '{"username":"admin","password":"password"}' http://localhost:8000/login
+   printf '%s\n' 'header = "X-OLAKE-AI-AGENT-NAME: ai-skills"' 'header = "Content-Type: application/json"' \
+     "cookie = \"$PWD/cookies.txt\"" "cookie-jar = \"$PWD/cookies.txt\"" > olake.curl
+   curl -s -K olake.curl -d '{"username":"admin","password":"password"}' http://localhost:8000/login
    ```
 
-   `<api>` below is `http://localhost:8000/api/v1/project/123`; pass `-b cookies.txt` on every `curl`.
-2. Pick the driver versions: `curl -s -b cookies.txt '<api>/sources/versions?type=<source-type>'`, and the same under `destinations`.
+   `olake.curl` holds the session cookie, the JSON content type and the `X-OLAKE-AI-AGENT-NAME` header, which marks the calls as made by an AI agent in OLake's usage stats; `scripts/api-op.py` reads it too.
+   `<api>` below is `http://localhost:8000/api/v1/project/123`; pass `-K olake.curl` on every `curl`, and add no headers of your own.
+2. Pick the driver versions: `curl -s -K olake.curl '<api>/sources/versions?type=<source-type>'`, and the same under `destinations`.
    The list is newest first; use the newest unless the user names one.
 3. Get each spec, and build each config from its schema:
 
@@ -82,7 +84,7 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
 7. Build `selected_streams` from the discover result: keep the streams to sync, and set `sync_mode` on each explicitly (the discover default can differ from what the user wants).
    Drivers from v1.0.0 return the split format (`available_streams`, `selected_streams`); use it. Only an older driver returns `streams_config` (behaviours: streams catalog formats).
 8. Create the job (`POST <api>/jobs`) with the source and destination ids and both streams catalogs as JSON strings, then list the jobs to read its id.
-9. Note the `file_path` values `GET <api>/jobs/<id>/tasks` already lists, then start a sync: `curl -s -b cookies.txt -X POST <api>/jobs/<id>/sync`.
+9. Note the `file_path` values `GET <api>/jobs/<id>/tasks` already lists, then start a sync: `curl -s -K olake.curl -X POST <api>/jobs/<id>/sync`.
    The call succeeds but starts nothing while a run of the job is still running.
 10. Follow it: poll the tasks every 15 seconds until a run with a new `file_path` appears, then read only that run.
     Stop at its first status other than `Running`, or when its logs (next section) show no new line for 2 minutes, and report which.
@@ -99,7 +101,7 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
 What the worker's lines and failure messages mean: `references/task-lifecycle.md` of the `olake-helm-deploy` skill, in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
 
 ```bash
-curl -s -b cookies.txt -H 'Content-Type: application/json' -d '{"file_path":"<file_path of the run>"}' \
+curl -s -K olake.curl -d '{"file_path":"<file_path of the run>"}' \
   '<api>/jobs/<id>/tasks/1/logs?source=all&limit=200' > logs.json
 ```
 

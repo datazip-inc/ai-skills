@@ -7,14 +7,15 @@ The server accepts any project id, but the UI always uses `123` (`<olake-ui>/ui/
 The base URL in `api-contract.md` (port 8080, project id `olake`) is out of date: use this one.
 Every endpoint, request body and response is in `<olake-ui>/api-contract.md`, in the code under test.
 It is about 1,260 lines: list its sections with `grep -n '^###' <olake-ui>/api-contract.md` and read only the section of the call being made.
-Keep the cookie jar in `<run-dir>`, and every request and result file in `<test-dir>`.
+Keep the session in `<run-dir>`, and every request and result file in `<test-dir>`.
 
-The deploy gate logs in and writes the cookie jar; pass `-b <run-dir>/cookies.txt` on every later `curl` call.
+`<run-dir>/olake.curl` is the curl config every call uses: the session cookie, the JSON content type and the `X-OLAKE-AI-AGENT-NAME` header.
+`compose-gate.sh` writes it and logs in; on Kubernetes, the login step of [kind.md](kind.md) does.
+Pass `-K <run-dir>/olake.curl` on every `curl` call and add no headers of your own; `scripts/api-op.py` reads the same file.
 To log in again (a new stack, or an expired session):
 
 ```bash
-curl -s -c <run-dir>/cookies.txt -H 'Content-Type: application/json' \
-  -d '{"username":"admin","password":"password"}' http://localhost:8000/login
+curl -s -K <run-dir>/olake.curl -d '{"username":"admin","password":"password"}' http://localhost:8000/login
 ```
 
 The test calls, in order: source versions, source and destination spec, source and destination test, discover (`sources/streams` with `job_id` -1), create job, job sync, job tasks.
