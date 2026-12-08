@@ -1,6 +1,6 @@
 ---
 name: olake-ui-gitops
-description: "Manage OLake sources, destinations, jobs and stream selections as code with OLake GitOps: turn it on (file mode on docker compose, Kubernetes mode with the Helm chart), write the JSON manifests or the labelled ConfigMaps and Secrets, keep credentials out of git with secret references (AWS, GCP, Azure, Kubernetes Secrets, environment variables), apply them with a git checkout, kubectl, Argo CD or Flux, read each object's status, force a re-sync, and fix Pending or Failed objects. Use when the user wants OLake configuration in git, asks about olake.io annotations, the .olake-gitops-state.json file or olake-failed pods and containers, or why a GitOps object does not sync. Not for installing the stack (olake-ui-deploy, olake-helm-deploy), creating items by hand in the UI or API (olake-ui-manage), or testing OLake code changes (olake-e2e-test)."
+description: "Manage OLake sources, destinations, jobs and stream selections as code with OLake GitOps, in file mode on docker compose or ConfigMaps on Kubernetes. Use for OLake config in git, olake.io annotations, .olake-gitops-state.json, olake-failed pods, or objects not syncing. Not for installs or UI work."
 metadata:
   olake_version: "olake-ui v0.9.3, worker v0.5.1, chart olake 0.0.36, drivers v1.2.2"
   status: experimental
@@ -24,11 +24,15 @@ When a reconcile runs, what each change does to running syncs and tables, failur
 
 ## When to use
 
-- Put OLake sources, destinations and jobs in git, or move existing ones there.
-- Change a managed entity, rotate its credentials, or re-sync it.
-- A manifest stays `Pending`, turns `Failed`, or has an `olake-failed-*` pod or container.
+- Put OLake sources, destinations, jobs and stream selections in git, or move existing ones there.
+- Turn GitOps on (file mode on docker compose, Kubernetes mode with the Helm chart), write the JSON manifests or the labelled ConfigMaps and Secrets, and apply them with a git checkout, kubectl, Argo CD or Flux.
+- Keep credentials out of git with secret references: AWS, GCP, Azure, Kubernetes Secrets, environment variables.
+- Change a managed entity, rotate its credentials, read its status, or force a re-sync.
+- A manifest stays `Pending`, turns `Failed`, or has an `olake-failed-*` pod or container; the user asks about `olake.io` annotations or the `.olake-gitops-state.json` file.
 - Not covered:
   - installing the stack: `olake-ui-deploy` (this plugin) for docker compose; `olake-helm-deploy` in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`) for Kubernetes.
+  - creating items by hand in the UI or API: `olake-ui-manage` (this plugin).
+  - testing OLake code changes: `olake-e2e-test`, in the `olake-dev` plugin.
   - what a driver's config keys and sync modes mean: the `olake-go` plugin (`/plugin install olake-go@olake-ai-skills`); without it, the `title` and `description` of each key in the spec's JSON schema, and nothing beyond them.
 
 ## Inputs to collect
