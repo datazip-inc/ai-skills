@@ -108,7 +108,10 @@ PY
         --available-streams /mnt/config/available_streams.json --selected-streams /mnt/config/selected_streams.json)
       [[ -n $STATE ]] && args+=(--state /mnt/config/state.json)
       "${RUN[@]}" "${args[@]}" >"$log" 2>&1 || fail sync "$log"
-      grep -q -i -E '"level":"fatal"|\bFATAL\b' "$log" && fail sync "$log"
+      # A fatal log line fails the sync even when the exit code is 0. The engine logs JSON ("level":"fatal") to its file
+      # and colored console lines ("<date> <time> FATAL <message>") to stdout; match only the level, never a word in a message.
+      awk '{ gsub(/\033\[[0-9;]*m/, "") } /"level":"fatal"/ || /^[0-9-]+ [0-9:]+ FATAL / { found = 1 } END { exit !found }' "$log" \
+        && fail sync "$log"
       echo "ok   sync"
       records=$(grep -o 'Total records read: [^|"]*' "$log" | tail -1)
       echo "     ${records:-Total records read: not logged}"
@@ -117,8 +120,9 @@ import json, sys
 s = json.load(open(sys.argv[1]))
 print(f"     stats.json: Synced Records {s.get('Synced Records')}, {s.get('Seconds Elapsed')} s")
 PY
-      [[ -f $DIR/state.json ]] && echo "     state.json written (rerun with --state)"
+      if [[ -f $DIR/state.json ]]; then echo "     state.json written (rerun with --state)"; fi
       ;;
     *) echo "unknown stage: $stage"; exit 2 ;;
   esac
 done
+exit 0

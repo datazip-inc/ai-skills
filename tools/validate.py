@@ -15,6 +15,8 @@ Checks, per SKILL.md:
 Also checks that every plugin.json skill path and marketplace.json plugin source exists, that
 olake-go/OLAKE_VERSION (the one OLake release every skill is verified against) is a vX.Y.Z tag, and that
 every link to the olake repo at a tag uses that tag.
+Every curl call to the OLake UI API in a skill (its Markdown or scripts) sends the X-OLAKE-AI-AGENT-NAME header,
+directly or through a `-K` curl config, so OLake counts the work as agent-driven.
 Exits 1 on any error.
 """
 
@@ -133,18 +135,25 @@ def check_plugin(plugin_dir, skill_dirs, draft_dirs):
 
 
 def check_marketplace():
+    """Check the marketplace manifest and return the plugin directories it lists."""
     manifest = ROOT / ".claude-plugin" / "marketplace.json"
     if not manifest.is_file():
-        return
+        return []
     try:
         plugins = json.loads(manifest.read_text(encoding="utf-8")).get("plugins", [])
     except json.JSONDecodeError as exc:
         error(manifest, f"invalid JSON: {exc}")
-        return
+        return []
+    listed = []
     for plugin in plugins:
         source = plugin.get("source")
-        if isinstance(source, str) and not (ROOT / source / ".claude-plugin" / "plugin.json").is_file():
+        if not isinstance(source, str):
+            continue
+        if (ROOT / source / ".claude-plugin" / "plugin.json").is_file():
+            listed.append((ROOT / source).resolve())
+        else:
             error(manifest, f"plugin '{plugin.get('name')}' source '{source}' has no .claude-plugin/plugin.json")
+    return listed
 
 
 def check_olake_version():
@@ -162,8 +171,31 @@ def check_olake_version():
                 error(md, f"links to olake at {tag}; OLAKE_VERSION is {version}")
 
 
+# A curl call to the OLake UI API: the login, or any path under /api/v1 (written out or as the <api> placeholder).
+UI_API_CALL_RE = re.compile(r"\bcurl\b.*(/login\b|/api/v1/|<api>)")
+AGENT_HEADER_RE = re.compile(r"(^|\s)-K\s|X-OLAKE-AI-AGENT-NAME")
+
+
+def check_agent_header(plugin_dirs):
+    for plugin_dir in plugin_dirs:
+        for path in sorted(plugin_dir.rglob("*")):
+            if path.suffix not in (".md", ".sh") or not path.is_file():
+                continue
+            # Join backslash-continued lines, so a curl call split over lines is checked as one.
+            lines = path.read_text(encoding="utf-8").replace("\\\n", " ").splitlines()
+            for line in lines:
+                if UI_API_CALL_RE.search(line) and not AGENT_HEADER_RE.search(line):
+                    error(path, f"curl to the OLake UI API without -K <olake.curl> or X-OLAKE-AI-AGENT-NAME: {line.strip()[:120]}")
+
+
 def main():
-    plugin_dirs = [p.parent.parent for p in ROOT.glob("*/.claude-plugin/plugin.json")]
+    # Plugins listed in the marketplace can sit at any depth (root/olake-dev); the glob also
+    # catches a top-level plugin that is not listed yet.
+    plugin_dirs = check_marketplace()
+    for manifest in sorted(ROOT.glob("*/.claude-plugin/plugin.json")):
+        plugin_dir = manifest.parent.parent.resolve()
+        if plugin_dir not in plugin_dirs:
+            plugin_dirs.append(plugin_dir)
     names = {}
     parents = []
 
@@ -189,8 +221,8 @@ def main():
         if parent not in names:
             error(path, f"metadata.parent '{parent}' is not an existing skill")
 
-    check_marketplace()
     check_olake_version()
+    check_agent_header(plugin_dirs)
 
     if errors:
         print("\n".join(errors))
