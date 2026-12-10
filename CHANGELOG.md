@@ -28,6 +28,8 @@ All notable changes to the OLake agent skills. Versions match `version` in
 
 - `run_sync.sh` and every OLake `docker run` in the skills pass `-e IS_AI_AGENT=true`, so OLake counts
   the run as agent-driven (`is_ai_agent` in its usage stats).
+- `upserts-and-deletes.md`: the engine and delete-format matrix comes from `spec
+  --available-query-engines` of the running image instead of a table in the skill.
 
 - Layout: `olake-go/skills/<group>/<skill>/`; `olake-ui/` and `olake-helm/` are placeholders.
 - `OLAKE_VERSION` moved to `olake-go/OLAKE_VERSION`; `run_sync.sh` uses it as the default image tag.
