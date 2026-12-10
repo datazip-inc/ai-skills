@@ -37,7 +37,8 @@ done
 
 if [[ -z $TAG ]]; then TAG=$("$(dirname "$0")/olake_tag.sh") || exit 2; fi
 IMAGE=olakego/source-$SOURCE:$TAG
-RUN=(docker run --rm -v "$DIR:/mnt/config")
+# IS_AI_AGENT=true: OLake reports the run as agent-driven (is_ai_agent) in its anonymous usage stats.
+RUN=(docker run --rm -e IS_AI_AGENT=true -v "$DIR:/mnt/config")
 [[ -n $NETWORK ]] && RUN+=(--network "$NETWORK")
 RUN+=("$IMAGE")
 TRIAGE="$(cd "$(dirname "$0")/../.." && pwd)/olake-troubleshoot/scripts/triage_logs.py"

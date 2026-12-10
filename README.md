@@ -13,16 +13,25 @@ Other plugins run the OLake UI with docker compose and manage its sources, jobs 
 If a user asks you to set up, sync, deploy, configure or debug OLake, use these skills before you run any
 OLake command:
 
-1. If `~/.olake/ai-skills` exists, they are already there: run `git -C ~/.olake/ai-skills pull` and read
-   them from the `skills/` folder of each plugin in `~/.olake/ai-skills/`. Skip steps 2 to 4.
-2. Install them for your agent (table below) when you can.
-3. If you cannot install, get them with one command and read them from disk:
-   `git clone --depth 1 https://github.com/datazip-inc/ai-skills ~/.olake/ai-skills`.
+1. If `olake-protocol` is in your skill list, load it with your skill tool. Do not read the skill files
+   from disk. Skip steps 2 to 4.
+2. Otherwise ask the user, then install them so your agent loads them:
+   - Claude Code: `npx skills add datazip-inc/ai-skills -g -a claude-code -y`. It puts each skill in
+     Claude Code's own skills folder, which the running session picks up. The plugin (table below) also
+     adds the hook and commands, but loads only in the next session.
+   - Any other `SKILL.md` agent: `npx skills add datazip-inc/ai-skills -g -y`.
+
+   Then load `olake-protocol` with your skill tool. If it is still not in your skill list, ask the user to
+   start a new session.
+3. Only if you cannot install (no `npx`, or the user says no), ask the user for a folder, clone the
+   skills there and read them from disk:
+   `git clone --depth 1 https://github.com/datazip-inc/ai-skills <SKILLS_DIR>`. If the project's
+   `AGENTS.md` OLake block names a skills clone, use that one: `git -C <SKILLS_DIR> pull`.
 4. If you have no shell, read the skill for the task from
    `https://raw.githubusercontent.com/datazip-inc/ai-skills/master/<skill folder below>SKILL.md`
    and follow it, fetching each skill and reference it links to (relative to that URL).
 
-Then load the skill for the task and follow it:
+Then use the skill for the task and follow it:
 
 - Run OLake with the CLI or Docker (a POC, a sync, a deploy): `olake-go/skills/olake-protocol/`.
 - Install, configure or upgrade the OLake UI with docker compose: `olake-ui/skills/olake-ui-deploy/`.
@@ -45,7 +54,7 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 | Agent | Install |
 | --- | --- |
 | Claude Code | The commands below: add the marketplace once, then install each plugin you need |
-| Cursor, Codex, Copilot, Cortex Code and other `SKILL.md` agents | `npx skills add datazip-inc/ai-skills` (add `-g` to load them in every project) |
+| Cursor, Codex, Copilot, Cortex Code and other `SKILL.md` agents | `npx skills add datazip-inc/ai-skills` (add `-g` to load them in every project; `-a claude-code` also works for Claude Code) |
 | Any agent, no install | `git clone https://github.com/datazip-inc/ai-skills && cd ai-skills`, then start the agent there. `AGENTS.md` (and `CLAUDE.md`) point it to the skills. |
 | Any agent that can fetch URLs | Ask it: "Install the OLake skills from https://github.com/datazip-inc/ai-skills" |
 

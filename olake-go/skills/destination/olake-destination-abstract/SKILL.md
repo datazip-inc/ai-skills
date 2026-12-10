@@ -35,7 +35,7 @@ The run itself is in `olake-protocol`.
 - [ ] Catalog and storage are reachable from the container (not `localhost`) and the credentials can
       create namespaces, tables and files.
 - [ ] `destination.json` written from the schema:
-      `docker run --rm olakego/source-<source>:<tag> spec --destination-type iceberg` (or `parquet`).
+      `docker run --rm -e IS_AI_AGENT=true olakego/source-<source>:<tag> spec --destination-type iceberg` (or `parquet`).
       Field guide: [references/destination-config.md](references/destination-config.md).
 
 ## Steps

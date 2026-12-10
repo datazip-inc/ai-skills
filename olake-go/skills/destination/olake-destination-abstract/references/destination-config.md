@@ -12,8 +12,8 @@ Same shape for both writers: `type` plus a `writer` object.
 `type` is `ICEBERG` or `PARQUET`. Get every field, with types and defaults, from the image:
 
 ```bash
-docker run --rm olakego/source-<source>:<tag> spec --destination-type iceberg
-docker run --rm olakego/source-<source>:<tag> spec --destination-type parquet
+docker run --rm -e IS_AI_AGENT=true olakego/source-<source>:<tag> spec --destination-type iceberg
+docker run --rm -e IS_AI_AGENT=true olakego/source-<source>:<tag> spec --destination-type parquet
 ```
 
 ## Iceberg: the fields that matter first

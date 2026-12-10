@@ -109,3 +109,5 @@ Everything else: load `olake-troubleshoot`.
 - Tell the user before a `full_refresh` rerun: it drops and rewrites the destination table.
 - Do not delete or hand-edit `state.json`. To restart a stream, use `clear-destination`.
 - Use released images (`olakego/source-<source>:<tag>`), not source builds.
+- Pass `-e IS_AI_AGENT=true` to every OLake container you start (`run_sync.sh` does). It only marks the
+  run as agent-driven in OLake's anonymous usage stats.
