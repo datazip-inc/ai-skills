@@ -142,13 +142,19 @@ that are on `staging` and not yet released.
    python tools/check_links.py
    ```
 
-`olake-go/OLAKE_VERSION` is the one
-[OLake release](https://github.com/datazip-inc/olake/releases) every skill is verified against.
-It ships with the plugin and is the default image tag of `run_sync.sh`. No skill carries its own
-version, and nobody bumps it by hand: `.github/workflows/olake-bump.yml` runs on each OLake release
-(an `olake-release` `repository_dispatch`, daily as a fallback) and calls
-`python tools/bump_olake.py`. It writes the new tag, rewrites olake links in `olake-go/**/*.md`,
-regenerates the references and the matrix, adds a CHANGELOG entry and commits straight to master.
-Every olake PR either links the ai-skills PR that updates the skills for it or ticks N/A (olake's AI
-skills check); the bump holds until every linked ai-skills PR since the current version is merged.
-`validate.py` fails on any olake link at another tag.
+The skills keep no OLake version. They always run the latest release, like other agent skills:
+
+- `run_sync.sh` runs the image tag `olake_tag.sh` prints: the latest
+  [OLake release](https://github.com/datazip-inc/olake-go/releases), asked from GitHub on every run.
+- Hand-written links to the olake repo point to `master`; `validate.py` fails on a link pinned to a tag.
+- The generated references (`config.md`, `type-mapping.md`) name no release; `spec` of the running image
+  is right where they differ. Run `python tools/gen_config_refs.py` to refresh them from the latest release.
+
+When an OLake release adds or changes a feature a skill describes, update that skill in a PR here and
+say from which release it applies, so users on an older release get the right answer:
+
+- "Feature is from v1.3.0." or "Needs the source driver at v1.3.0 or later."
+- "A driver before v1.3.0 returns `streams_config`." for the old behaviour.
+
+`validate.py` accepts a release only in these forms (from, since, before, below, older than, minimum,
+at least, or later); a release named any other way, such as "tested with v1.2.7", fails.
