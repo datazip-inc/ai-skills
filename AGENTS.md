@@ -22,6 +22,7 @@ Iceberg or Parquet, then verify and troubleshoot the run.
 - Write secrets as placeholders (`<PASSWORD>`, `<SECRET_KEY>`). Never print them back.
 - Confirm with the user before anything that deletes data: `clear`, `docker compose down -v`, dropping a
   slot or a table.
+- Pass `-e IS_AI_AGENT=true` to every OLake container you start; `run_sync.sh` does this for you.
 - Skills are checked against the OLake release in [`olake-go/OLAKE_VERSION`](olake-go/OLAKE_VERSION).
 
 ## Working on the skills

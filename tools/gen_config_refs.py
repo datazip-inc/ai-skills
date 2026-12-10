@@ -303,11 +303,11 @@ def render_config(kind, name, spec, tag):
     if kind == "source":
         spec_path = f"drivers/{name}/resources/spec.json"
         config_file = "source.json"
-        spec_cmd = f"docker run --rm olakego/source-{name}:{tag} spec"
+        spec_cmd = f"docker run --rm -e IS_AI_AGENT=true olakego/source-{name}:{tag} spec"
     else:
         spec_path = f"destination/{name}/resources/spec.json"
         config_file = "destination.json"
-        spec_cmd = f"docker run --rm olakego/source-<source>:{tag} spec --destination-type {name}"
+        spec_cmd = f"docker run --rm -e IS_AI_AGENT=true olakego/source-<source>:{tag} spec --destination-type {name}"
     lines = [
         MARKER.format(tag=tag),
         "",
