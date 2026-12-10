@@ -1,7 +1,7 @@
 # OLake UI API
 
-Read from olake-ui v0.9.3: `server/routes/router.go`, `server/internal/handlers/etl/`, `server/internal/services/etl/` and `server/internal/models/dto/`.
-`api-contract.md` in the olake-ui repo has the same endpoints, but its base URL, some methods and some bodies are out of date at v0.9.3; where it disagrees with this page, this page is right.
+Read from olake-ui: `server/routes/router.go`, `server/internal/handlers/etl/`, `server/internal/services/etl/` and `server/internal/models/dto/`.
+`api-contract.md` in the olake-ui repo has the same endpoints, but its base URL, some methods and some bodies are out of date; where it disagrees with this page, this page is right.
 
 ## Base URL and project
 
@@ -69,7 +69,7 @@ Then:
 | Clear destination still running? | `GET <api>/jobs/<id>/clear-destination` | - | `data.running` |
 | Is a name free? | `POST <api>/check-unique` | `{"name", "entity_type": "job", "source" or "destination"}` | `data.unique` |
 
-Supported `type` values at v0.9.3: sources `mysql`, `postgres`, `oracle`, `mongodb`, `kafka`, `s3` (and others listed in `SupportedSourceTypes` in `server/internal/constants/constants.go`), destinations `iceberg` and `parquet`.
+Supported `type` values: sources `mysql`, `postgres`, `oracle`, `mongodb`, `kafka`, `s3` (and others listed in `SupportedSourceTypes` in `server/internal/constants/constants.go`), destinations `iceberg` and `parquet`.
 
 ## Create a job
 

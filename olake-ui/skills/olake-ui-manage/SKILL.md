@@ -2,7 +2,6 @@
 name: olake-ui-manage
 description: "Create and test OLake UI sources and destinations, discover streams, create and run jobs, follow their status and logs, and change or delete them, in the web UI or REST API. Use to connect a database, run a replication job, script OLake UI, or debug a failed test, discover or sync. Not for installs."
 metadata:
-  olake_version: "olake-ui v0.9.3, worker v0.5.1, drivers v1.2.2"
   status: experimental
 ---
 

@@ -30,7 +30,7 @@ Ask only for what is missing. Check the combination against
 | Catalog and storage (Iceberg) | REST catalog on MinIO | User. Field list in the destination skill. |
 | Streams | `public.orders` | User, after discover. |
 | Sync mode per stream | `cdc` | User. Default `full_refresh` if the user has no preference. |
-| OLake version | latest release | Image tag. Look up the latest release (see [references/cli.md](references/cli.md#image)) and pin it, not `latest`, for anything beyond a first try. |
+| OLake version | latest release | Image tag. `run_sync.sh` uses the latest release ([references/cli.md](references/cli.md#image)); pass `--tag` only when the user wants another release. The generated `config.md` files follow the latest release; where the image's `spec` output differs, `spec` is right. |
 | Config folder (CLI) | `/abs/path/olake-run/` | User. Holds configs and every file OLake writes. |
 
 ## Prerequisites

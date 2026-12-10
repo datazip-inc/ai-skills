@@ -2,8 +2,8 @@
 
 Logs: `logs/sync_<timestamp>/olake.log` in the config folder. Find the
 first `ERROR` or `FATAL` line and match it below. Sources:
-[`errors.go`](https://github.com/datazip-inc/olake/blob/v1.1.2/drivers/postgres/internal/errors.go),
-[`cdc.go`](https://github.com/datazip-inc/olake/blob/v1.1.2/drivers/postgres/internal/cdc.go),
+[`errors.go`](https://github.com/datazip-inc/olake-go/blob/master/drivers/postgres/internal/errors.go),
+[`cdc.go`](https://github.com/datazip-inc/olake-go/blob/master/drivers/postgres/internal/cdc.go),
 [olake.io troubleshooting](https://olake.io/docs/connectors/postgres#troubleshooting).
 
 ## Config validation (before connecting)
