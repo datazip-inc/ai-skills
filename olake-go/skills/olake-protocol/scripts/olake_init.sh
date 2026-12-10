@@ -21,6 +21,9 @@ DIR=.
 if [[ $# -gt 0 && $1 != --* ]]; then DIR=$1; shift; fi
 DIR=$(cd "$DIR" 2>/dev/null && pwd) || { echo "project folder not found: $DIR"; exit 2; }
 VERSION_FILE="$(dirname "$0")/../../../OLAKE_VERSION"
+# A git clone of ai-skills (not a plugin or skills-CLI install): record where it is.
+SKILLS_DIR=$(cd "$(dirname "$0")/../../../.." && pwd)
+git -C "$SKILLS_DIR" remote get-url origin 2>/dev/null | grep -q 'datazip-inc/ai-skills' || SKILLS_DIR=""
 TAG=${OLAKE_TAG:-$(cat "$VERSION_FILE" 2>/dev/null || true)}
 RUN_MODE=""
 CONFIG_DIR=""
@@ -39,11 +42,11 @@ BODY="## OLake
 
 For any OLake task (setup, sync, streams, sync modes, destination or catalog config, state, errors), load
 the \`olake-protocol\` skill first and follow it. For an error or a pasted log, load \`olake-troubleshoot\`.
-Not installed but \`~/.olake/ai-skills\` exists: run \`git -C ~/.olake/ai-skills pull\` and read the skills
-from \`~/.olake/ai-skills/olake-go/skills/\`.
 Skills: https://github.com/datazip-inc/ai-skills (install: \`npx skills add datazip-inc/ai-skills\`, or in
 Claude Code \`/plugin marketplace add datazip-inc/ai-skills\` then \`/plugin install olake-go@olake-ai-skills\`).
 Never print passwords or keys from the config files."
+[[ -n $SKILLS_DIR ]] && BODY+=$'\n'"Skills clone: \`$SKILLS_DIR\`. Not installed: run \`git -C $SKILLS_DIR pull\` and read the skills
+from the \`skills/\` folder of each plugin in it."
 SETUP=""
 [[ -n $RUN_MODE ]] && SETUP+=$'\n'"- Run mode: \`$RUN_MODE\`"
 [[ -n $CONFIG_DIR ]] && SETUP+=$'\n'"- Config folder: \`$CONFIG_DIR\`"

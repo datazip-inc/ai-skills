@@ -21,4 +21,5 @@ and use the connector and writer pages on https://olake.io/docs.
 ## Run modes and deployment
 
 - Run modes: `cli`
-- Deploy skills: none yet
+- OLake UI with docker compose: `olake-ui-deploy` and `olake-ui-manage` in the `olake-ui` plugin.
+- Kubernetes with the Helm chart: `olake-helm-deploy` in the `olake-helm` plugin.

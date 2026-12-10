@@ -1,6 +1,12 @@
 {
   "name": "olake-helm",
+  "version": "0.1.0",
   "description": "Run OLake on Kubernetes with the olake Helm chart: install, configure task storage, encryption, access, external databases, registries and job placement, upgrade, read logs and uninstall.",
+  "author": {
+    "name": "Datazip",
+    "url": "https://github.com/datazip-inc"
+  },
+  "license": "Apache-2.0",
   "skills": [
     "./skills/olake-helm-deploy"
   ]

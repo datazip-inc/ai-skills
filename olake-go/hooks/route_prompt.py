@@ -33,8 +33,8 @@ CONFIG = re.compile(
 )
 
 HINT = (
-    "This conversation is about OLake. Load the olake-protocol skill first; it routes to the source, "
-    "destination and deploy skills. For an error or a pasted log, load olake-troubleshoot."
+    "This conversation is about OLake. Load the olake-protocol skill first; it routes to the source "
+    "and destination skills. For an error or a pasted log, load olake-troubleshoot."
 )
 SETUP_HINT = (
     "This folder holds an OLake setup ({where}). For questions about it (streams, sync modes, destination "

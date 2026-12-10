@@ -6,7 +6,6 @@ are added. Per skill it reads:
   - driver skills (olake-go/skills/drivers/olake-driver-<name>/): the "Sync modes:" line of SKILL.md
   - destination skills (olake-go/skills/destination/olake-destination-<name>/): references/catalogs/*.md,
     and references/storage/*.md or the "## " headings of references/storage.md
-  - deploy skills (olake-go/skills/deploy/*/)
   - run modes: the "Run mode" row of olake-protocol/SKILL.md
 Draft skills (description starts with TODO) are left out.
 
@@ -121,7 +120,6 @@ def render(tree):
         for d, meta, body in tree.skills("destination")
         if not meta["name"].endswith("-abstract")
     ]
-    deploys = [link(d, meta["name"]) for d, meta, _ in tree.skills("deploy")]
     run_modes = next(
         re.findall(r"`[^`]+`", line.split("|")[2])
         for line in tree.read("olake-go/skills/olake-protocol/SKILL.md").splitlines()
@@ -152,7 +150,8 @@ def render(tree):
         "## Run modes and deployment",
         "",
         f"- Run modes: {', '.join(run_modes)}",
-        f"- Deploy skills: {', '.join(deploys) if deploys else 'none yet'}",
+        "- OLake UI with docker compose: `olake-ui-deploy` and `olake-ui-manage` in the `olake-ui` plugin.",
+        "- Kubernetes with the Helm chart: `olake-helm-deploy` in the `olake-helm` plugin.",
         "",
     ])
 

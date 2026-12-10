@@ -8,7 +8,7 @@ metadata:
 # Run OLake: check, discover, sync, verify
 
 Base skill for every OLake run. It collects what the user wants, runs the basic path and loads the
-source, destination and deploy skills for the details.
+source and destination skills for the details.
 
 ## When to use
 
@@ -23,7 +23,7 @@ Ask only for what is missing. Check the combination against
 
 | Input | Example | Where it comes from |
 | --- | --- | --- |
-| Run mode | `cli` | This release covers the CLI only. If the user asks for the OLake UI, say these skills do not cover it yet and point to https://olake.io/docs. |
+| Run mode | `cli` | This skill runs the CLI. For the OLake UI, use `olake-ui-deploy` and `olake-ui-manage` (`olake-ui` plugin); on Kubernetes, `olake-helm-deploy` (`olake-helm` plugin). |
 | Source type | `postgres` | One of `postgres mysql mongodb mssql oracle db2 s3 kafka`. |
 | Source connection | host, port, database, user, `<PASSWORD>` | User. Field list in the driver skill. |
 | Destination type | `iceberg` or `parquet` | User. |

@@ -1,6 +1,12 @@
 {
   "name": "olake-ui",
+  "version": "0.1.0",
   "description": "Run and use the OLake UI: set it up with docker compose, create sources, destinations and jobs in the UI or through the API, and manage them with GitOps.",
+  "author": {
+    "name": "Datazip",
+    "url": "https://github.com/datazip-inc"
+  },
+  "license": "Apache-2.0",
   "skills": [
     "./skills/olake-ui-deploy",
     "./skills/olake-ui-manage"

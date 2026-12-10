@@ -6,8 +6,9 @@ Iceberg or Parquet, then verify and troubleshoot the run.
 ## For any OLake task
 
 1. Start from the skill for the task:
-   - Run OLake with the CLI or Docker (a POC, a sync, a deploy): [`olake-protocol`](olake-go/skills/olake-protocol/SKILL.md).
-     It routes to the right source, destination and deploy skill and runs every step with `olake-go/skills/olake-protocol/scripts/run_sync.sh`.
+   - Run OLake with the CLI or Docker (a POC, a sync): [`olake-protocol`](olake-go/skills/olake-protocol/SKILL.md).
+     It routes to the right source and destination skill and runs every step with
+     `olake-go/skills/olake-protocol/scripts/run_sync.sh`.
    - Install, configure or upgrade the OLake UI with docker compose: [`olake-ui-deploy`](olake-ui/skills/olake-ui-deploy/SKILL.md).
    - Create sources, destinations and jobs, or run and follow syncs, in the OLake UI or its API: [`olake-ui-manage`](olake-ui/skills/olake-ui-manage/SKILL.md).
    - Deploy OLake on Kubernetes with the Helm chart: [`olake-helm-deploy`](olake-helm/skills/olake-helm-deploy/SKILL.md).
@@ -20,7 +21,7 @@ Iceberg or Parquet, then verify and troubleshoot the run.
 ## Rules
 
 - Write secrets as placeholders (`<PASSWORD>`, `<SECRET_KEY>`). Never print them back.
-- Confirm with the user before anything that deletes data: `clear`, `docker compose down -v`, dropping a
+- Confirm with the user before anything that deletes data: `clear-destination`, `docker compose down -v`, dropping a
   slot or a table.
 - Skills are checked against the OLake release in [`olake-go/OLAKE_VERSION`](olake-go/OLAKE_VERSION).
 
