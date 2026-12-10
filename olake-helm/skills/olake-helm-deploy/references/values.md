@@ -2,7 +2,7 @@
 
 Every setting goes in `~/olake-helm/values.yaml`, passed with `-f` on every `helm install` and `helm upgrade`.
 Never edit the chart's own `values.yaml`.
-Read from the chart `olake-0.0.36`: `helm/olake/values.yaml`, `README.md` and `templates/`.
+Read from the `olake` chart: `helm/olake/values.yaml`, `README.md` and `templates/`.
 The chart documents every key: `helm show values olake/olake --version <chart-version>`, and the guide `helm show readme olake/olake --version <chart-version>`.
 
 The values file can hold secrets (the encryption key, passwords): keep it at mode 0600 and out of any repository, or put the secrets in Kubernetes Secrets where a key below allows it.
@@ -360,5 +360,5 @@ temporal:
       type: ClusterIP
 ```
 
-Chart 0.0.36 needs `service.type` too: with `enabled: true` alone, the render fails with `nil pointer evaluating interface {}.annotations`.
+The chart needs `service.type` too: with `enabled: true` alone, the render fails with `nil pointer evaluating interface {}.annotations`.
 Then run `kubectl --kubeconfig ~/olake-helm/kubeconfig -n olake port-forward svc/temporal-ui 8081:8081`, and open `http://localhost:8081`.

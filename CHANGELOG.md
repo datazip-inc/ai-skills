@@ -14,14 +14,20 @@ All notable changes to the OLake agent skills. Versions match `version` in
   errors), `olake_init.sh` (writes an OLake block to the user's project `AGENTS.md` / `CLAUDE.md`).
 - Commands: `/olake-poc`, `/olake-debug`, `/olake-init`.
 - Hook: points the agent to `olake-protocol` on OLake prompts, on config questions in a folder with an
-  OLake setup, and again after compaction; once a day says when newer skills are published.
+  OLake setup, and again after compaction.
 - `AGENT_SETUP.md` and README "For AI agents": load installed skills with the skill tool; else install
   with `npx skills add` (Claude Code: `-a claude-code`, picked up in the running session); only when that
   is not possible, clone to a folder the user picks (`olake_init.sh --skills-dir`); else read from GitHub.
 - `AGENTS.md` and `CLAUDE.md`, so a cloned repo works without install.
 - Activation eval prompts in `olake-go/evals/activation/`.
-- Tools: `validate.py`, `check_links.py`, `measure_tokens.py`, `gen_matrix.py`, `bump_olake.py` with the
-  `olake-bump` workflow (bumps `OLAKE_VERSION` on each OLake release).
+- Tools: `validate.py`, `check_links.py`, `measure_tokens.py`, `gen_matrix.py`, `gen_config_refs.py`.
+- `olake_tag.sh`: prints the latest OLake release; `run_sync.sh` uses it as the default image tag.
+- Generated references name no OLake release and link to `master`; `spec` of the running image is right
+  where they differ. CI no longer runs `gen_config_refs.py --check`.
+- No skill or reference names the OLake, olake-ui, worker or chart release it was read from; the
+  `olake_version` metadata is gone.
+- A release in a skill only says from which release a feature applies ("from v1.3.0",
+  "v1.3.0 or later"); `validate.py` fails on any other mention.
 - `plugin.json` directory fields: `documentationUrl`, `supportUrl`, `privacyPolicyUrl`.
 - Apache-2.0 licence.
 
@@ -33,5 +39,11 @@ All notable changes to the OLake agent skills. Versions match `version` in
   --available-query-engines` of the running image instead of a table in the skill.
 
 - Layout: `olake-go/skills/<group>/<skill>/`; `olake-ui/` and `olake-helm/` are placeholders.
-- `OLAKE_VERSION` moved to `olake-go/OLAKE_VERSION`; `run_sync.sh` uses it as the default image tag.
+- Links to the olake repo point to `master`.
+
+### Removed
+
+- `olake-go/OLAKE_VERSION`, `bump_olake.py` and the `olake-bump` workflow: the skills keep no OLake version
+  and run the latest release.
+- The once-a-day check for newer skills in the hook and `run_sync.sh`.
 - `olake-protocol` description starts with "Use for any OLake task".

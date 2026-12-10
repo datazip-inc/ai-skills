@@ -11,15 +11,14 @@ one of `postgres mysql mongodb mssql oracle db2 s3 kafka`. The same image writes
 
 - Tags: [OLake releases](https://github.com/datazip-inc/olake-go/releases) or the
   [`olakego` images on Docker Hub](https://hub.docker.com/u/olakego).
-- Get the latest release tag; do not hardcode one:
+- Use the latest release; do not hardcode one. `run_sync.sh` does this by default; for a command run by
+  hand:
 
   ```bash
-  gh release view -R datazip-inc/olake-go --json tagName -q .tagName
-  # without gh:
-  curl -s https://api.github.com/repos/datazip-inc/olake-go/releases/latest | jq -r .tag_name
+  olake-go/skills/olake-protocol/scripts/olake_tag.sh
   ```
 
-- Pin that tag for the whole run. With `latest`, add `--pull=always` so Docker fetches the newest image.
+- Pin that tag for the whole run. Use another tag only when the user asks for one (`--tag`).
 - Do not build from source for a run. Use the released image.
 
 ## Mounts, network and output

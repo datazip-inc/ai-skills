@@ -8,8 +8,6 @@ SessionStart: when the working folder holds an OLake setup (configs, stream file
 olakego/ images, or the block olake_init.sh writes), prints where it is. After compaction it repeats the
 OLake line when the session was about OLake, since compaction can drop it from the context.
 A setup made during a session is found on the next config question (checked at most once a minute).
-Once a day, when it prints a line, it compares the installed skills' OLAKE_VERSION with the published
-one and adds how to update when they differ (3 s timeout, silent on any error).
 Prints nothing otherwise. Reads no config values, only file names and the olakego/ image marker.
 """
 import json
@@ -18,7 +16,6 @@ import re
 import sys
 import tempfile
 import time
-import urllib.request
 
 OLAKE = re.compile(r"\bolake\b", re.I)
 LAKE = re.compile(r"\b(iceberg|parquet|lakehouse)\b", re.I)
@@ -45,16 +42,7 @@ CONFIG_HINT = (
     "error or a pasted log, load olake-troubleshoot."
 )
 
-UPDATE_HINT = (
-    "The OLake skills installed here are for OLake {local}; the published skills are for {remote}. Tell "
-    "the user to update them: in Claude Code run `claude plugin marketplace update olake-ai-skills`, then "
-    "`claude plugin update olake-go@olake-ai-skills` and start a new session; with the skills CLI run "
-    "`npx skills update`. Then rerun /olake-init in projects set up with it."
-)
-PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REMOTE_VERSION = "https://raw.githubusercontent.com/datazip-inc/ai-skills/master/olake-go/OLAKE_VERSION"
 RESCAN_SECONDS = 60
-VERSION_CHECK_SECONDS = 86400
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "target", "dist", "build"}
 MAX_DEPTH = 2
@@ -135,24 +123,6 @@ def touch(path: str) -> None:
         pass
 
 
-def update_hint() -> str:
-    """UPDATE_HINT when the published OLAKE_VERSION differs from the installed one, once a day."""
-    stamp = os.path.join(tempfile.gettempdir(), "olake-skills-version-check")
-    if fresh(stamp, VERSION_CHECK_SECONDS):
-        return ""
-    touch(stamp)
-    try:
-        with open(os.path.join(PLUGIN_ROOT, "OLAKE_VERSION")) as f:
-            local = f.read().strip()
-        with urllib.request.urlopen(REMOTE_VERSION, timeout=3) as r:
-            remote = r.read(64).decode().strip()
-    except Exception:
-        return ""
-    if not re.fullmatch(r"v\d+\.\d+\.\d+", remote) or remote == local:
-        return ""
-    return UPDATE_HINT.format(local=local, remote=remote)
-
-
 def has_setup(session_id: str, cwd: str) -> bool:
     """Setup flagged at session start, or found now (a scan with none found is reused for a minute)."""
     if not session_id:
@@ -193,9 +163,6 @@ def main() -> None:
         elif CONFIG.search(prompt) and has_setup(session_id, cwd) and once(session_id, "config"):
             lines.append(CONFIG_HINT)
     if lines:
-        hint = update_hint()
-        if hint:
-            lines.append(hint)
         print("\n".join(lines))
 
 if __name__ == "__main__":

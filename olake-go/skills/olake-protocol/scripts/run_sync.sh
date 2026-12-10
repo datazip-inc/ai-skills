@@ -6,7 +6,7 @@
 #   <source>       postgres mysql mongodb mssql oracle db2 s3 kafka
 #   <CONFIG_DIR>   folder with source.json and destination.json
 # Options:
-#   --tag <tag>        image tag (default: $OLAKE_TAG, else olake-go/OLAKE_VERSION)
+#   --tag <tag>        image tag (default: $OLAKE_TAG, else the latest release, from olake_tag.sh)
 #   --network <name>   docker network, e.g. olake-poc for the local Iceberg stack
 #   --stages <list>    comma-separated, default check,discover,sync
 #                      (check = check-source,check-destination)
@@ -21,8 +21,7 @@ usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 SOURCE=$1
 DIR=$(cd "$2" 2>/dev/null && pwd) || { echo "config folder not found: $2"; exit 2; }
 shift 2
-VERSION_FILE="$(dirname "$0")/../../../OLAKE_VERSION"
-TAG=${OLAKE_TAG:-$(cat "$VERSION_FILE" 2>/dev/null)}
+TAG=${OLAKE_TAG:-}
 NETWORK=""
 STAGES="check,discover,sync"
 STATE=""
@@ -36,19 +35,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ -z $TAG ]] && { echo "no image tag: pass --tag, set OLAKE_TAG, or restore $VERSION_FILE"; exit 2; }
-# Once a day, say when newer skills are published (they follow OLake releases). Silent on any error.
-STAMP="${TMPDIR:-/tmp}/olake-skills-version-check"
-if [[ -z $(find "$STAMP" -mtime -1 2>/dev/null) ]]; then
-  touch "$STAMP" 2>/dev/null || true
-  LOCAL_VERSION=$(cat "$VERSION_FILE" 2>/dev/null || true)
-  REMOTE_VERSION=$(curl -fsS -m 3 https://raw.githubusercontent.com/datazip-inc/ai-skills/master/olake-go/OLAKE_VERSION 2>/dev/null || true)
-  if [[ $REMOTE_VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && -n $LOCAL_VERSION && $REMOTE_VERSION != "$LOCAL_VERSION" ]]; then
-    echo "note: these OLake skills are for $LOCAL_VERSION; skills for $REMOTE_VERSION are published. Update:"
-    echo "      Claude Code: claude plugin marketplace update olake-ai-skills && claude plugin update olake-go@olake-ai-skills"
-    echo "      skills CLI: npx skills update; a clone: git -C <clone> pull"
-  fi
-fi
+if [[ -z $TAG ]]; then TAG=$("$(dirname "$0")/olake_tag.sh") || exit 2; fi
 IMAGE=olakego/source-$SOURCE:$TAG
 # IS_AI_AGENT=true: OLake reports the run as agent-driven (is_ai_agent) in its anonymous usage stats.
 RUN=(docker run --rm -e IS_AI_AGENT=true -v "$DIR:/mnt/config")
