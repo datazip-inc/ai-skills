@@ -36,7 +36,7 @@ Docs: [Hive catalog](https://olake.io/docs/writers/iceberg/catalog/hive).
 | `hive_uri is required when using Hive catalog` | Set `hive_uri`. |
 | `TTransportException` / `connection refused` on 9083 | Metastore down or not reachable from the container. |
 | `No FileSystem for scheme` in metastore logs | The metastore lacks the S3A or GCS jars or config. |
-| `Location does not exist: s3a://.../metadata/00000-<uuid>.metadata.json` (`NoSuchKeyException`), after `UNIQUE_DATABASE` in an earlier line | First sync with several streams raced on namespace creation and left a table whose metadata file is missing. Seen once in two runs on v1.1.2. | Drop that table in the metastore, then rerun. To avoid it, sync one stream first, then add the rest. |
+| `Location does not exist: s3a://.../metadata/00000-<uuid>.metadata.json` (`NoSuchKeyException`), after `UNIQUE_DATABASE` in an earlier line | First sync with several streams raced on namespace creation and left a table whose metadata file is missing. Seen once in two runs. | Drop that table in the metastore, then rerun. To avoid it, sync one stream first, then add the rest. |
 
 ## Local metastore on MinIO
 

@@ -93,7 +93,7 @@ Ask only for what is missing. Never echo a key back.
 ## Where the tables land
 
 - Namespace: `destination_database` from `discover`, reformatted: `<source>_<database>_<schema>`.
-  `iceberg_db` is used only when `destination_database` is empty. Seen on v1.1.2:
+  `iceberg_db` is used only when `destination_database` is empty. For example:
 
   | Source | Namespace |
   | --- | --- |

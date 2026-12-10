@@ -13,8 +13,11 @@ Checks, per SKILL.md:
   - stable skills have every required section
 
 Also checks that every plugin.json skill path and marketplace.json plugin source exists, that
-olake-go/OLAKE_VERSION (the one OLake release every skill is verified against) is a vX.Y.Z tag, and that
-every link to the olake repo at a tag uses that tag.
+no link to the olake repo pins a release tag (link to master), and that a release (vX.Y.Z) in a skill
+only says from which release a feature or behaviour applies: "from v1.0.0", "v1.0.0 or later",
+"before v1.0.0", "older than v1.0.0". The skills never pin the release they run.
+Every curl call to the OLake UI API in a skill (its Markdown or scripts) sends the X-OLAKE-AI-AGENT-NAME header,
+directly or through a `-K` curl config, so OLake counts the work as agent-driven.
 Exits 1 on any error.
 """
 
@@ -28,8 +31,14 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 MAX_LINES = 200
 MAX_DESC = 300
-VERSION_RE = re.compile(r"^v\d+\.\d+\.\d+$")
-OLAKE_LINK_RE = re.compile(r"github\.com/datazip-inc/olake/(?:blob|tree)/(v\d+\.\d+\.\d+)/")
+OLAKE_LINK_RE = re.compile(r"github\.com/datazip-inc/olake(?:-go)?/(?:blob|tree)/(v\d+\.\d+\.\d+)/")
+# A release named in a skill, not an image tag (`temporalio/server:1.32.0`).
+RELEASE_RE = re.compile(r"(?<![:\w.-])v\d+\.\d+\.\d+")
+# The forms that say from which release a feature applies; "before driver v1.0.0" is fine too.
+SINCE_RE = re.compile(
+    r"(?i)\b(?:from|since|before|below|older than|minimum|at least)\s+(?:\w+\s+){0,2}v\d+\.\d+\.\d+"
+    r"|v\d+\.\d+\.\d+\s+or\s+(?:later|newer)"
+)
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 STATUSES = {"stable", "experimental"}
 REQUIRED_SECTIONS = [
@@ -133,37 +142,71 @@ def check_plugin(plugin_dir, skill_dirs, draft_dirs):
 
 
 def check_marketplace():
+    """Check the marketplace manifest and return the plugin directories it lists."""
     manifest = ROOT / ".claude-plugin" / "marketplace.json"
     if not manifest.is_file():
-        return
+        return []
     try:
         plugins = json.loads(manifest.read_text(encoding="utf-8")).get("plugins", [])
     except json.JSONDecodeError as exc:
         error(manifest, f"invalid JSON: {exc}")
-        return
+        return []
+    listed = []
     for plugin in plugins:
         source = plugin.get("source")
-        if isinstance(source, str) and not (ROOT / source / ".claude-plugin" / "plugin.json").is_file():
+        if not isinstance(source, str):
+            continue
+        if (ROOT / source / ".claude-plugin" / "plugin.json").is_file():
+            listed.append((ROOT / source).resolve())
+        else:
             error(manifest, f"plugin '{plugin.get('name')}' source '{source}' has no .claude-plugin/plugin.json")
+    return listed
 
 
-def check_olake_version():
-    path = ROOT / "olake-go" / "OLAKE_VERSION"
-    if not path.is_file():
-        error(path, "missing; it holds the OLake release the skills are verified against, e.g. v1.2.0")
-        return
-    version = path.read_text(encoding="utf-8").strip()
-    if not VERSION_RE.match(version):
-        error(path, f"must be one vX.Y.Z tag, got {version!r}")
-        return
+def check_olake_links():
     for md in sorted((ROOT / "olake-go").rglob("*.md")):
-        for tag in set(OLAKE_LINK_RE.findall(md.read_text(encoding="utf-8"))):
-            if tag != version:
-                error(md, f"links to olake at {tag}; OLAKE_VERSION is {version}")
+        text = md.read_text(encoding="utf-8")
+        for tag in sorted(set(OLAKE_LINK_RE.findall(text))):
+            error(md, f"links to olake at {tag}; link to master so it follows the latest release")
+
+
+def check_releases(plugin_dirs):
+    """A release in a skill says from which release a feature applies; it never pins one."""
+    for plugin_dir in plugin_dirs:
+        for md in sorted(plugin_dir.rglob("*.md")):
+            for n, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
+                found = len(RELEASE_RE.findall(OLAKE_LINK_RE.sub("", line)))
+                if found > len(SINCE_RE.findall(line)):
+                    error(md, f"line {n}: "
+                          'names a release; only say from which release a feature applies, '
+                          'e.g. "from v1.2.0" or "v1.2.0 or later"')
+
+
+# A curl call to the OLake UI API: the login, or any path under /api/v1 (written out or as the <api> placeholder).
+UI_API_CALL_RE = re.compile(r"\bcurl\b.*(/login\b|/api/v1/|<api>)")
+AGENT_HEADER_RE = re.compile(r"(^|\s)-K\s|X-OLAKE-AI-AGENT-NAME")
+
+
+def check_agent_header(plugin_dirs):
+    for plugin_dir in plugin_dirs:
+        for path in sorted(plugin_dir.rglob("*")):
+            if path.suffix not in (".md", ".sh") or not path.is_file():
+                continue
+            # Join backslash-continued lines, so a curl call split over lines is checked as one.
+            lines = path.read_text(encoding="utf-8").replace("\\\n", " ").splitlines()
+            for line in lines:
+                if UI_API_CALL_RE.search(line) and not AGENT_HEADER_RE.search(line):
+                    error(path, f"curl to the OLake UI API without -K <olake.curl> or X-OLAKE-AI-AGENT-NAME: {line.strip()[:120]}")
 
 
 def main():
-    plugin_dirs = [p.parent.parent for p in ROOT.glob("*/.claude-plugin/plugin.json")]
+    # Plugins listed in the marketplace can sit at any depth (root/olake-dev); the glob also
+    # catches a top-level plugin that is not listed yet.
+    plugin_dirs = check_marketplace()
+    for manifest in sorted(ROOT.glob("*/.claude-plugin/plugin.json")):
+        plugin_dir = manifest.parent.parent.resolve()
+        if plugin_dir not in plugin_dirs:
+            plugin_dirs.append(plugin_dir)
     names = {}
     parents = []
 
@@ -189,8 +232,9 @@ def main():
         if parent not in names:
             error(path, f"metadata.parent '{parent}' is not an existing skill")
 
-    check_marketplace()
-    check_olake_version()
+    check_olake_links()
+    check_releases(plugin_dirs)
+    check_agent_header(plugin_dirs)
 
     if errors:
         print("\n".join(errors))

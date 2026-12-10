@@ -1,6 +1,6 @@
 # Postgres prerequisites
 
-Sources: [`drivers/postgres/internal/prerequisites.go`](https://github.com/datazip-inc/olake/blob/v1.1.2/drivers/postgres/internal/prerequisites.go),
+Sources: [`drivers/postgres/internal/prerequisites.go`](https://github.com/datazip-inc/olake-go/blob/master/drivers/postgres/internal/prerequisites.go),
 [generic setup guide](https://olake.io/docs/connectors/postgres/setup/generic).
 Managed hosts set some of these differently: [cloud-variants.md](cloud-variants.md).
 

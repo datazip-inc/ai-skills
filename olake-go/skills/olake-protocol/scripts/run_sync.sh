@@ -6,7 +6,7 @@
 #   <source>       postgres mysql mongodb mssql oracle db2 s3 kafka
 #   <CONFIG_DIR>   folder with source.json and destination.json
 # Options:
-#   --tag <tag>        image tag (default: $OLAKE_TAG, else olake-go/OLAKE_VERSION)
+#   --tag <tag>        image tag (default: $OLAKE_TAG, else the latest release, from olake_tag.sh)
 #   --network <name>   docker network, e.g. olake-poc for the local Iceberg stack
 #   --stages <list>    comma-separated, default check,discover,sync
 #                      (check = check-source,check-destination)
@@ -21,8 +21,7 @@ usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 SOURCE=$1
 DIR=$(cd "$2" 2>/dev/null && pwd) || { echo "config folder not found: $2"; exit 2; }
 shift 2
-VERSION_FILE="$(dirname "$0")/../../../OLAKE_VERSION"
-TAG=${OLAKE_TAG:-$(cat "$VERSION_FILE" 2>/dev/null)}
+TAG=${OLAKE_TAG:-}
 NETWORK=""
 STAGES="check,discover,sync"
 STATE=""
@@ -36,9 +35,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ -z $TAG ]] && { echo "no image tag: pass --tag, set OLAKE_TAG, or restore $VERSION_FILE"; exit 2; }
+if [[ -z $TAG ]]; then TAG=$("$(dirname "$0")/olake_tag.sh") || exit 2; fi
 IMAGE=olakego/source-$SOURCE:$TAG
-RUN=(docker run --rm -v "$DIR:/mnt/config")
+# IS_AI_AGENT=true: OLake reports the run as agent-driven (is_ai_agent) in its anonymous usage stats.
+RUN=(docker run --rm -e IS_AI_AGENT=true -v "$DIR:/mnt/config")
 [[ -n $NETWORK ]] && RUN+=(--network "$NETWORK")
 RUN+=("$IMAGE")
 TRIAGE="$(cd "$(dirname "$0")/../.." && pwd)/olake-troubleshoot/scripts/triage_logs.py"
@@ -96,7 +96,10 @@ PY
         --available-streams /mnt/config/available_streams.json --selected-streams /mnt/config/selected_streams.json)
       [[ -n $STATE ]] && args+=(--state /mnt/config/state.json)
       "${RUN[@]}" "${args[@]}" >"$log" 2>&1 || fail sync "$log"
-      grep -q -i -E '"level":"fatal"|\bFATAL\b' "$log" && fail sync "$log"
+      # A fatal log line fails the sync even when the exit code is 0. The engine logs JSON ("level":"fatal") to its file
+      # and colored console lines ("<date> <time> FATAL <message>") to stdout; match only the level, never a word in a message.
+      awk '{ gsub(/\033\[[0-9;]*m/, "") } /"level":"fatal"/ || /^[0-9-]+ [0-9:]+ FATAL / { found = 1 } END { exit !found }' "$log" \
+        && fail sync "$log"
       echo "ok   sync"
       records=$(grep -o 'Total records read: [^|"]*' "$log" | tail -1)
       echo "     ${records:-Total records read: not logged}"
@@ -105,8 +108,9 @@ import json, sys
 s = json.load(open(sys.argv[1]))
 print(f"     stats.json: Synced Records {s.get('Synced Records')}, {s.get('Seconds Elapsed')} s")
 PY
-      [[ -f $DIR/state.json ]] && echo "     state.json written (rerun with --state)"
+      if [[ -f $DIR/state.json ]]; then echo "     state.json written (rerun with --state)"; fi
       ;;
     *) echo "unknown stage: $stage"; exit 2 ;;
   esac
 done
+exit 0
