@@ -10,6 +10,9 @@ All notable changes to the OLake agent skills. Versions match `version` in
 - Skills: `olake-protocol` (entry: check, discover, sync, verify), `olake-troubleshoot`,
   `olake-driver-abstract`, `olake-driver-postgres`, `olake-destination-abstract`,
   `olake-destination-iceberg` (local REST catalog + MinIO stack).
+- Source skills: `olake-driver-mysql`, `olake-driver-mongodb`, `olake-driver-mssql`, `olake-driver-oracle`,
+  `olake-driver-db2`, `olake-driver-s3`, `olake-driver-kafka`, with generated `config.md` and
+  `type-mapping.md`.
 - Scripts: `run_sync.sh` (runs a stage, prints a summary), `triage_logs.py` (matches a log to known
   errors), `olake_init.sh` (writes an OLake block to the user's project `AGENTS.md` / `CLAUDE.md`).
 - Commands: `/olake-poc`, `/olake-debug`, `/olake-init`.
