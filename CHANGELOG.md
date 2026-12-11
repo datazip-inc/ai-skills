@@ -12,6 +12,9 @@ All notable changes to the OLake agent skills. Versions match `version` in
   `olake-destination-iceberg` (local REST catalog + MinIO stack).
 - `olake-destination-iceberg`: every catalog (Glue, Hive, JDBC, Nessie, Polaris, Lakekeeper, Unity, S3
   Tables, BigLake, Horizon) and storage (S3, GCS, Azure); `olake-destination-parquet`.
+- Source skills: `olake-driver-mysql`, `olake-driver-mongodb`, `olake-driver-mssql`, `olake-driver-oracle`,
+  `olake-driver-db2`, `olake-driver-s3`, `olake-driver-kafka`, with generated `config.md` and
+  `type-mapping.md`.
 - Scripts: `run_sync.sh` (runs a stage, prints a summary), `triage_logs.py` (matches a log to known
   errors), `olake_init.sh` (writes an OLake block to the user's project `AGENTS.md` / `CLAUDE.md`).
 - Commands: `/olake-poc`, `/olake-debug`, `/olake-init`.

@@ -123,6 +123,13 @@ Skills in `olake-go/`:
 | `olake-go/skills/olake-protocol/` | `olake-protocol` | Base skill: spec, check, discover, sync, clear and verify for any source and destination |
 | `olake-go/skills/drivers/olake-driver-abstract/` | `olake-driver-abstract` | Shared source behaviour: sync modes, backfill, CDC, incremental, prerequisites |
 | `olake-go/skills/drivers/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
+| `olake-go/skills/drivers/olake-driver-mysql/` | `olake-driver-mysql` | MySQL source |
+| `olake-go/skills/drivers/olake-driver-mongodb/` | `olake-driver-mongodb` | MongoDB source |
+| `olake-go/skills/drivers/olake-driver-mssql/` | `olake-driver-mssql` | SQL Server source |
+| `olake-go/skills/drivers/olake-driver-oracle/` | `olake-driver-oracle` | Oracle source |
+| `olake-go/skills/drivers/olake-driver-db2/` | `olake-driver-db2` | DB2 source |
+| `olake-go/skills/drivers/olake-driver-s3/` | `olake-driver-s3` | S3 source |
+| `olake-go/skills/drivers/olake-driver-kafka/` | `olake-driver-kafka` | Kafka source |
 | `olake-go/skills/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
 | `olake-go/skills/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
 | `olake-go/skills/destination/olake-destination-parquet/` | `olake-destination-parquet` | Parquet destination: local or object storage, partition folders |
