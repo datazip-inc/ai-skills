@@ -26,8 +26,11 @@ is in `olake-protocol`.
 | Google BigLake metastore | `biglake` | [references/catalogs/biglake.md](references/catalogs/biglake.md) |
 | Snowflake Horizon | `horizon` | [references/catalogs/horizon.md](references/catalogs/horizon.md) |
 
-Storage: [S3](references/storage/s3.md), [MinIO](references/storage/minio.md),
-[GCS](references/storage/gcs.md), [Azure ADLS Gen2](references/storage/azure.md).
+Storage, shared with Parquet in `olake-destination-abstract`:
+[S3](../olake-destination-abstract/references/storage/s3.md#iceberg),
+[MinIO](../olake-destination-abstract/references/storage/minio.md#iceberg),
+[GCS](../olake-destination-abstract/references/storage/gcs.md#iceberg),
+[Azure ADLS Gen2](../olake-destination-abstract/references/storage/azure.md#iceberg).
 
 ## When to use
 
@@ -86,7 +89,7 @@ Ask only for what is missing. Never echo a key back.
    ```
    `admin` / `password` are the local stack's fixed keys. For any other setup use the user's values and
    `<ACCESS_KEY>` / `<SECRET_KEY>` placeholders. AWS S3: drop `s3_endpoint`, `s3_path_style`, `s3_use_ssl`.
-   Storage notes: [references/storage/minio.md](references/storage/minio.md).
+   Storage notes: [MinIO](../olake-destination-abstract/references/storage/minio.md#iceberg).
 3. `check --destination` (`olake-protocol` step 2). It creates a `test_olake` namespace and table.
 4. Discover and sync (`olake-protocol`).
 

@@ -34,12 +34,17 @@ How OLake shapes columns is in `olake-destination-abstract`; the run is in `olak
    ```json
    { "type": "PARQUET", "writer": { "local_path": "/mnt/config/output" } }
    ```
-   S3, MinIO, GCS and Azure: [references/storage.md](references/storage.md). Every field:
+   `storage_type` is `S3` (default; also MinIO and GCS) or `Azure`. Storage, shared with Iceberg in
+   `olake-destination-abstract`: [S3](../olake-destination-abstract/references/storage/s3.md#parquet),
+   [MinIO](../olake-destination-abstract/references/storage/minio.md#parquet),
+   [GCS](../olake-destination-abstract/references/storage/gcs.md#parquet),
+   [Azure](../olake-destination-abstract/references/storage/azure.md#parquet),
+   [local disk](../olake-destination-abstract/references/storage/local.md#parquet). Every field:
    [references/config.md](references/config.md).
 2. `check --destination` (`olake-protocol` step 2). For object storage it writes a small test file
    under `<s3_path>/olake_writer_test/` and leaves it there; safe to delete.
 3. Discover. Optional: set `partition_regex` per stream in `selected_streams.json`
-   ([references/partitioning.md](references/partitioning.md)).
+   ([partitioning](../olake-destination-abstract/references/partitioning.md#parquet-column-default-granularity)).
 4. Sync, then rerun with `--state` (`olake-protocol`).
 
 ## Where the files land
@@ -68,13 +73,13 @@ How OLake shapes columns is in `olake-destination-abstract`; the run is in `olak
 | Error | Cause | Fix |
 | --- | --- | --- |
 | `failed to create AWS session: invalid configuration` | Keys or region missing or wrong | Set `s3_region` and keys, or attach a role. MinIO and GCS need keys. |
-| `AccessDenied` / `403 Forbidden` on the test file or upload | Missing S3 actions | Policy in [references/storage.md](references/storage.md#s3). |
+| `AccessDenied` / `403 Forbidden` on the test file or upload | Missing S3 actions | Policy in [S3 storage](../olake-destination-abstract/references/storage/s3.md). |
 | `storage_type must be "S3" or "Azure"` | Typo in `storage_type` | Use `S3` or `Azure`. |
 | `azure_container_name is required` | Azure without container | Set `azure_container_name`. |
 
 ## Next
 
-- Partition folders: [references/partitioning.md](references/partitioning.md).
+- Partition folders: [partitioning](../olake-destination-abstract/references/partitioning.md#parquet-column-default-granularity).
 - Columns, normalization and schema changes: `olake-destination-abstract`.
 
 ## Rules

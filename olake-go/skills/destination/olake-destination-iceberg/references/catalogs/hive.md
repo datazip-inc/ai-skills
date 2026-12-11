@@ -27,7 +27,7 @@ Docs: [Hive catalog](https://olake.io/docs/writers/iceberg/catalog/hive).
   and endpoint.
 - `hive_sasl_enabled: true` only when the metastore enforces SASL (Kerberos).
 - GCP Dataproc Metastore: `iceberg_s3_path` is `gs://<bucket>/<path>`, no S3 keys or endpoint; the
-  container needs Google credentials for GCS ([../storage/gcs.md](../storage/gcs.md)).
+  container needs Google credentials for GCS ([GCS storage](../../../olake-destination-abstract/references/storage/gcs.md#iceberg)).
 
 ## Errors
 

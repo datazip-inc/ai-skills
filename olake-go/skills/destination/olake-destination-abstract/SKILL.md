@@ -37,6 +37,9 @@ The run itself is in `olake-protocol`.
 - [ ] `destination.json` written from the schema:
       `docker run --rm -e IS_AI_AGENT=true olakego/source-<source>:<tag> spec --destination-type iceberg` (or `parquet`).
       Field guide: [references/destination-config.md](references/destination-config.md).
+      Storage (both writers): [S3](references/storage/s3.md), [MinIO](references/storage/minio.md),
+      [GCS](references/storage/gcs.md), [Azure](references/storage/azure.md),
+      [local disk](references/storage/local.md) (Parquet only).
 
 ## Steps
 
@@ -73,8 +76,7 @@ More, by error class: [references/writer-errors.md](references/writer-errors.md)
 
 ## Next
 
-- Catalog and storage specifics: `olake-destination-iceberg` (Parquet: writer docs on olake.io until
-  its skill exists).
+- Catalogs and the Iceberg run: `olake-destination-iceberg`. Parquet: `olake-destination-parquet`.
 - Sync modes and CDC: `olake-driver-abstract`.
 
 ## Rules

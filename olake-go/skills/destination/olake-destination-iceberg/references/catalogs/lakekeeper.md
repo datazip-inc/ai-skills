@@ -25,4 +25,4 @@ Docs: [REST → Lakekeeper](https://olake.io/docs/writers/iceberg/catalog/rest?r
 - Auth: `rest_auth_type` `None`, `Token` (`token`), or `OAuth2` (`oauth2_uri`, `credential`
   `<client_id>:<client_secret>`, `scope`).
 - Storage keys can stay empty when the warehouse vends credentials (Azure ADLS, S3 with STS):
-  [../storage/azure.md](../storage/azure.md).
+  [Azure storage](../../../olake-destination-abstract/references/storage/azure.md#iceberg).
