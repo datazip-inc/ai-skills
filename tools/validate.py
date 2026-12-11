@@ -18,6 +18,8 @@ only says from which release a feature or behaviour applies: "from v1.0.0", "v1.
 "before v1.0.0", "older than v1.0.0". The skills never pin the release they run.
 Every curl call to the OLake UI API in a skill (its Markdown or scripts) sends the X-OLAKE-AI-AGENT-NAME header,
 directly or through a `-K` curl config, so OLake counts the work as agent-driven.
+Every `docker run` that names an olakego/source- image on its line, or sits in a shell script that names one
+outside a comment, passes `-e IS_AI_AGENT=true`.
 Exits 1 on any error.
 """
 
@@ -185,6 +187,8 @@ def check_releases(plugin_dirs):
 # A curl call to the OLake UI API: the login, or any path under /api/v1 (written out or as the <api> placeholder).
 UI_API_CALL_RE = re.compile(r"\bcurl\b.*(/login\b|/api/v1/|<api>)")
 AGENT_HEADER_RE = re.compile(r"(^|\s)-K\s|X-OLAKE-AI-AGENT-NAME")
+OLAKE_IMAGE = "olakego/source-"
+DOCKER_RUN_RE = re.compile(rf"\bdocker run\s+(-|{OLAKE_IMAGE})")
 
 
 def check_agent_header(plugin_dirs):
@@ -194,9 +198,13 @@ def check_agent_header(plugin_dirs):
                 continue
             # Join backslash-continued lines, so a curl call split over lines is checked as one.
             lines = path.read_text(encoding="utf-8").replace("\\\n", " ").splitlines()
+            script_names_olake_image = path.suffix == ".sh" and any(
+                OLAKE_IMAGE in line for line in lines if not line.lstrip().startswith("#"))
             for line in lines:
                 if UI_API_CALL_RE.search(line) and not AGENT_HEADER_RE.search(line):
                     error(path, f"curl to the OLake UI API without -K <olake.curl> or X-OLAKE-AI-AGENT-NAME: {line.strip()[:120]}")
+                if DOCKER_RUN_RE.search(line) and (script_names_olake_image or OLAKE_IMAGE in line) and "IS_AI_AGENT=true" not in line:
+                    error(path, f"OLake container without -e IS_AI_AGENT=true: {line.strip()[:120]}")
 
 
 def main():

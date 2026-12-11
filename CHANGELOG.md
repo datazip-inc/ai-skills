@@ -37,7 +37,7 @@ All notable changes to the OLake agent skills. Versions match `version` in
 ### Changed
 
 - `run_sync.sh` and every OLake `docker run` in the skills pass `-e IS_AI_AGENT=true`, so OLake counts
-  the run as agent-driven (`is_ai_agent` in its usage stats).
+  the run as agent-driven (`is_ai_agent` in its usage stats). `validate.py` fails on one that does not.
 - `upserts-and-deletes.md`: the engine and delete-format matrix comes from `spec
   --available-query-engines` of the running image instead of a table in the skill.
 
