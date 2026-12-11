@@ -92,7 +92,8 @@ Everything else: load `olake-troubleshoot`.
 ## Next
 
 - Keep the skills active for later questions in the user's project: run
-  `scripts/olake_init.sh <project folder> --run-mode cli --config-dir <CONFIG_DIR>`. It writes an OLake block
+  `scripts/olake_init.sh <project folder> --run-mode cli --config-dir <CONFIG_DIR>` (add
+  `--skills-dir <SKILLS_DIR>` when you read the skills from a clone). It writes an OLake block
   to the project's `AGENTS.md` (replacing an earlier one) and makes `CLAUDE.md` import it. Tell the user
   which files it wrote.
 - Schedule the sync: run the step 7 command from cron or any scheduler, always with `--state`.
