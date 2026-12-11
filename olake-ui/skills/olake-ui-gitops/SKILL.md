@@ -2,7 +2,6 @@
 name: olake-ui-gitops
 description: "Manage OLake sources, destinations, jobs and stream selections as code with OLake GitOps, in file mode on docker compose or ConfigMaps on Kubernetes. Use for OLake config in git, olake.io annotations, .olake-gitops-state.json, olake-failed pods, or objects not syncing. Not for installs or UI work."
 metadata:
-  olake_version: "olake-ui v0.9.3, worker v0.5.1, chart olake 0.0.36, drivers v1.2.2"
   status: experimental
 ---
 

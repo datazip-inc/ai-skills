@@ -2,7 +2,7 @@
 
 A string value in a source or destination `config` can be a reference instead of the secret itself.
 olake-ui fetches the value at each reconcile, tests the connection with it, and stores the resolved config in the OLake database; the value is never written back to the manifest.
-Read from olake-ui v0.9.3 (`server/internal/gitops/secretref/`, `reconciler/secrets.go`, and the GitOps README).
+Read from olake-ui (`server/internal/gitops/secretref/`, `reconciler/secrets.go`, and the GitOps README).
 
 ## Contents
 

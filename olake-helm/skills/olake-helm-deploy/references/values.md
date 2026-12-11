@@ -346,7 +346,7 @@ The mounts are read-only, and must not be `/`, `/etc/ssl/certs`, or inside `/mnt
 
 olake-ui then keeps sources, destinations and jobs in line with labelled ConfigMaps and Secrets in the release namespace.
 Writing those objects is `olake-ui-gitops`, in the `olake-ui` plugin of this marketplace (`/plugin install olake-ui@olake-ai-skills`); without it, the chart's guide (`helm/olake/docs/gitops.md` in `helm pull olake/olake --version <chart-version> --untar`) and its `examples/gitops/`.
-Needs chart `olake-0.0.34` or later, with olake-ui v0.9.0 and the worker v0.5.0 or later.
+Needs chart `olake-0.0.34` or later, with olake-ui v0.9.0 or later and the worker v0.5.0 or later.
 
 ```yaml
 gitops:

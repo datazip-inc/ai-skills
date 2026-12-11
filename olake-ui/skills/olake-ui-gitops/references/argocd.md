@@ -2,7 +2,7 @@
 
 How to sync the managed ConfigMaps and Secrets of Kubernetes mode with Argo CD, and make Argo CD show OLake's own status.
 The Application settings follow from the reconciler's rules (references/behaviours.md, What GitOps never does).
-The health check without its `olake.io/kind` condition was tested on 2026-11-25 with `argocd admin settings resource-overrides health`, against olake-ui v0.9.3; the condition was added after, and checked only as plain Lua.
+The health check without its `olake.io/kind` condition was tested on 2026-11-25 with `argocd admin settings resource-overrides health`; the condition was added after, and checked only as plain Lua.
 The chart's guide (`helm/olake/docs/gitops.md`) leaves the health check as a TODO.
 
 ## Contents

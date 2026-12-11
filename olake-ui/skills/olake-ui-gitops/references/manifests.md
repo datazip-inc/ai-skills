@@ -2,7 +2,7 @@
 
 One manifest describes one OLake entity: a source, a destination, a job, or the stream selection of one job (`streams`).
 The fields are the same in both modes; only the wrapper differs.
-Read from olake-ui v0.9.3 (`server/internal/gitops/file/manifest.go`, `kubernetes/controller.go`, `reconciler/validate.go`, `reconciler/streams.go`) and the chart's `helm/olake/examples/gitops/` at `olake-0.0.36`.
+Read from olake-ui (`server/internal/gitops/file/manifest.go`, `kubernetes/controller.go`, `reconciler/validate.go`, `reconciler/streams.go`) and the chart's `helm/olake/examples/gitops/`.
 
 ## Contents
 
@@ -49,7 +49,7 @@ Two things differ from a source, in both modes:
   "userId": 1,
   "name": "lake",
   "type": "iceberg",
-  "version": "v1.2.2",
+  "version": "<version>",
   "config": {
     "type": "ICEBERG",
     "writer": {
@@ -77,7 +77,7 @@ One JSON object per file, with the fields above at the top level, plus `kind`.
   "userId": 1,
   "name": "pg_prod",
   "type": "postgres",
-  "version": "v1.2.2",
+  "version": "<version>",
   "config": {
     "host": "postgres",
     "port": 5432,
@@ -163,7 +163,7 @@ data:
     {
       "name": "pg_prod",
       "type": "postgres",
-      "version": "v1.2.2",
+      "version": "<version>",
       "config": {
         "host": "pg.prod.internal",
         "port": 5432,

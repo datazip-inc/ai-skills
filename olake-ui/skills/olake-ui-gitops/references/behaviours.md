@@ -1,7 +1,7 @@
 # How the GitOps reconciler behaves
 
 What a reconcile does, when it runs, and what it leaves alone.
-Read from olake-ui v0.9.3 (`server/internal/gitops/reconciler/`, `kubernetes/`, `file/watcher.go`), the chart `olake-0.0.36` (`docs/gitops.md`, `templates/olake-ui/gitops-rbac.yaml`) and the worker at olake-helm v0.5.1 (`worker/executor/*/indicator.go`).
+Read from olake-ui (`server/internal/gitops/reconciler/`, `kubernetes/`, `file/watcher.go`), the `olake` chart (`docs/gitops.md`, `templates/olake-ui/gitops-rbac.yaml`) and the worker in olake-helm (`worker/executor/*/indicator.go`).
 
 ## Contents
 
