@@ -2,7 +2,6 @@
 name: olake-helm-deploy
 description: "Deploy OLake on Kubernetes (EKS, GKE, AKS, kind) with the olake Helm chart: install at a pinned version, configure values, reach the UI, upgrade, read logs and uninstall. Use for the chart, its values, or OLake pods that do not come up. Not for docker compose, sources or jobs, or code tests."
 metadata:
-  olake_version: "chart olake 0.0.36, olake-ui v0.9.3, worker v0.5.1"
   status: experimental
 ---
 

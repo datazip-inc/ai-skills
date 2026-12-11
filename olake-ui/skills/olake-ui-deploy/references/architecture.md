@@ -1,7 +1,7 @@
 # How OLake UI runs a task
 
 Shared by every skill in this plugin.
-Read from olake-ui v0.9.3 (`server/internal/services/temporal/`) and the worker in olake-helm v0.5.1 (`worker/temporal/`, `worker/database/`, `worker/executor/`).
+Read from olake-ui (`server/internal/services/temporal/`) and the worker in olake-helm (`worker/temporal/`, `worker/database/`, `worker/executor/`).
 
 ## Flow
 

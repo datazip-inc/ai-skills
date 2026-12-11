@@ -7,7 +7,8 @@
 # Options:
 #   --run-mode <mode>    cli, ui-compose, ui-helm or gitops
 #   --config-dir <dir>   folder with source.json and destination.json
-#   --tag <tag>          OLake image tag (default: $OLAKE_TAG, else olake-go/OLAKE_VERSION)
+#   --tag <tag>          OLake image tag the project pins (default: $OLAKE_TAG; none = latest release)
+#   --skills-dir <dir>   the user's clone of the skills, when they are not installed
 #
 # Writes the block between "<!-- olake-skills:start -->" and "<!-- olake-skills:end -->" in AGENTS.md,
 # replacing an earlier block instead of adding a second one. CLAUDE.md gets "@AGENTS.md" when it does not
@@ -15,20 +16,21 @@
 # Prints each file it changed.
 set -euo pipefail
 
-usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 DIR=.
 if [[ $# -gt 0 && $1 != --* ]]; then DIR=$1; shift; fi
 DIR=$(cd "$DIR" 2>/dev/null && pwd) || { echo "project folder not found: $DIR"; exit 2; }
-VERSION_FILE="$(dirname "$0")/../../../OLAKE_VERSION"
-TAG=${OLAKE_TAG:-$(cat "$VERSION_FILE" 2>/dev/null || true)}
+TAG=${OLAKE_TAG:-}
 RUN_MODE=""
 CONFIG_DIR=""
+SKILLS_DIR=""
 while [[ $# -gt 0 ]]; do
   case $1 in
     --run-mode) RUN_MODE=$2; shift 2 ;;
     --config-dir) CONFIG_DIR=$2; shift 2 ;;
     --tag) TAG=$2; shift 2 ;;
+    --skills-dir) SKILLS_DIR=$2; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -38,16 +40,20 @@ END="<!-- olake-skills:end -->"
 BODY="## OLake
 
 For any OLake task (setup, sync, streams, sync modes, destination or catalog config, state, errors), load
-the \`olake-protocol\` skill first and follow it. For an error or a pasted log, load \`olake-troubleshoot\`.
-Not installed but \`~/.olake/ai-skills\` exists: run \`git -C ~/.olake/ai-skills pull\` and read the skills
-from \`~/.olake/ai-skills/olake-go/skills/\`.
-Skills: https://github.com/datazip-inc/ai-skills (install: \`npx skills add datazip-inc/ai-skills\`, or in
-Claude Code \`/plugin marketplace add datazip-inc/ai-skills\` then \`/plugin install olake-go@olake-ai-skills\`).
+the \`olake-protocol\` skill with your skill tool first and follow it. For an error or a pasted log, load
+\`olake-troubleshoot\`. Do not read the skill files from disk when the skills are installed.
+Not installed: ask the user, then \`npx skills add datazip-inc/ai-skills -g -y\` (Claude Code: add
+\`-a claude-code\`), and load them. Skills: https://github.com/datazip-inc/ai-skills.
 Never print passwords or keys from the config files."
 SETUP=""
 [[ -n $RUN_MODE ]] && SETUP+=$'\n'"- Run mode: \`$RUN_MODE\`"
 [[ -n $CONFIG_DIR ]] && SETUP+=$'\n'"- Config folder: \`$CONFIG_DIR\`"
-[[ -n $TAG ]] && SETUP+=$'\n'"- OLake image tag: \`$TAG\`"
+if [[ -n $TAG ]]; then
+  SETUP+=$'\n'"- OLake image tag: \`$TAG\`"
+else
+  SETUP+=$'\n'"- OLake image tag: latest release (\`olake-protocol/scripts/olake_tag.sh\`)"
+fi
+[[ -n $SKILLS_DIR ]] && SETUP+=$'\n'"- Skills clone: \`$SKILLS_DIR\` (not installed: run \`git -C $SKILLS_DIR pull\` and read the skills from \`$SKILLS_DIR/olake-go/skills/\`)"
 [[ -n $SETUP ]] && BODY+=$'\n\n'"This project's OLake setup:$SETUP"
 BLOCK="$START"$'\n'"$BODY"$'\n'"$END"
 

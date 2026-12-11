@@ -3,7 +3,7 @@
 Every setting goes in `compose.override.yml`, next to `docker-compose-v1.yml`, and takes effect with the start command of step 4.
 The downloaded compose file is never edited: an upgrade replaces it, and a setting written there would be lost.
 Compose merges the override into the compose file: an `environment` key replaces the same key, and a volume replaces the one with the same container path.
-Read from olake-ui `docker-compose-v1.yml` and `server/conf/app.yaml` at v0.9.3, and the worker's `constants/env.go` at olake-helm v0.5.1.
+Read from olake-ui `docker-compose-v1.yml` and `server/conf/app.yaml`, and the worker's `constants/env.go` in olake-helm.
 
 ## Settings for both services
 

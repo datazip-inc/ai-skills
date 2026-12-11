@@ -27,14 +27,14 @@ Postgres with `preserve_toast_values` allows only upserts (`append_mode: false`)
 
 ## Which engines read which formats
 
-List the current matrix from the image: `olake spec --available-query-engines`.
+Read the matrix from the image the run uses, never from memory: it changes between releases.
 
-| Engine | `eq` | `pos` | `dv` |
-| --- | --- | --- | --- |
-| Spark, Flink, Trino, DuckDB | yes | yes | yes |
-| Presto, StarRocks, Hive, Athena, BigQuery | yes | yes | no |
-| Snowflake | no | yes | yes |
-| Databricks | no | no | yes |
+```bash
+olake spec --available-query-engines
+```
+
+Show the user the rows for their engines, and pass the same engines with `--target-query-engines` on
+every `discover`.
 
 If the engine cannot read the format, deleted or updated rows show up as duplicates.
 Ask the user which engines will read the tables before the first `discover`.

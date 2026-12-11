@@ -1,7 +1,7 @@
 # Running OLake on Kubernetes
 
 Tasks after the install: watch task pods, back up, change the task storage, roll back.
-Read from the chart `olake-0.0.36`, the worker at olake-helm v0.5.1 (`worker/executor/kubernetes/pod.go`) and olake-ui v0.9.3 (`server/internal/utils/log_utils.go`).
+Read from the `olake` chart, the worker in olake-helm (`worker/executor/kubernetes/pod.go`) and olake-ui (`server/internal/utils/log_utils.go`).
 Every command takes `--kubeconfig ~/olake-helm/kubeconfig` (SKILL.md step 1); `<k>` below stands for `kubectl --kubeconfig ~/olake-helm/kubeconfig -n olake`, written out in full on each call.
 
 ## Task pods

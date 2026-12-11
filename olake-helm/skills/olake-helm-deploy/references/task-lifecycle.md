@@ -1,7 +1,7 @@
 # How the worker runs a task
 
 Shared by every skill in this plugin, and the reference for why a task failed, hangs or waits.
-Read from the worker at olake-helm v0.5.1 (`worker/temporal/workflow.go`, `activity.go`, `worker/executor/`, `worker/utils/failure/failure.go`) and olake-ui v0.9.3 (`server/internal/services/temporal/utils.go`).
+Read from the worker in olake-helm (`worker/temporal/workflow.go`, `activity.go`, `worker/executor/`, `worker/utils/failure/failure.go`) and olake-ui (`server/internal/services/temporal/utils.go`).
 The same worker runs both stacks: on docker compose each task is a container on the host's Docker, on Kubernetes a pod.
 
 ## Steps of a task

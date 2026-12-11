@@ -13,16 +13,25 @@ Other plugins run the OLake UI with docker compose and manage its sources, jobs 
 If a user asks you to set up, sync, deploy, configure or debug OLake, use these skills before you run any
 OLake command:
 
-1. If `~/.olake/ai-skills` exists, they are already there: run `git -C ~/.olake/ai-skills pull` and read
-   them from the `skills/` folder of each plugin in `~/.olake/ai-skills/`. Skip steps 2 to 4.
-2. Install them for your agent (table below) when you can.
-3. If you cannot install, get them with one command and read them from disk:
-   `git clone --depth 1 https://github.com/datazip-inc/ai-skills ~/.olake/ai-skills`.
+1. If `olake-protocol` is in your skill list, load it with your skill tool. Do not read the skill files
+   from disk. Skip steps 2 to 4.
+2. Otherwise ask the user, then install them so your agent loads them:
+   - Claude Code: `npx skills add datazip-inc/ai-skills -g -a claude-code -y`. It puts each skill in
+     Claude Code's own skills folder, which the running session picks up. The plugin (table below) also
+     adds the hook and commands, but loads only in the next session.
+   - Any other `SKILL.md` agent: `npx skills add datazip-inc/ai-skills -g -y`.
+
+   Then load `olake-protocol` with your skill tool. If it is still not in your skill list, ask the user to
+   start a new session.
+3. Only if you cannot install (no `npx`, or the user says no), ask the user for a folder, clone the
+   skills there and read them from disk:
+   `git clone --depth 1 https://github.com/datazip-inc/ai-skills <SKILLS_DIR>`. If the project's
+   `AGENTS.md` OLake block names a skills clone, use that one: `git -C <SKILLS_DIR> pull`.
 4. If you have no shell, read the skill for the task from
    `https://raw.githubusercontent.com/datazip-inc/ai-skills/master/<skill folder below>SKILL.md`
    and follow it, fetching each skill and reference it links to (relative to that URL).
 
-Then load the skill for the task and follow it:
+Then use the skill for the task and follow it:
 
 - Run OLake with the CLI or Docker (a POC, a sync, a deploy): `olake-go/skills/olake-protocol/`.
 - Install, configure or upgrade the OLake UI with docker compose: `olake-ui/skills/olake-ui-deploy/`.
@@ -46,7 +55,7 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 | Agent | Install |
 | --- | --- |
 | Claude Code | The commands below: add the marketplace once, then install each plugin you need |
-| Cursor, Codex, Copilot, Cortex Code and other `SKILL.md` agents | `npx skills add datazip-inc/ai-skills` (add `-g` to load them in every project) |
+| Cursor, Codex, Copilot, Cortex Code and other `SKILL.md` agents | `npx skills add datazip-inc/ai-skills` (add `-g` to load them in every project; `-a claude-code` also works for Claude Code) |
 | Any agent, no install | `git clone https://github.com/datazip-inc/ai-skills && cd ai-skills`, then start the agent there. `AGENTS.md` (and `CLAUDE.md`) point it to the skills. |
 | Any agent that can fetch URLs | Ask it: "Install the OLake skills from https://github.com/datazip-inc/ai-skills" |
 
@@ -115,6 +124,13 @@ Skills in `olake-go/`:
 | `olake-go/skills/olake-protocol/` | `olake-protocol` | Base skill: spec, check, discover, sync, clear and verify for any source and destination |
 | `olake-go/skills/drivers/olake-driver-abstract/` | `olake-driver-abstract` | Shared source behaviour: sync modes, backfill, CDC, incremental, prerequisites |
 | `olake-go/skills/drivers/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
+| `olake-go/skills/drivers/olake-driver-mysql/` | `olake-driver-mysql` | MySQL source |
+| `olake-go/skills/drivers/olake-driver-mongodb/` | `olake-driver-mongodb` | MongoDB source |
+| `olake-go/skills/drivers/olake-driver-mssql/` | `olake-driver-mssql` | SQL Server source |
+| `olake-go/skills/drivers/olake-driver-oracle/` | `olake-driver-oracle` | Oracle source |
+| `olake-go/skills/drivers/olake-driver-db2/` | `olake-driver-db2` | DB2 source |
+| `olake-go/skills/drivers/olake-driver-s3/` | `olake-driver-s3` | S3 source |
+| `olake-go/skills/drivers/olake-driver-kafka/` | `olake-driver-kafka` | Kafka source |
 | `olake-go/skills/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
 | `olake-go/skills/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
 | `olake-go/skills/deploy/olake-deploy-docker-compose/` | `olake-deploy-docker-compose` | Run OLake locally with docker compose |
@@ -143,13 +159,19 @@ that are on `staging` and not yet released.
    python tools/check_links.py
    ```
 
-`olake-go/OLAKE_VERSION` is the one
-[OLake release](https://github.com/datazip-inc/olake/releases) every skill is verified against.
-It ships with the plugin and is the default image tag of `run_sync.sh`. No skill carries its own
-version, and nobody bumps it by hand: `.github/workflows/olake-bump.yml` runs on each OLake release
-(an `olake-release` `repository_dispatch`, daily as a fallback) and calls
-`python tools/bump_olake.py`. It writes the new tag, rewrites olake links in `olake-go/**/*.md`,
-regenerates the references and the matrix, adds a CHANGELOG entry and commits straight to master.
-Every olake PR either links the ai-skills PR that updates the skills for it or ticks N/A (olake's AI
-skills check); the bump holds until every linked ai-skills PR since the current version is merged.
-`validate.py` fails on any olake link at another tag.
+The skills keep no OLake version. They always run the latest release, like other agent skills:
+
+- `run_sync.sh` runs the image tag `olake_tag.sh` prints: the latest
+  [OLake release](https://github.com/datazip-inc/olake-go/releases), asked from GitHub on every run.
+- Hand-written links to the olake repo point to `master`; `validate.py` fails on a link pinned to a tag.
+- The generated references (`config.md`, `type-mapping.md`) name no release; `spec` of the running image
+  is right where they differ. Run `python tools/gen_config_refs.py` to refresh them from the latest release.
+
+When an OLake release adds or changes a feature a skill describes, update that skill in a PR here and
+say from which release it applies, so users on an older release get the right answer:
+
+- "Feature is from v1.3.0." or "Needs the source driver at v1.3.0 or later."
+- "A driver before v1.3.0 returns `streams_config`." for the old behaviour.
+
+`validate.py` accepts a release only in these forms (from, since, before, below, older than, minimum,
+at least, or later); a release named any other way, such as "tested with v1.2.7", fails.

@@ -2,7 +2,7 @@
 
 What Postgres does on top of the shared behaviour in
 [`olake-driver-abstract`](../../olake-driver-abstract/references/sync-modes.md).
-Source: [`drivers/postgres/internal/`](https://github.com/datazip-inc/olake/tree/v1.1.2/drivers/postgres/internal).
+Source: [`drivers/postgres/internal/`](https://github.com/datazip-inc/olake-go/tree/master/drivers/postgres/internal).
 
 | Mode | Needs |
 | --- | --- |

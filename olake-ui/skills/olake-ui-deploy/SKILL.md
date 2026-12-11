@@ -2,8 +2,7 @@
 name: olake-ui-deploy
 description: "Install, configure, upgrade and remove the OLake UI stack (web UI and API, Temporal, worker) on one machine with docker compose, and read its logs. Use for OLake UI on a laptop, server or VM, or when its stack does not come up. Not for Kubernetes, sources, destinations or jobs, or code-change tests."
 metadata:
-  olake_version: "olake-ui v0.9.3, worker v0.5.1"
-  verified: "2026-11-23: install, settings (usage stats, data folder, host port), upgrade from v0.9.2 and v0.5.0 with data kept, tear down"
+  verified: "2026-11-23: install, settings (usage stats, data folder, host port), upgrade with data kept, tear down"
   status: experimental
 ---
 

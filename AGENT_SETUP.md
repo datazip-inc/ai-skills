@@ -8,19 +8,21 @@ Raw URL of this page: https://raw.githubusercontent.com/datazip-inc/ai-skills/ma
 
 ## 1. Check what is already there
 
-- The `olake-protocol` skill is in your skill list: skip to step 3.
-- `~/.olake/ai-skills` exists: run `git -C ~/.olake/ai-skills pull`, then skip to step 3 and read the
-  skills from `~/.olake/ai-skills/olake-go/skills/`.
+- The `olake-protocol` skill is in your skill list: skip to step 3, and load the skills with your skill
+  tool. Do not read the skill files from disk.
+- The project's `AGENTS.md` OLake block names a skills clone (`Skills clone: <SKILLS_DIR>`): run
+  `git -C <SKILLS_DIR> pull`, then skip to step 3 and read the skills from `<SKILLS_DIR>/olake-go/skills/`.
 
 ## 2. Install the skills
 
-Ask the user before you install anything. Use the first option that works for you:
+Ask the user before you install anything. Install so your agent loads the skills with its skill tool;
+read them from disk only when no install works. Use the first option that works for you:
 
 | You are | Install |
 | --- | --- |
-| Claude Code | `claude plugin marketplace add datazip-inc/ai-skills`, then `claude plugin install olake-go@olake-ai-skills` (in the prompt: `/plugin marketplace add ...` and `/plugin install ...`). The skills load in the next session: tell the user to start one. |
-| Cursor, Codex, Copilot, Cortex Code or another `SKILL.md` agent | `npx skills add datazip-inc/ai-skills`; add `-g` to load them in every project. |
-| An agent with a shell but no installer | `git clone --depth 1 https://github.com/datazip-inc/ai-skills ~/.olake/ai-skills`, then read the skills from `~/.olake/ai-skills/olake-go/skills/`. |
+| Claude Code | `npx skills add datazip-inc/ai-skills -g -a claude-code -y`. It puts each skill in Claude Code's own skills folder, which the running session picks up: load `olake-protocol` with your skill tool. If it is not in your skill list, ask the user to start a new session. For the hook and the `/olake-*` commands, the user can also install the plugin (`/plugin marketplace add datazip-inc/ai-skills`, then `/plugin install olake-go@olake-ai-skills`); it loads in the next session. |
+| Cursor, Codex, Copilot, Cortex Code or another `SKILL.md` agent | `npx skills add datazip-inc/ai-skills -g -y` (add `-a <agent>` for one agent). |
+| An agent with a shell that cannot install (no `npx`, or the user said no) | Ask the user which folder to use, then `git clone --depth 1 https://github.com/datazip-inc/ai-skills <SKILLS_DIR>` and read the skills from `<SKILLS_DIR>/olake-go/skills/`. Pass `--skills-dir <SKILLS_DIR>` to `olake_init.sh` in step 3, so later sessions find the clone. |
 | An agent with no shell | Read https://raw.githubusercontent.com/datazip-inc/ai-skills/master/olake-go/skills/olake-protocol/SKILL.md and follow it, fetching the files it links to (relative to that URL). |
 
 ## 3. Keep the skills active in the user's project
@@ -32,7 +34,7 @@ compose file with `olakego/` images), ask the user, then:
 
 - Claude Code with the plugin: run `/olake-init`.
 - Otherwise run `olake-protocol/scripts/olake_init.sh <project folder> [--run-mode <mode>] [--config-dir <dir>]`
-  from the skills folder (`~/.olake/ai-skills/olake-go/skills/` for a clone).
+  from the skills folder (`<SKILLS_DIR>/olake-go/skills/` for a clone, with `--skills-dir <SKILLS_DIR>`).
 
 It writes an OLake block to the project's `AGENTS.md` (and makes `CLAUDE.md` import it), so later questions
 in that folder load the skills even when they do not say "OLake".
