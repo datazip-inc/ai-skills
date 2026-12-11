@@ -36,7 +36,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if git -C "$DIR" remote -v 2>/dev/null | grep -qE 'datazip-inc/(olake|olake-go|olake-ui|olake-helm|olake-docs|ai-skills)(\.git)?[[:space:]]'; then
+# grep without -q reads every remote, so git never gets SIGPIPE, which pipefail would turn into a miss.
+if git -C "$DIR" remote -v 2>/dev/null |
+  grep -iE '[/:]datazip-inc/(olake|olake-go|olake-ui|olake-helm|olake-docs|ai-skills)(\.git)?/?[[:space:]]' >/dev/null; then
   echo "skipped: $DIR is a checkout of an OLake repo, whose AGENTS.md is tracked"
   exit 0
 fi

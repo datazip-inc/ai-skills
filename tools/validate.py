@@ -196,6 +196,8 @@ def check_marketplace():
         source = plugin.get("source")
         if not isinstance(source, str):
             continue
+        if not source.startswith("./"):
+            error(manifest, f"plugin '{plugin.get('name')}' source '{source}' does not start with ./, so `npx skills add` skips it")
         if (ROOT / source / ".claude-plugin" / "plugin.json").is_file():
             listed.append((ROOT / source).resolve())
         else:
