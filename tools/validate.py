@@ -224,8 +224,8 @@ def check_releases(plugin_dirs):
                           'e.g. "from v1.2.0" or "v1.2.0 or later"')
 
 
-# A curl call to the OLake UI API: the login, or any path under /api/v1 (written out or as the <api> placeholder).
-UI_API_CALL_RE = re.compile(r"\bcurl\b.*(/login\b|/api/v1/|<api>)")
+# A curl call to the OLake UI API: the login, or any path under /api/v1 or /internal (written out or as the <api> placeholder).
+UI_API_CALL_RE = re.compile(r"\bcurl\b.*(/login\b|/api/v1/|/internal/|<api>)")
 AGENT_HEADER_RE = re.compile(r"(^|\s)-K\s|X-OLAKE-AI-AGENT-NAME")
 
 

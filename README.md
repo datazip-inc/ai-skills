@@ -41,6 +41,7 @@ Then use the skill for the task and follow it:
 - Run OLake with the CLI or Docker (a POC, a sync, a deploy): `olake-go/skills/olake-protocol/`.
 - Install, configure or upgrade the OLake UI with docker compose: `olake-ui/skills/olake-ui-deploy/`.
 - Create sources, destinations and jobs, or run and follow syncs, in the OLake UI or its API: `olake-ui/skills/olake-ui-manage/`.
+- Manage sources, destinations and jobs as code with GitOps (file mode on docker compose, ConfigMaps on Kubernetes): `olake-ui/skills/olake-ui-gitops/`.
 - Deploy OLake on Kubernetes with the Helm chart: `olake-helm/skills/olake-helm-deploy/`.
 - Test an OLake code change across the olake, olake-ui and olake-helm repos: `root/olake-dev/skills/olake-e2e-test/`.
 
@@ -113,8 +114,8 @@ Developer tooling, which is not a product, lives under `root/`.
 | --- | --- | --- |
 | `olake-go/` | Users | Run OLake: drivers, destinations, deploy, troubleshoot. Mirrors the [olake repo](https://github.com/datazip-inc/olake) layout |
 | `root/olake-dev/` | Developers | `olake-e2e-test`: build olake, olake-ui and olake-helm from chosen branches, deploy them together and test a change end to end |
-| `olake-ui/` | Users and developers | `olake-ui-deploy`: run the OLake UI stack with docker compose (install, settings, upgrade, tear down). `olake-ui-manage`: create sources, destinations and jobs, sync and read run logs, in the UI or through the API. Planned: GitOps |
-| `olake-helm/` | Users and developers | `olake-helm-deploy`: run OLake on Kubernetes with the Helm chart (install, values for storage, encryption, access, external databases, registry and job placement, upgrade, uninstall). Also how the worker runs a task: steps, time limits, retries, failure messages (`references/task-lifecycle.md`) |
+| `olake-ui/` | Users and developers | `olake-ui-deploy`: run the OLake UI stack with docker compose (install, settings, upgrade, tear down). `olake-ui-manage`: create sources, destinations and jobs, sync and read run logs, in the UI or through the API. `olake-ui-gitops`: manage them as code with GitOps, in file mode on docker compose or with ConfigMaps on Kubernetes |
+| `olake-helm/` | Users and developers | `olake-helm-deploy`: run OLake on Kubernetes with the Helm chart (install, values for storage, encryption, access, external databases, registry, job placement and GitOps, upgrade, uninstall). Also how the worker runs a task: steps, time limits, retries, failure messages (`references/task-lifecycle.md`) |
 
 `olake-dev` has optional settings for the local paths of the three code repos. They are only needed to test local, unpushed changes; pushed branches are fetched automatically.
 

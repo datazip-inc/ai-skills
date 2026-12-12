@@ -54,7 +54,7 @@ Decide per repo where its code comes from:
 | Nothing: the repo is not part of the change | Its newest release image, pinned by tag, no build | No |
 
 Local paths: olake `${user_config.olake_go_path}`, olake-ui `${user_config.olake_ui_path}`, olake-helm `${user_config.olake_helm_path}`.
-Ask for a path only when that repo needs its local checkout and the path is empty or still shows the literal `${user_config...}` text.
+Ask for a path only when that repo needs its local checkout and the path is empty or still shows the literal `${user_config...}` text; likewise, outside Claude Code `${CLAUDE_SKILL_DIR}` in this skill and its references stays literal and means the folder this SKILL.md is in.
 Commands for each source, and the release tag lookup: [references/code-sources.md](references/code-sources.md).
 From here on, `<olake>`, `<olake-ui>` and `<olake-helm>` mean the directory each repo's code comes from.
 
@@ -62,7 +62,7 @@ From here on, `<olake>`, `<olake-ui>` and `<olake-helm>` mean the directory each
 | --- | --- |
 | Goal | Run the test. "Set up", "spin up" or "so I can test" with no test named: stack only, handed off as in step 4 |
 | What to test | From the user's message, as one sentence: the behaviour and where it shows |
-| Steps | Only those the change touches: check, discover, sync, rerun with state, schema evolution. "Full e2e" means all |
+| Steps | Only those the change touches: check, discover, sync, rerun with state, schema evolution. "Full e2e" means all. GitOps, when the change touches it or the user asks: [references/gitops.md](references/gitops.md), which picks the mode and replaces the create calls of steps 5 and 6 with manifests |
 | Environment | docker compose. Kubernetes (kind) when the change touches the chart or the worker's Kubernetes mode, or the user asks for it |
 | Repos to build | Repos with a diff against `origin/staging` or uncommitted changes. If the change touches a contract another repo depends on, say so and build both. No repo changed: build all from the given refs |
 | Driver, source, destination | The driver the change touches, else `postgres`. Local test source and local Iceberg (JDBC catalog, MinIO) from the olake repo. External systems need credentials first |

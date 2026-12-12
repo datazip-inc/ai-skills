@@ -78,7 +78,7 @@ olakeWorker:
 - `<tag>` is the run tag when the stack built that image, otherwise the pinned release tag recorded in `stack.md`.
 - Job files use the chart default, NFS (`global.logFileStorageMode: nfs`, deprecated for the end of 2026, but what ships today).
   Set `global.logFileStorageMode: s3` when the test is about S3 log storage or the change touches it.
-- Add only what the test needs on top, for example `gitops.enabled: true` for GitOps.
+- Add only what the test needs on top, for example `gitops.enabled: true` for GitOps (references/gitops.md).
 - Check the overlay before installing: `helm template olake <olake-helm>/helm/olake -n olake -f <run-dir>/values.yaml | grep -E '^\s+image: ' | sort -u` shows the intended tags.
 
 ## 4. Install, gate and port-forward

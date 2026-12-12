@@ -10,6 +10,7 @@ Iceberg or Parquet, then verify and troubleshoot the run.
      It routes to the right source, destination and deploy skill and runs every step with `olake-go/skills/olake-protocol/scripts/run_sync.sh`.
    - Install, configure or upgrade the OLake UI with docker compose: [`olake-ui-deploy`](olake-ui/skills/olake-ui-deploy/SKILL.md).
    - Create sources, destinations and jobs, or run and follow syncs, in the OLake UI or its API: [`olake-ui-manage`](olake-ui/skills/olake-ui-manage/SKILL.md).
+   - Manage sources, destinations and jobs as code with GitOps (file mode on docker compose, ConfigMaps on Kubernetes): [`olake-ui-gitops`](olake-ui/skills/olake-ui-gitops/SKILL.md).
    - Deploy OLake on Kubernetes with the Helm chart: [`olake-helm-deploy`](olake-helm/skills/olake-helm-deploy/SKILL.md).
    - Test an OLake code change across the olake, olake-ui and olake-helm repos: [`olake-e2e-test`](root/olake-dev/skills/olake-e2e-test/SKILL.md).
 2. On an error, a failed run or a pasted log, from the CLI or the UI, use

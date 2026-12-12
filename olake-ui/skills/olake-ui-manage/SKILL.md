@@ -7,10 +7,12 @@ metadata:
 
 # Use OLake UI: sources, destinations, jobs and syncs
 
+`${CLAUDE_SKILL_DIR}` in this skill and its references is this skill's folder; outside Claude Code, use the folder this SKILL.md is in.
+
 The stack must already be running and reachable: `olake-ui-deploy` (this plugin) sets it up with docker compose; on Kubernetes, `olake-helm-deploy` in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`) installs it and port-forwards the UI to `localhost:8000`.
 Every call, body and server rule is in [references/api.md](references/api.md).
 What each change does to running syncs, sync state, the schedule and the destination tables is in [references/behaviours.md](references/behaviours.md): read it before changing or deleting anything that has synced.
-How a task flows from the API to the driver, and where its files land: [../../references/architecture.md](../../references/architecture.md).
+How a task flows from the API to the driver, and where its files land: `references/architecture.md` of the `olake-ui-deploy` skill (this plugin); without that skill, [references/api.md](references/api.md) has what this skill needs: the job folder is named after the SHA-256 of the workflow ID.
 
 ## When to use
 
@@ -18,7 +20,7 @@ How a task flows from the API to the driver, and where its files land: [../../re
 - Discover streams, create a job, choose streams and sync modes, run a sync, follow its status and read its run logs.
 - Change, pause, cancel, clear or delete a job, in the web UI or through the REST API, or script OLake UI through its API.
 - A test connection, discover or sync fails in OLake UI.
-- Not covered: installing or upgrading the stack (`olake-ui-deploy`, this plugin), Kubernetes deployment (`olake-helm-deploy`, plugin `olake-helm`), GitOps manifests (planned), and testing OLake code changes (`olake-e2e-test`, plugin `olake-dev`).
+- Not covered: installing or upgrading the stack (`olake-ui-deploy`, this plugin), Kubernetes deployment (`olake-helm-deploy`, plugin `olake-helm`), GitOps manifests (`olake-ui-gitops`, this plugin), and testing OLake code changes (`olake-e2e-test`, plugin `olake-dev`).
 - Also not covered: what a source's or destination's config keys mean, which sync mode to pick, and driver or writer errors.
   Those are in the `olake-go` plugin of this marketplace (`/plugin install olake-go@olake-ai-skills`): `olake-driver-postgres` and the other `olake-driver-*` skills, `olake-destination-iceberg`, and `olake-troubleshoot` for a failing sync.
   Without that plugin, use the `title` and `description` of each key in the spec's JSON schema (step 3), and do not guess a key's meaning beyond them.
@@ -58,17 +60,18 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
    mkdir -p ~/olake/api && chmod 700 ~/olake/api && cd ~/olake/api
    printf '%s\n' 'header = "X-OLAKE-AI-AGENT-NAME: ai-skills"' 'header = "Content-Type: application/json"' \
      "cookie = \"$PWD/cookies.txt\"" "cookie-jar = \"$PWD/cookies.txt\"" > olake.curl
-   curl -s -K olake.curl -d '{"username":"admin","password":"password"}' http://localhost:8000/login
+   curl -s -K ~/olake/api/olake.curl -d '{"username":"admin","password":"password"}' http://localhost:8000/login
    ```
 
    `olake.curl` holds the session cookie, the JSON content type and the `X-OLAKE-AI-AGENT-NAME` header, which marks the calls as made by an AI agent in OLake's usage stats; `scripts/api-op.py` reads it too.
-   `<api>` below is `http://localhost:8000/api/v1/project/123`; pass `-K olake.curl` on every `curl`, and add no headers of your own.
-2. Pick the driver versions: `curl -s -K olake.curl '<api>/sources/versions?type=<source-type>'`, and the same under `destinations`.
+   `<api>` below is `http://localhost:8000/api/v1/project/123`; pass `-K ~/olake/api/olake.curl` on every `curl`, and add no headers of your own.
+   Start every command with `cd ~/olake/api &&`: the shell may not stay in that folder between commands, and the request and result files belong in it.
+2. Pick the driver versions: `curl -s -K ~/olake/api/olake.curl '<api>/sources/versions?type=<source-type>'`, and the same under `destinations`.
    The list is newest first; use the newest unless the user names one.
 3. Get each spec, and build each config from its schema:
 
    ```bash
-   python3 -I ${CLAUDE_SKILL_DIR}/scripts/api-op.py . sources/spec spec-src-body.json spec-src.json
+   python3 -I ${CLAUDE_SKILL_DIR}/scripts/api-op.py ~/olake/api sources/spec spec-src-body.json spec-src.json
    ```
 
    with `spec-src-body.json` holding `{"type": "<source-type>", "version": "<version>"}`.
@@ -83,7 +86,7 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
 7. Build `selected_streams` from the discover result: keep the streams to sync, and set `sync_mode` on each explicitly (the discover default can differ from what the user wants).
    Drivers from v1.0.0 return the split format (`available_streams`, `selected_streams`); use it. Only an older driver returns `streams_config` (behaviours: streams catalog formats).
 8. Create the job (`POST <api>/jobs`) with the source and destination ids and both streams catalogs as JSON strings, then list the jobs to read its id.
-9. Note the `file_path` values `GET <api>/jobs/<id>/tasks` already lists, then start a sync: `curl -s -K olake.curl -X POST <api>/jobs/<id>/sync`.
+9. Note the `file_path` values `GET <api>/jobs/<id>/tasks` already lists, then start a sync: `curl -s -K ~/olake/api/olake.curl -X POST <api>/jobs/<id>/sync`.
    The call succeeds but starts nothing while a run of the job is still running.
 10. Follow it: poll the tasks every 15 seconds until a run with a new `file_path` appears, then read only that run.
     Stop at its first status other than `Running`, or when its logs (next section) show no new line for 2 minutes, and report which.
@@ -97,10 +100,10 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
 
 ## Logs of a run
 
-What the worker's lines and failure messages mean: `references/task-lifecycle.md` of the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
+What the worker's lines and failure messages mean: `references/task-lifecycle.md` of the `olake-helm-deploy` skill, in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
 
 ```bash
-curl -s -K olake.curl -d '{"file_path":"<file_path of the run>"}' \
+curl -s -K ~/olake/api/olake.curl -d '{"file_path":"<file_path of the run>"}' \
   '<api>/jobs/<id>/tasks/1/logs?source=all&limit=200' > logs.json
 ```
 

@@ -3,6 +3,7 @@
   "description": "Run and use the OLake UI: set it up with docker compose, create sources, destinations and jobs in the UI or through the API, and manage them with GitOps.",
   "skills": [
     "./skills/olake-ui-deploy",
-    "./skills/olake-ui-manage"
+    "./skills/olake-ui-manage",
+    "./skills/olake-ui-gitops"
   ]
 }
