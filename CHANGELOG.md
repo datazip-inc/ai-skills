@@ -10,6 +10,8 @@ All notable changes to the OLake agent skills. Versions match `version` in
 - Skills: `olake-protocol` (entry: check, discover, sync, verify), `olake-troubleshoot`,
   `olake-driver-abstract`, `olake-driver-postgres`, `olake-destination-abstract`,
   `olake-destination-iceberg` (local REST catalog + MinIO stack).
+- `olake-destination-iceberg`: every catalog (Glue, Hive, JDBC, Nessie, Polaris, Lakekeeper, Unity, S3
+  Tables, BigLake, Horizon) and storage (S3, GCS, Azure); `olake-destination-parquet`.
 - Source skills: `olake-driver-mysql`, `olake-driver-mongodb`, `olake-driver-mssql`, `olake-driver-oracle`,
   `olake-driver-db2`, `olake-driver-s3`, `olake-driver-kafka`, with generated `config.md` and
   `type-mapping.md`.
@@ -51,6 +53,8 @@ All notable changes to the OLake agent skills. Versions match `version` in
 
 ### Removed
 
+- `olake-go` deploy skills (`olake-deploy-docker-compose`, `olake-deploy-helm`): use `olake-ui-deploy`
+  and `olake-helm-deploy`.
 - `olake-go/OLAKE_VERSION`, `bump_olake.py` and the `olake-bump` workflow: the skills keep no OLake version
   and run the latest release.
 - The once-a-day check for newer skills in the hook and `run_sync.sh`.

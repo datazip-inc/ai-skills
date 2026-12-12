@@ -24,6 +24,7 @@
     "./skills/drivers/olake-driver-kafka",
     "./skills/destination/olake-destination-abstract",
     "./skills/destination/olake-destination-iceberg",
+    "./skills/destination/olake-destination-parquet",
     "./skills/olake-troubleshoot"
   ]
 }
