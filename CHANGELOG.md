@@ -18,9 +18,14 @@ All notable changes to the OLake agent skills. Versions match `version` in
 - Commands: `/olake-poc`, `/olake-debug`, `/olake-init`.
 - Hook: points the agent to `olake-protocol` on OLake prompts, on config questions in a folder with an
   OLake setup, and again after compaction.
-- `AGENT_SETUP.md` and README "For AI agents": load installed skills with the skill tool; else install
-  with `npx skills add` (Claude Code: `-a claude-code`, picked up in the running session); only when that
-  is not possible, clone to a folder the user picks (`olake_init.sh --skills-dir`); else read from GitHub.
+- `AGENT_SETUP.md` and README "For AI agents": load the skill for the task with the skill tool; else ask
+  the user once and install with `npx skills add` (Claude Code: `-a claude-code`, picked up in the running
+  session); without `npx`, clone to a folder the user picks (`olake_init.sh --skills-dir`); else read from
+  GitHub. After a no, the agent does not ask again in that session.
+- `skills.sh.json`: `npx skills add` installs every skill, the driver and destination skills included;
+  `validate.py` fails on a plugin.json skill it would miss or a draft it would install.
+- `olake_init.sh` writes the same rules as `AGENT_SETUP.md`, and does nothing in a checkout of OLake's own
+  repos.
 - `AGENTS.md` and `CLAUDE.md`, so a cloned repo works without install.
 - Activation eval prompts in `olake-go/evals/activation/`.
 - Tools: `validate.py`, `check_links.py`, `measure_tokens.py`, `gen_matrix.py`, `gen_config_refs.py`.

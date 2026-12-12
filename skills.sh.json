@@ -1,0 +1,6 @@
+{
+  "paths": [
+    "./olake-go/skills/drivers",
+    "./olake-go/skills/destination"
+  ]
+}
