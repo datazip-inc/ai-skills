@@ -21,5 +21,8 @@ Docs: [REST → Nessie](https://olake.io/docs/writers/iceberg/catalog/rest?rest-
 
 - `rest_catalog_url` is `<nessie>/iceberg/` (the REST endpoint, not `/api/v2`). A branch other than
   `main`: `/iceberg/<branch>/`.
-- Nessie needs its own warehouse config pointing at the same bucket (`nessie.catalog.warehouses.*`).
+- Nessie needs its own warehouse config (`nessie.catalog.warehouses.<name>.location`), and
+  `iceberg_s3_path` must match it exactly: either the warehouse name (`warehouse`) or its exact location
+  (`s3://<BUCKET>` above only works when the location is `s3://<BUCKET>`). Anything else fails check with
+  `Warehouse '<value>' is not known`.
 - Auth: `None`, `Token` (`token`), or `OAuth2` (`oauth2_uri`, `credential`, `scope`).
