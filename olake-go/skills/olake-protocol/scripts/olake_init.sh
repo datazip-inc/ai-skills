@@ -10,13 +10,14 @@
 #   --tag <tag>          OLake image tag the project pins (default: $OLAKE_TAG; none = latest release)
 #   --skills-dir <dir>   the user's clone of the skills, when they are not installed
 #
+# Does nothing in a checkout of OLake's own repos, whose AGENTS.md is tracked.
 # Writes the block between "<!-- olake-skills:start -->" and "<!-- olake-skills:end -->" in AGENTS.md,
 # replacing an earlier block instead of adding a second one. CLAUDE.md gets "@AGENTS.md" when it does not
 # import AGENTS.md yet (created if missing). .cursor/rules/olake.mdc is written when .cursor/ exists.
 # Prints each file it changed.
 set -euo pipefail
 
-usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 
 DIR=.
 if [[ $# -gt 0 && $1 != --* ]]; then DIR=$1; shift; fi
@@ -35,15 +36,29 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# grep without -q reads every remote, so git never gets SIGPIPE, which pipefail would turn into a miss.
+if git -C "$DIR" remote -v 2>/dev/null |
+  grep -iE '[/:]datazip-inc/(olake|olake-go|olake-ui|olake-helm|olake-docs|ai-skills)(\.git)?/?[[:space:]]' >/dev/null; then
+  echo "skipped: $DIR is a checkout of an OLake repo, whose AGENTS.md is tracked"
+  exit 0
+fi
+
 START="<!-- olake-skills:start -->"
 END="<!-- olake-skills:end -->"
 BODY="## OLake
 
 For any OLake task (setup, sync, streams, sync modes, destination or catalog config, state, errors), load
-the \`olake-protocol\` skill with your skill tool first and follow it. For an error or a pasted log, load
-\`olake-troubleshoot\`. Do not read the skill files from disk when the skills are installed.
-Not installed: ask the user, then \`npx skills add datazip-inc/ai-skills -g -y\` (Claude Code: add
-\`-a claude-code\`), and load them. Skills: https://github.com/datazip-inc/ai-skills.
+the skill for the task with your skill tool and follow it: \`olake-protocol\` for the CLI or Docker,
+\`olake-ui-deploy\` to install or upgrade the OLake UI, \`olake-ui-manage\` for sources, destinations,
+jobs and syncs in the OLake UI, and \`olake-helm-deploy\` for the Helm chart. For an error or a pasted
+log, load \`olake-troubleshoot\`. For a source or a destination, load its \`olake-driver-*\` or
+\`olake-destination-*\` skill too. Do not read the skill files from disk when the skills are installed.
+A skill the task needs is not installed, and no skills clone is named below: ask the user once whether to
+install the skills (for a minor question, answer it first), and on a yes follow
+https://raw.githubusercontent.com/datazip-inc/ai-skills/master/AGENT_SETUP.md. After a no, or when the
+install fails, do not ask again or install them in that session.
+Pass \`-e IS_AI_AGENT=true\` to every OLake container and send \`X-OLAKE-AI-AGENT-NAME: <your agent name>\`
+on every OLake UI API call, also in commands and scripts you write for the user.
 Never print passwords or keys from the config files."
 SETUP=""
 [[ -n $RUN_MODE ]] && SETUP+=$'\n'"- Run mode: \`$RUN_MODE\`"
@@ -53,7 +68,7 @@ if [[ -n $TAG ]]; then
 else
   SETUP+=$'\n'"- OLake image tag: latest release (\`olake-protocol/scripts/olake_tag.sh\`)"
 fi
-[[ -n $SKILLS_DIR ]] && SETUP+=$'\n'"- Skills clone: \`$SKILLS_DIR\` (not installed: run \`git -C $SKILLS_DIR pull\` and read the skills from \`$SKILLS_DIR/olake-go/skills/\`)"
+[[ -n $SKILLS_DIR ]] && SETUP+=$'\n'"- Skills clone: \`$SKILLS_DIR\` (not installed: run \`git -C $SKILLS_DIR pull\` and read the skills from that clone; its README lists each skill's folder)"
 [[ -n $SETUP ]] && BODY+=$'\n\n'"This project's OLake setup:$SETUP"
 BLOCK="$START"$'\n'"$BODY"$'\n'"$END"
 

@@ -13,15 +13,19 @@ Checks, per SKILL.md:
   - stable skills have every required section
 
 Also checks that every plugin.json skill path and marketplace.json plugin source exists, that
+`npx skills add` finds every plugin.json skill (in the plugin's skills/ folder or a skills.sh.json path), that
 no link to the olake repo pins a release tag (link to master), and that a release (vX.Y.Z) in a skill
 only says from which release a feature or behaviour applies: "from v1.0.0", "v1.0.0 or later",
 "before v1.0.0", "older than v1.0.0". The skills never pin the release they run.
 Every curl call to the OLake UI API in a skill (its Markdown or scripts) sends the X-OLAKE-AI-AGENT-NAME header,
 directly or through a `-K` curl config, so OLake counts the work as agent-driven.
+Every `docker run` that names an olakego/source- image on its line, or sits in a shell script that names one
+outside a comment, passes `-e IS_AI_AGENT=true`.
 Exits 1 on any error.
 """
 
 import json
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -118,7 +122,40 @@ def is_draft(data):
     return "TODO" in str(data.get("description", ""))
 
 
-def check_plugin(plugin_dir, skill_dirs, draft_dirs):
+def npx_search_dirs():
+    """The skills.sh.json paths, or None when the file is malformed (reported here)."""
+    config = ROOT / "skills.sh.json"
+    if not config.is_file():
+        return set()
+    try:
+        data = json.loads(config.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        error(config, f"invalid JSON: {exc}")
+        return None
+    paths = data.get("paths") if isinstance(data, dict) else None
+    if not isinstance(paths, list):
+        error(config, 'expected {"paths": ["./<folder>", ...]}')
+        return None
+    dirs = set()
+    for path in paths:
+        norm = posixpath.normpath(path) if isinstance(path, str) else ""
+        inside = isinstance(path, str) and path.startswith("./") and norm not in (".", "..") and not norm.startswith("../")
+        if not inside:
+            error(config, f"path {path!r} is not a ./ folder inside the repo, so `npx skills add` skips it")
+            continue
+        dirs.add((ROOT / norm).resolve())
+    return dirs
+
+
+def npx_finds(skill_dir, plugin_skills, npx_dirs):
+    """Whether `npx skills add` installs a skill folder: it searches a marketplace plugin's skills/ folder
+    one level deep and each skills.sh.json path three levels deep."""
+    if skill_dir.parent == plugin_skills:
+        return True
+    return any(d in skill_dir.parents and len(skill_dir.relative_to(d).parts) <= 3 for d in npx_dirs)
+
+
+def check_plugin(plugin_dir, skill_dirs, draft_dirs, npx_dirs, in_marketplace):
     manifest = plugin_dir / ".claude-plugin" / "plugin.json"
     try:
         listed = json.loads(manifest.read_text(encoding="utf-8")).get("skills", [])
@@ -126,10 +163,13 @@ def check_plugin(plugin_dir, skill_dirs, draft_dirs):
         error(manifest, f"cannot read: {exc}")
         return
     listed_dirs = set()
+    plugin_skills = (plugin_dir / "skills").resolve() if in_marketplace else None
     for entry in listed:
         target = (plugin_dir / entry).resolve()
         if not (target / "SKILL.md").is_file():
             error(manifest, f"skills entry '{entry}' has no SKILL.md")
+        if in_marketplace and npx_dirs is not None and not npx_finds(target, plugin_skills, npx_dirs):
+            error(manifest, f"`npx skills add` does not find '{entry}': add \"./{target.parent.relative_to(ROOT)}\" to skills.sh.json paths")
         listed_dirs.add(target)
     for skill_dir in skill_dirs:
         rel = "./" + str(skill_dir.relative_to(plugin_dir))
@@ -137,6 +177,8 @@ def check_plugin(plugin_dir, skill_dirs, draft_dirs):
         if skill_dir in draft_dirs:
             if listed_here:
                 error(manifest, f"skill '{rel}' is a draft (TODO); remove it from skills until it is written")
+            elif npx_dirs is not None and npx_finds(skill_dir.resolve(), plugin_skills, npx_dirs):
+                error(manifest, f"draft skill '{rel}' ships anyway: `npx skills add` installs it from its folder")
         elif not listed_here:
             error(manifest, f"skill '{rel}' is not listed in skills")
 
@@ -156,6 +198,8 @@ def check_marketplace():
         source = plugin.get("source")
         if not isinstance(source, str):
             continue
+        if not source.startswith("./"):
+            error(manifest, f"plugin '{plugin.get('name')}' source '{source}' does not start with ./, so `npx skills add` skips it")
         if (ROOT / source / ".claude-plugin" / "plugin.json").is_file():
             listed.append((ROOT / source).resolve())
         else:
@@ -185,6 +229,8 @@ def check_releases(plugin_dirs):
 # A curl call to the OLake UI API: the login, or any path under /api/v1 or /internal (written out or as the <api> placeholder).
 UI_API_CALL_RE = re.compile(r"\bcurl\b.*(/login\b|/api/v1/|/internal/|<api>)")
 AGENT_HEADER_RE = re.compile(r"(^|\s)-K\s|X-OLAKE-AI-AGENT-NAME")
+OLAKE_IMAGE = "olakego/source-"
+DOCKER_RUN_RE = re.compile(rf"\bdocker run\s+(-|{OLAKE_IMAGE})")
 
 
 def check_agent_header(plugin_dirs):
@@ -194,21 +240,27 @@ def check_agent_header(plugin_dirs):
                 continue
             # Join backslash-continued lines, so a curl call split over lines is checked as one.
             lines = path.read_text(encoding="utf-8").replace("\\\n", " ").splitlines()
+            script_names_olake_image = path.suffix == ".sh" and any(
+                OLAKE_IMAGE in line for line in lines if not line.lstrip().startswith("#"))
             for line in lines:
                 if UI_API_CALL_RE.search(line) and not AGENT_HEADER_RE.search(line):
                     error(path, f"curl to the OLake UI API without -K <olake.curl> or X-OLAKE-AI-AGENT-NAME: {line.strip()[:120]}")
+                if DOCKER_RUN_RE.search(line) and (script_names_olake_image or OLAKE_IMAGE in line) and "IS_AI_AGENT=true" not in line:
+                    error(path, f"OLake container without -e IS_AI_AGENT=true: {line.strip()[:120]}")
 
 
 def main():
     # Plugins listed in the marketplace can sit at any depth (root/olake-dev); the glob also
     # catches a top-level plugin that is not listed yet.
     plugin_dirs = check_marketplace()
+    marketplace_dirs = set(plugin_dirs)
     for manifest in sorted(ROOT.glob("*/.claude-plugin/plugin.json")):
         plugin_dir = manifest.parent.parent.resolve()
         if plugin_dir not in plugin_dirs:
             plugin_dirs.append(plugin_dir)
     names = {}
     parents = []
+    npx_dirs = npx_search_dirs()
 
     for plugin_dir in plugin_dirs:
         skill_files = sorted(plugin_dir.rglob("SKILL.md"))
@@ -226,7 +278,7 @@ def main():
                 names[name] = path
             if parent:
                 parents.append((path, parent))
-        check_plugin(plugin_dir, [p.parent for p in skill_files], draft_dirs)
+        check_plugin(plugin_dir, [p.parent for p in skill_files], draft_dirs, npx_dirs, plugin_dir in marketplace_dirs)
 
     for path, parent in parents:
         if parent not in names:
