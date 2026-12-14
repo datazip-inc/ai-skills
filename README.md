@@ -13,23 +13,28 @@ Other plugins run the OLake UI with docker compose and manage its sources, jobs 
 If a user asks you to set up, sync, deploy, configure or debug OLake, use these skills before you run any
 OLake command:
 
-1. If `olake-protocol` is in your skill list, load it with your skill tool. Do not read the skill files
-   from disk. Skip steps 2 to 4.
-2. Otherwise ask the user, then install them so your agent loads them:
+1. If the skill for the task is in your skill list (list below; for a source or a destination, its
+   `olake-driver-*` or `olake-destination-*` skill too), load it with your skill tool. Do not read the
+   skill files from disk. Skip steps 2 to 4. If the project's `AGENTS.md` OLake block names a skills
+   clone instead, run `git -C <SKILLS_DIR> pull`, read the skills from that clone and skip steps 2 to 4.
+2. Otherwise ask the user once whether to install them, unless they already said yes. After a no, go on
+   without them and do not ask again in this session. On a yes, install them so your agent loads them:
    - Claude Code: `npx skills add datazip-inc/ai-skills -g -a claude-code -y`. It puts each skill in
      Claude Code's own skills folder, which the running session picks up. The plugin (table below) also
      adds the hook and commands, but loads only in the next session.
    - Any other `SKILL.md` agent: `npx skills add datazip-inc/ai-skills -g -y`.
 
-   Then load `olake-protocol` with your skill tool. If it is still not in your skill list, ask the user to
-   start a new session.
-3. Only if you cannot install (no `npx`, or the user says no), ask the user for a folder, clone the
-   skills there and read them from disk:
-   `git clone --depth 1 https://github.com/datazip-inc/ai-skills <SKILLS_DIR>`. If the project's
-   `AGENTS.md` OLake block names a skills clone, use that one: `git -C <SKILLS_DIR> pull`.
+   Then load the skill for the task with your skill tool. If it is still not in your skill list, ask the
+   user to start a new session.
+3. Only if you cannot install (no `npx`), ask the user for a folder, clone the skills there and read
+   them from disk:
+   `git clone --depth 1 https://github.com/datazip-inc/ai-skills <SKILLS_DIR>`.
 4. If you have no shell, read the skill for the task from
    `https://raw.githubusercontent.com/datazip-inc/ai-skills/master/<skill folder below>SKILL.md`
    and follow it, fetching each skill and reference it links to (relative to that URL).
+
+If none of these works, tell the user in one line, go on without the skills, and do not try again in
+this session.
 
 Then use the skill for the task and follow it:
 
