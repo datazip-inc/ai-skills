@@ -41,7 +41,7 @@ A sync that runs long is not stuck as long as `olake.log` keeps growing; a sync 
   The next attempt is the next scheduled run or a manual sync, and it starts from the state saved at step 6.
 - A clear destination is different: any failure of its driver is retried, after 5 seconds, doubling up to 5 minutes, without a limit, and the job's schedule stays paused all that time.
   `jobs/<id>/cancel` does not stop it, because it cancels only syncs.
-  To stop it and resume the schedule, olake-ui has an internal call: `curl -s -X POST http://localhost:8000/internal/project/123/jobs/<job id>/clear-destination/recover`.
+  To stop it and resume the schedule, olake-ui has an internal call: `curl -s -X POST -H 'X-OLAKE-AI-AGENT-NAME: ai-skills' http://localhost:8000/internal/project/123/jobs/<job id>/clear-destination/recover`.
 - The driver's own retries, for a source call that fails, are separate: the source's `retry_count` (0 means the default 3, with waits of 60, 120 and 240 seconds).
 
 ## Why a sync failed: the worker's message

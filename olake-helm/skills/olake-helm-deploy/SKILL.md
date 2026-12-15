@@ -7,24 +7,25 @@ metadata:
 
 # Deploy OLake on Kubernetes with Helm
 
+`${CLAUDE_SKILL_DIR}` in this skill and its references is this skill's folder; outside Claude Code, use the folder this SKILL.md is in.
+
 The chart is `olake` from the Helm repository `https://datazip-inc.github.io/olake-helm`, built from the olake-helm repo (`helm/olake/`).
 It runs `olake-ui` (UI and API), `olake-workers` (one pod per task), Temporal and Postgres, plus a store for task files: S3 or NFS.
-Workloads, the flow of a task, task storage and where each kind of state lives: [../../references/architecture.md](../../references/architecture.md).
-Every values key this skill uses, with examples: [references/values.md](references/values.md).
+Workloads, the flow of a task, task storage and where each kind of state lives: [references/architecture.md](references/architecture.md).
+Every values key this skill uses, with examples: [references/values.md](references/values.md): task storage in S3 or NFS, encryption key, admin user, Ingress, external Postgres or Temporal, private registry, cloud IAM for task pods, node placement and resources for jobs, custom CA and GitOps.
 After the install (task pods, backup, changing the task storage, rollback): [references/operations.md](references/operations.md).
 The `fusion` add-on (table maintenance) and Elasticsearch for Temporal are off by default and not covered here.
 
 ## When to use
 
 - Install, configure, upgrade or uninstall OLake on a Kubernetes cluster (EKS, GKE, AKS, kind or any other) with Helm, at a pinned chart and image version; reach the UI and read the logs.
-- Values: task storage in S3 or NFS, encryption key, admin user, Ingress, external Postgres or Temporal, private registry, cloud IAM for task pods, node placement and resources for jobs, custom CA.
 - The OLake pods do not come up, or the UI cannot be reached.
 - Not covered:
   - sources, destinations, jobs and syncs: `olake-ui-manage`, in the `olake-ui` plugin of this marketplace (`/plugin install olake-ui@olake-ai-skills`); it works the same on Kubernetes once the UI is reachable on `localhost:8000`.
   - docker compose: `olake-ui-deploy`, in the same `olake-ui` plugin.
   - testing OLake code changes: `olake-e2e-test`, in the `olake-dev` plugin.
-  - why a task failed, hangs or waits (its steps, time limits, retries, the worker's failure messages): [../../references/task-lifecycle.md](../../references/task-lifecycle.md).
-  - GitOps: planned and not written yet; the chart's guide is `helm/olake/docs/gitops.md` in the olake-helm repo.
+  - why a task failed, hangs or waits (its steps, time limits, retries, the worker's failure messages): [references/task-lifecycle.md](references/task-lifecycle.md).
+  - GitOps manifests (labelled ConfigMaps and Secrets for sources, destinations and jobs): `olake-ui-gitops`, in the `olake-ui` plugin; turning GitOps on is in [references/values.md](references/values.md), GitOps.
 
 ## Inputs to collect
 
@@ -141,7 +142,7 @@ Never move to an older release: the OLake database may hold migrations the older
 
 ## Logs
 
-What each line of a task's `worker.log` means, and how far the task got: [../../references/task-lifecycle.md](../../references/task-lifecycle.md).
+What each line of a task's `worker.log` means, and how far the task got: [references/task-lifecycle.md](references/task-lifecycle.md).
 
 | What | Command |
 | --- | --- |
@@ -172,7 +173,7 @@ helm pull olake/olake --version <chart-version> --untar --untardir ~/olake-helm/
 
 ## Common errors
 
-For a failed, hanging or waiting task, start with the worker's own message: [../../references/task-lifecycle.md](../../references/task-lifecycle.md).
+For a failed, hanging or waiting task, start with the worker's own message: [references/task-lifecycle.md](references/task-lifecycle.md).
 
 | Error | Cause | Fix |
 | --- | --- | --- |
@@ -187,6 +188,7 @@ For a failed, hanging or waiting task, start with the worker's own message: [../
 ## Next
 
 - Create sources, destinations and jobs: `olake-ui-manage` (plugin `olake-ui`).
+- Manage them from git: `olake-ui-gitops` (plugin `olake-ui`).
 
 ## Rules
 

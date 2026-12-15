@@ -7,7 +7,7 @@ Read from olake-ui `docker-compose-v1.yml` and `server/conf/app.yaml`, and the w
 
 ## Settings for both services
 
-Many settings must reach both `olake-ui` and `temporal-worker`, because both touch the same configs and job folder; [../../../references/architecture.md](../../../references/architecture.md) says why, per setting.
+Many settings must reach both `olake-ui` and `temporal-worker`, because both touch the same configs and job folder; [architecture.md](architecture.md) says why, per setting.
 YAML anchors only work inside one file, so the override defines its own shared block, the way the compose file does with `x-envs`.
 Add it once, the first time a shared setting is needed:
 
@@ -200,6 +200,57 @@ Add to `x-olake-env`:
 x-olake-env: &olakeEnv
   TELEMETRY_DISABLED: "true"
 ```
+
+## GitOps file mode
+
+For `olake-ui` only.
+olake-ui then reads JSON manifests from a folder and keeps sources, destinations and jobs in line with them; writing the manifests is `olake-ui-gitops` (this plugin).
+Needs olake-ui v0.9.0 or later.
+
+```bash
+mkdir -p ~/olake/olake-gitops
+```
+
+```yaml
+services:
+  olake-ui:
+    environment:
+      <<: *olakeEnv
+      OLAKE_GITOPS_MODE: file
+    volumes:
+      - ./olake-gitops:/etc/olake/gitops
+```
+
+- olake-ui writes its status file, `.olake-gitops-state.json`, into the same folder, so the folder must be writable; olake-ui fails at start when it cannot write it.
+  The file keeps a restart from applying every job again, which would cancel running syncs: keep it, and add it to `.gitignore` when the folder is a git checkout.
+- When the folder is read-only (for example a git-sync mount), mount a writable folder too and point the status file there:
+
+  ```yaml
+  services:
+    olake-ui:
+      environment:
+        <<: *olakeEnv
+        OLAKE_GITOPS_MODE: file
+        OLAKE_GITOPS_STATE_FILE: /var/lib/olake-gitops/state.json
+      volumes:
+        - ./olake-gitops:/etc/olake/gitops:ro
+        - ./olake-gitops-state:/var/lib/olake-gitops
+  ```
+
+- Credentials for the manifests go in `.env`, passed to `olake-ui` only, and read with `${env:<NAME>}` references:
+
+  ```yaml
+  services:
+    olake-ui:
+      environment:
+        <<: *olakeEnv
+        OLAKE_GITOPS_MODE: file
+        PG_PASSWORD: ${PG_PASSWORD:?set PG_PASSWORD in .env}
+  ```
+
+- Settings for cloud secret managers (`OLAKE_GITOPS_SECRETS_*`) go in the same block: `olake-ui-gitops` references/secret-refs.md.
+
+Check: after the start, `docker logs olake-ui 2>&1 | grep 'GitOps file watcher'` shows `GitOps file watcher watching /etc/olake/gitops`.
 
 ## Another host port
 

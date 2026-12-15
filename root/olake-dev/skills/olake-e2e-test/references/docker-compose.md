@@ -46,6 +46,7 @@ services:
 - Never leave out an `image` line: the compose default is `latest`, always pulled, so the stack would run whatever was published last.
 - Keep both `environment` blocks always, and drop only `APP_ENV` and `CUSTOM_DRIVER_VERSION` when no driver was built.
   Together they make the UI offer the local driver tag and skip its version checks.
+- A GitOps test adds file mode to the olake-ui block: references/gitops.md.
 - An override, not an edit to `docker-compose-v1.yml`: the compose file may be the user's working copy, or a read-only checkout of a repo that was not built.
 
 The compose file comes from `<olake-ui>`; when olake-ui is not part of the change, that is the managed clone at the pinned release tag of `olakego/ui`, so the compose file matches the images.

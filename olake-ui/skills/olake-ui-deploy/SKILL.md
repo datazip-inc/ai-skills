@@ -8,6 +8,8 @@ metadata:
 
 # Run OLake UI with docker compose
 
+`${CLAUDE_SKILL_DIR}` in this skill and its references is this skill's folder; outside Claude Code, use the folder this SKILL.md is in.
+
 The stack is olake-ui's `docker-compose-v1.yml`:
 
 | Service | Container | Port | Role |
@@ -20,16 +22,16 @@ The stack is olake-ui's `docker-compose-v1.yml`:
 | `temporal-ui` | `temporal-ui` | 8081 | Only with `--profile debug` |
 
 For each task, olake-ui writes the configs to a job folder in `olake-data/` and starts a Temporal workflow; the worker runs the driver container on that folder, and the driver writes its state, stats and logs back into it.
-The flow, where each kind of state lives, and why some settings go on both services: [../../references/architecture.md](../../references/architecture.md).
+The flow, where each kind of state lives, and why some settings go on both services: [references/architecture.md](references/architecture.md).
 The `fusion` profile (table maintenance) is not covered here.
 
 ## When to use
 
 - Install, start, configure, upgrade or remove OLake UI with docker compose, on a laptop, server or VM.
 - Install at a pinned version, log in, upgrade, read the logs and tear the stack down.
-- Change its settings: admin user, data folder, encryption key, S3 log storage, custom CA and client keys for drivers, private registry, usage stats.
+- Change its settings: admin user, data folder, encryption key, S3 log storage, custom CA and client keys for drivers, private registry, usage stats, GitOps file mode.
 - The stack does not come up, or the login fails.
-- Not covered: sources, destinations and jobs: `olake-ui-manage` (this plugin); a code change under test: `olake-e2e-test` (plugin `olake-dev`); Kubernetes: `olake-helm-deploy`, in the `olake-helm` plugin of this marketplace (`/plugin install olake-helm@olake-ai-skills`).
+- Not covered: sources, destinations and jobs: `olake-ui-manage` (this plugin); GitOps manifests: `olake-ui-gitops` (this plugin); a code change under test: `olake-e2e-test` (plugin `olake-dev`); Kubernetes: `olake-helm-deploy`, in the `olake-helm` plugin of this marketplace (`/plugin install olake-helm@olake-ai-skills`).
 
 ## Inputs to collect
 
@@ -103,7 +105,7 @@ Never move to an older release: the OLake database may hold migrations the older
 
 ## Logs
 
-Why a task failed, hangs or waits: `references/task-lifecycle.md` of the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
+Why a task failed, hangs or waits: `references/task-lifecycle.md` of the `olake-helm-deploy` skill, in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
 
 | What | Command |
 | --- | --- |
@@ -136,6 +138,7 @@ docker compose -f docker-compose-v1.yml -f compose.override.yml down -v   # also
 ## Next
 
 - Create sources, destinations and jobs: `olake-ui-manage`.
+- Manage them from git: `olake-ui-gitops`.
 - Run on Kubernetes instead: `olake-helm-deploy` (plugin `olake-helm`).
 
 ## Rules
