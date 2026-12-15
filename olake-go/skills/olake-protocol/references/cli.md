@@ -42,6 +42,11 @@ when needed. Keep `-e IS_AI_AGENT=true` in every OLake container an agent starts
 you write for the user: OLake reports the run as agent-driven in its anonymous usage stats. Leave it
 out of commands a person runs by hand without an agent.
 
+Docker passes no variable from your shell to the container. When telemetry is off in your shell
+(`TELEMETRY_DISABLED=true`), add `-e TELEMETRY_DISABLED=true` to the function. OLake itself does not
+fill `${NAME}` secret placeholders: only `run_sync.sh --secrets` does, so a raw command needs a config
+with the real values.
+
 ```bash
 olake() {
   docker run --rm -e IS_AI_AGENT=true -v "<CONFIG_DIR>:/mnt/config" olakego/source-<source>:<tag> "$@"

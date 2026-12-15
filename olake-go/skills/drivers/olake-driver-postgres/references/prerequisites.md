@@ -99,6 +99,17 @@ selected stream is not in the publication.
 SELECT pg_create_logical_replication_slot('olake_slot', 'pgoutput');
 ```
 
+Run it on its own, after the publication statements finished. Postgres refuses to create a slot in a
+transaction that already wrote something, and `psql -c` runs all of its statements in one transaction:
+`psql -c "CREATE PUBLICATION ...; SELECT pg_create_logical_replication_slot(...);"` fails with
+`cannot create logical replication slot in transaction that has performed writes` and rolls the
+publication back too. Use one `psql -c` per statement:
+
+```bash
+psql -c "CREATE PUBLICATION olake_pub FOR TABLE public.orders, public.customers;"
+psql -c "SELECT pg_create_logical_replication_slot('olake_slot', 'pgoutput');"
+```
+
 - One slot per OLake job. Two jobs on one slot each miss changes the other consumed.
 - Slot names: lower case, digits, `_`. A slot keeps WAL until OLake reads it: schedule syncs often
   enough, and drop the slot of a deleted job (`SELECT pg_drop_replication_slot('olake_slot');`, only with

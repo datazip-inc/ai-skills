@@ -25,7 +25,7 @@ Ask only for what is missing. Check the combination against
 | --- | --- | --- |
 | Run mode | `cli` | This release covers the CLI only. If the user asks for the OLake UI, say these skills do not cover it yet and point to https://olake.io/docs. |
 | Source type | `postgres` | One of `postgres mysql mongodb mssql oracle db2 s3 kafka`. |
-| Source connection | host, port, database, user, `<PASSWORD>` | User. Field list in the driver skill. |
+| Source connection | host, port, database, user, password | User, in any form. Field list in the driver skill. You write the password into a secrets file (step 1), never into a command. |
 | Destination type | `iceberg` or `parquet` | User. |
 | Catalog and storage (Iceberg) | REST catalog on MinIO | User. Field list in the destination skill. |
 | Streams | `public.orders` | User, after discover. |
@@ -47,12 +47,26 @@ CLI mode uses one image per source: `olakego/source-<source>:<tag>`. The same im
 destination. Full commands and mount rules: [references/cli.md](references/cli.md).
 
 1. Create the config folder and write `source.json` and `destination.json` in it. Get the fields from
-   the driver and destination skills. Use `<PASSWORD>` placeholders and ask the user to fill them in.
+   the driver and destination skills. The user gives the connection details in any form (plain text, a
+   URL, a pasted config); you turn them into these files. Never ask the user to write a file or use a
+   format.
+   - Write every secret as a `${NAME}` placeholder, for example `"password": "${OLAKE_SOURCE_PASSWORD}"`.
+   - Write the values to `<CONFIG_DIR>.secrets.env`, next to the config folder and not in it, with your
+     file-write tool, not a shell command. Then `chmod 600` it. One `NAME=value` per line: the value is
+     everything after the first `=`, as is, spaces included. Leave it unquoted; no escapes or multi-line
+     values. One pair of matching outer quotes is removed, so a value that itself starts and ends with
+     the same quote needs one more pair around it. The config folder is mounted into the container and is what users zip or commit with the
+     logs, so `run_sync.sh` refuses a secrets file inside it.
+   - `run_sync.sh --secrets <CONFIG_DIR>.secrets.env` fills the placeholders for each run; the configs
+     keep the placeholders. Never read the file back, print a value or put one in a command.
+   - When the user pasted a secret in the chat, tell them it stays in the chat history, and to rotate it if that matters.
 
 Steps 2 to 7 use [scripts/run_sync.sh](scripts/run_sync.sh). It runs the stage, keeps the full log in
 the config folder (`<stage>.log`), prints a short summary, and on failure prints the matching error
-rows from every skill. Add `--tag <tag>` and, for services in a Docker network, `--network <name>`.
-The raw `docker run` commands: [references/cli.md](references/cli.md).
+rows from every skill. Add `--secrets <CONFIG_DIR>.secrets.env` when the configs hold placeholders,
+`--tag <tag>` for another release, `--network <name>` for services in a Docker network, and
+`--env KEY=VALUE` for any other container variable. `TELEMETRY_DISABLED` set in your shell reaches the
+container without `--env`. The raw `docker run` commands: [references/cli.md](references/cli.md).
 
 2. Check the source: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages check-source`
 3. Check the destination: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages check-destination`
@@ -62,8 +76,11 @@ The raw `docker run` commands: [references/cli.md](references/cli.md).
    `available_streams.json` and `selected_streams.json` and lists the selected streams.
    Steps 2 to 4 in one call: `--stages check,discover`.
 5. Edit `selected_streams.json`: keep only the streams the user wants and set `sync_mode`,
-   `cursor_field`, `normalization`, `partition_regex` per stream. Field reference:
-   [references/streams.md](references/streams.md). Do not edit `available_streams.json`.
+   `cursor_field`, `normalization`, `partition_regex` per stream. `discover` writes only some of these
+   keys: add a missing one, do not search for it. The step 4 summary shows the normalization each stream
+   gets. Field reference: [references/streams.md](references/streams.md). Do not edit
+   `available_streams.json`. Read the file back after the edit and confirm the value is there before you
+   tell the user it is set.
 6. Sync: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages sync`. It prints the records read.
 7. Rerun for `incremental` and `cdc` streams: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages sync --state`.
    Without `--state` the sync starts over. Details: [references/state.md](references/state.md).
@@ -104,7 +121,8 @@ Everything else: load `olake-troubleshoot`.
 
 ## Rules
 
-- Use `<PASSWORD>`-style placeholders in every config. Never print, log or echo secrets back.
+- Write secrets as `${NAME}` placeholders in the configs, with the values in `<CONFIG_DIR>.secrets.env` (step 1).
+  Show `<PASSWORD>`-style placeholders to the user. Never print, log or echo a secret.
 - Confirm with the user before `clear-destination`: it deletes destination data and state for the
   selected streams.
 - Tell the user before a `full_refresh` rerun: it drops and rewrites the destination table.
@@ -112,3 +130,7 @@ Everything else: load `olake-troubleshoot`.
 - Use released images (`olakego/source-<source>:<tag>`), not source builds.
 - Pass `-e IS_AI_AGENT=true` to every OLake container you start (`run_sync.sh` does). It only marks the
   run as agent-driven in OLake's anonymous usage stats.
+- Run `scripts/run_sync.sh` as it is: do not copy or edit it. Its options cover container variables
+  (`--env`), secrets (`--secrets`), the tag and the network. A copy loses `IS_AI_AGENT` and the error
+  matching.
+- Report a config change only after reading the file back and seeing it.

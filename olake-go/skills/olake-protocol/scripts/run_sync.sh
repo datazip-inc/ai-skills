@@ -11,11 +11,18 @@
 #   --stages <list>    comma-separated, default check,discover,sync
 #                      (check = check-source,check-destination)
 #   --state            pass --state state.json to sync (rerun of incremental or cdc streams)
+#   --env KEY=VALUE    set a variable in the OLake container (repeatable). TELEMETRY_DISABLED is passed
+#                      on from this shell without it. IS_AI_AGENT=true is always set and cannot change.
+#   --secrets <file>   KEY=VALUE lines that fill ${KEY} placeholders in source.json and destination.json.
+#                      The value is everything after the first =, as is; one pair of outer quotes is
+#                      removed. No escapes, no multi-line values. Keep the file outside CONFIG_DIR.
+#                      Placeholders are also filled from the environment; the file wins.
+#                      The filled copy exists only during the run; the configs keep the placeholders.
 #
 # Exit code: 0 when every stage passed, 1 on the first failed stage.
 set -uo pipefail
 
-usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# -lt 2 ]] && usage
 
 SOURCE=$1
@@ -25,12 +32,26 @@ TAG=${OLAKE_TAG:-}
 NETWORK=""
 STAGES="check,discover,sync"
 STATE=""
+SECRETS=""
+ENV_ARGS=()
+# docker passes no host variable on its own: keep telemetry off when this shell turns it off.
+[[ -n ${TELEMETRY_DISABLED:-} ]] && ENV_ARGS+=(-e "TELEMETRY_DISABLED=$TELEMETRY_DISABLED")
 while [[ $# -gt 0 ]]; do
   case $1 in
     --tag) TAG=$2; shift 2 ;;
     --network) NETWORK=$2; shift 2 ;;
     --stages) STAGES=$2; shift 2 ;;
     --state) STATE=1; shift ;;
+    --env)
+      [[ ${2:-} == [A-Za-z_]*=* && ${2%%=*} != IS_AI_AGENT ]] \
+        || { echo "--env needs KEY=VALUE; IS_AI_AGENT cannot change"; exit 2; }
+      ENV_ARGS+=(-e "$2"); shift 2 ;;
+    --secrets)
+      SECRETS=$(cd "$(dirname "${2:-}")" 2>/dev/null && pwd)/$(basename "${2:-}")
+      [[ -f $SECRETS ]] || { echo "secrets file not found: ${2:-}"; exit 2; }
+      # CONFIG_DIR is mounted into the container and is what users zip or commit with the logs.
+      [[ $SECRETS != "$DIR"/* ]] || { echo "keep the secrets file outside $DIR, e.g. $DIR.secrets.env"; exit 2; }
+      shift 2 ;;
     *) usage ;;
   esac
 done
@@ -38,8 +59,62 @@ done
 if [[ -z $TAG ]]; then TAG=$("$(dirname "$0")/olake_tag.sh") || exit 2; fi
 IMAGE=olakego/source-$SOURCE:$TAG
 # IS_AI_AGENT=true: OLake reports the run as agent-driven (is_ai_agent) in its anonymous usage stats.
-RUN=(docker run --rm -e IS_AI_AGENT=true -v "$DIR:/mnt/config")
+RUN=(docker run --rm -e IS_AI_AGENT=true ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} -v "$DIR:/mnt/config")
 [[ -n $NETWORK ]] && RUN+=(--network "$NETWORK")
+
+# A config can hold ${NAME} placeholders for secrets. They are filled into a private copy (mode 600)
+# that is mounted over the config for the run and deleted when the script exits. A copy left by a
+# killed run (kill -9) is deleted here; two runs on one config folder at once are not supported.
+rm -rf "$DIR"/.olake-secrets.*
+SECRET_DIR=""
+trap 'rm -rf ${SECRET_DIR:+"$SECRET_DIR"}' EXIT
+trap 'exit 130' INT TERM
+fill_secrets() {
+  local name=$1
+  [[ -f $DIR/$name ]] && grep -q '\${[A-Za-z_][A-Za-z0-9_]*}' "$DIR/$name" || return 0
+  [[ -n $SECRET_DIR ]] || SECRET_DIR=$(mktemp -d "$DIR/.olake-secrets.XXXXXX") || exit 2
+  (umask 077; python3 - "$DIR/$name" "$SECRET_DIR/$name" "$SECRETS" <<'PY'
+import json, os, re, sys
+src, dst, secrets = sys.argv[1:4]
+values = dict(os.environ)
+if secrets:
+    for line in open(secrets):
+        # The value is kept as is, spaces included: only the line ending is removed.
+        key, sep, value = line.rstrip("\r\n").partition("=")
+        key = key.strip()
+        if sep and key and not key.startswith("#"):
+            if len(value) > 1 and value[0] == value[-1] and value[0] in "'\"":
+                value = value[1:-1]
+            values[key] = value
+PLACEHOLDER = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+missing = set()
+
+def sub(match):
+    if match.group(1) in values:
+        return values[match.group(1)]
+    missing.add(match.group(1))
+    return match.group(0)
+
+def fill(value):
+    if isinstance(value, str):
+        return PLACEHOLDER.sub(sub, value)
+    if isinstance(value, dict):
+        return {k: fill(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [fill(v) for v in value]
+    return value
+
+config = fill(json.load(open(src)))
+if missing:
+    sys.exit(f"{os.path.basename(src)}: set {', '.join(sorted(missing))} in the environment or the --secrets file")
+with open(dst, "w") as f:
+    json.dump(config, f)
+PY
+  ) || exit 2
+  RUN+=(-v "$SECRET_DIR/$name:/mnt/config/$name:ro")
+}
+fill_secrets source.json
+fill_secrets destination.json
 RUN+=("$IMAGE")
 TRIAGE="$(cd "$(dirname "$0")/../.." && pwd)/olake-troubleshoot/scripts/triage_logs.py"
 
@@ -79,13 +154,29 @@ for stage in ${STAGES//,/ }; do
       "${RUN[@]}" discover --config /mnt/config/source.json --destination /mnt/config/destination.json >"$log" 2>&1 \
         && [[ -f $DIR/selected_streams.json ]] || fail discover "$log"
       echo "ok   discover"
-      python3 - "$DIR/selected_streams.json" <<'PY' 2>/dev/null || true
-import json, sys
-streams = json.load(open(sys.argv[1]))["selected_streams"]
+      python3 - "$DIR" <<'PY' 2>/dev/null || true
+import json, os, sys
+streams = json.load(open(os.path.join(sys.argv[1], "selected_streams.json")))["selected_streams"]
+# discover leaves normalization out of selected_streams.json; the stream then uses
+# default_stream_properties from available_streams.json (true for database sources).
+defaults = {}
+try:
+    for entry in json.load(open(os.path.join(sys.argv[1], "available_streams.json")))["streams"]:
+        st = entry.get("stream") or {}
+        defaults[(st.get("namespace"), st.get("name"))] = (st.get("default_stream_properties") or {}).get("normalization")
+except (OSError, ValueError, KeyError, TypeError):
+    pass
+
+def normalization(ns, s):
+    if "normalization" in s:
+        return json.dumps(s["normalization"])
+    default = defaults.get((ns, s.get("stream_name")))
+    return f"{json.dumps(default) if default is not None else 'unknown'} (default; key not in file)"
+
 items = [(ns, s) for ns, ss in streams.items() for s in ss]
 print(f"     {len(items)} stream(s) selected:")
 for ns, s in items[:20]:
-    print(f"     {ns}.{s.get('stream_name')}  {s.get('sync_mode', '')}  normalization={s.get('normalization', False)}")
+    print(f"     {ns}.{s.get('stream_name')}  {s.get('sync_mode', '')}  normalization={normalization(ns, s)}")
 if len(items) > 20:
     print(f"     ... {len(items) - 20} more")
 PY
