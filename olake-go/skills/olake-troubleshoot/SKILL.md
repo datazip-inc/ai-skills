@@ -47,7 +47,7 @@ only the rows that match the log, so the whole log never has to be read into the
 
 | Stage | Log sign | Skill to load |
 | --- | --- | --- |
-| Deploy | UI not reachable, worker or Temporal not running | `olake-deploy-docker-compose`, `olake-deploy-helm` |
+| Deploy | UI not reachable, worker or Temporal not running | `olake-ui-deploy` (docker compose), `olake-helm-deploy` (Kubernetes) |
 | Check source | `connectionStatus` `FAILED` in `check-source.log` | the driver skill |
 | Check destination | `FAILED` in `check-destination.log`; catalog or storage errors | the destination skill |
 | Discover | no streams, missing tables | the driver skill, `olake-protocol` |
