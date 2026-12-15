@@ -29,16 +29,22 @@ ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def table_rows(text):
-    """Yield the cells of each row in tables under a heading that mentions errors."""
-    in_errors = False
+    """Yield the cells of each row in error tables: tables under a heading that mentions errors, or
+    whose first column is headed "Error" (troubleshooting.md files group them under other headings)."""
+    in_errors = error_table = in_table = False
     for line in text.splitlines():
         if line.startswith("#"):
             in_errors = bool(HEADING_RE.match(line))
             continue
-        if not in_errors or not line.startswith("|"):
+        if not line.startswith("|"):
+            in_table = False
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 3 or set(cells[0]) <= set("-: ") or cells[0].lower().startswith("error"):
+        if not in_table:  # header row
+            in_table = True
+            error_table = bool(cells) and cells[0].lower().startswith("error")
+            continue
+        if not (in_errors or error_table) or len(cells) < 3 or set(cells[0]) <= set("-: "):
             continue
         yield cells
 

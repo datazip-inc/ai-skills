@@ -37,6 +37,7 @@ first `ERROR` or `FATAL` line and match it below. Sources:
 | `required CDC prerequisites not met: wal_level` | `wal_level` is not `logical` | [cloud-variants.md](cloud-variants.md); restart needed. |
 | `required CDC prerequisites not met: replication_privilege` | User cannot open replication connections | `ALTER ROLE <user> WITH REPLICATION;` (RDS: `GRANT rds_replication TO <user>;`) |
 | `required CDC prerequisites not met: replication_slot` with `slot "<s>" not found` | Slot missing | `SELECT pg_create_logical_replication_slot('<s>', 'pgoutput');` |
+| `cannot create logical replication slot in transaction that has performed writes` | Slot created in the same `psql -c` or transaction as the publication; both are rolled back | Run the `CREATE PUBLICATION` and the slot statement in separate `psql -c` calls ([prerequisites.md](prerequisites.md#5-replication-slot)). |
 | `slot "<s>" exists in another database, not "<db>"` | Slot created while connected to another database | Drop it (with the user's yes) and create it in `<db>`. |
 | `only logical slots are supported: physical` | A physical slot has that name | Use a logical `pgoutput` slot with another name. |
 | `publication "<p>" does not exist; please create it with: CREATE PUBLICATION ...` | No publication | Create it in the same database. |

@@ -20,6 +20,21 @@ Read it to see what each stream supports:
 
 What to sync, grouped by namespace. `discover` lists every stream; remove the ones the user does not want.
 
+Every setting the user can change goes in `selected_streams.json` (streams v2, from v1.0.0).
+`available_streams.json` only describes the source and holds the fallbacks below.
+
+`discover` writes only `stream_name`, `sync_mode`, `cursor_field` (for `incremental`) and
+`partition_regex`. Every other field in the table below is left out. To set one, add the key to the
+stream in `selected_streams.json`. A key left out falls back to `available_streams.json`:
+
+| Key left out | Falls back to (in `available_streams.json`, same stream) |
+| --- | --- |
+| `sync_mode`, `cursor_field`, `destination_database`, `destination_table` | `stream.sync_mode`, `stream.cursor_field`, `stream.destination_database`, `stream.destination_table` |
+| `normalization`, `append_mode`, `update_type` | `stream.default_stream_properties`: `normalization` is `true` for database sources and `false` for MongoDB, Kafka and S3 |
+
+To change a setting, write it in `selected_streams.json`, even when the fallback has the same name. Do
+not edit `available_streams.json`: the next `discover` rewrites it.
+
 ```json
 {
   "selected_streams": {

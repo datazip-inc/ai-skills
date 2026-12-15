@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Point the agent at olake-protocol when a conversation is about OLake.
 
-UserPromptSubmit: prints one line of context on the first OLake prompt of a session. When the working
+UserPromptSubmit: prints one line of context on the first OLake prompt of a session. A prompt with an
+error or a log, about OLake or about the OLake setup in this folder, gets only the olake-troubleshoot
+line instead, every time: an agent follows the first skill a hint names and often stops there. When the working
 folder holds an OLake setup, it also prints one line on the first config question about it ("change the
 sync mode to cdc"), which does not say "OLake".
 SessionStart: when the working folder holds an OLake setup (configs, stream files, a compose file with
@@ -21,6 +23,12 @@ OLAKE = re.compile(r"\bolake\b", re.I)
 LAKE = re.compile(r"\b(iceberg|parquet|lakehouse)\b", re.I)
 MOVE = re.compile(r"\b(sync\w*|replicat\w*|ingest\w*|cdc|backfill|pipeline)\b", re.I)
 SOURCE = re.compile(r"\b(postgres\w*|mysql|mongo\w*|mssql|sql server|oracle|db2|kafka|s3)\b", re.I)
+# Lines only OLake logs and outputs hold, so a pasted log counts as OLake without the word.
+OLAKE_LOG = re.compile(r"connectionStatus|olakego/|\b_olake_\w+|Total records read|selected_streams\.json")
+ERROR = re.compile(
+    r"\b(errors?|fail(s|ed|ing|ure)?|fatal|exceptions?|panic|traceback|stack ?trace)\b|\"level\":\"(error|fatal)\"",
+    re.I,
+)
 # Only used when the folder holds an OLake setup.
 CONFIG = re.compile(
     r"\b(streams?|\w*streams\.json|state\.json|source\.json|destination\.json|sync[_ ]?modes?|cdc|"
@@ -42,6 +50,11 @@ CONFIG_HINT = (
     "error or a pasted log, load olake-troubleshoot."
 )
 
+TROUBLE_HINT = (
+    "This prompt has an OLake error or log. Load the olake-troubleshoot skill with your skill tool now, before any "
+    "other OLake skill. It matches the error and names the skill to load next."
+)
+
 RESCAN_SECONDS = 60
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "target", "dist", "build"}
@@ -51,7 +64,7 @@ COMPOSE_RE = re.compile(r"^(docker-)?compose[\w.-]*\.ya?ml$")
 
 
 def matches(prompt: str) -> bool:
-    if OLAKE.search(prompt):
+    if OLAKE.search(prompt) or OLAKE_LOG.search(prompt):
         return True
     return bool(LAKE.search(prompt) and (MOVE.search(prompt) or SOURCE.search(prompt)))
 
@@ -153,11 +166,17 @@ def main() -> None:
             if session_id:
                 touch(marker_path(session_id, "setup"))
             lines.append(SETUP_HINT.format(where=", ".join(setup)))
-        elif event.get("source") == "compact" and session_id and os.path.exists(marker_path(session_id)):
+        elif event.get("source") == "compact" and session_id and (
+            os.path.exists(marker_path(session_id)) or os.path.exists(marker_path(session_id, "trouble"))
+        ):
             lines.append(HINT)
     else:
         prompt = event.get("prompt", "")
-        if matches(prompt):
+        if ERROR.search(prompt) and (matches(prompt) or has_setup(session_id, cwd)):
+            if session_id:  # the session is about OLake: repeat the OLake line after compaction
+                touch(marker_path(session_id, "trouble"))
+            lines.append(TROUBLE_HINT)
+        elif matches(prompt):
             if once(session_id):
                 lines.append(HINT)
         elif CONFIG.search(prompt) and has_setup(session_id, cwd) and once(session_id, "config"):
