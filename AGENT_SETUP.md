@@ -43,7 +43,7 @@ tracked.
 When the project already holds an OLake setup (`source.json` and `destination.json`, `*streams.json`, or a
 compose file with `olakego/` images), ask the user, then:
 
-- Claude Code with the plugin: run `/olake-init`.
+- Claude Code with the plugin: run `/olake-go:olake-init`.
 - Otherwise run `olake-protocol/scripts/olake_init.sh <project folder> [--run-mode <mode>] [--config-dir <dir>]`
   from the skills folder (`<SKILLS_DIR>/olake-go/skills/` for a clone, with `--skills-dir <SKILLS_DIR>`).
 

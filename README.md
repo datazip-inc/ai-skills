@@ -73,7 +73,7 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 /plugin install olake-dev@olake-ai-skills          # test OLake code changes across repos (developers)
 ```
 
-The `olake-go` Claude Code plugin also adds `/olake-poc`, `/olake-debug` and `/olake-init`, and a prompt hook that
+The `olake-go` Claude Code plugin also adds `/olake-go:olake-poc`, `/olake-go:olake-debug` and `/olake-go:olake-init`, and a prompt hook that
 points the agent to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a
 source or a sync. The hook repeats that pointer after the conversation is compacted.
 
@@ -97,7 +97,7 @@ Set `OLAKE_SKILLS_UPDATE_CHECK=off` to turn the check off.
 
 ### Keep the skills active in your project
 
-After setting up OLake, run `/olake-init` in Claude Code, or with any other agent:
+After setting up OLake, run `/olake-go:olake-init` in Claude Code, or with any other agent:
 
 ```bash
 <skills folder>/olake-protocol/scripts/olake_init.sh <project folder> --run-mode cli --config-dir ./olake-config
@@ -119,7 +119,7 @@ Ask your agent, for example:
 - "Deploy OLake on my EKS cluster with Helm, with task storage in S3."
 - "Test my olake-ui branch end to end and tell me if it breaks staging."
 
-In Claude Code, `/olake-poc postgres to iceberg` starts the POC flow, and `/olake-debug <log>` finds why a
+In Claude Code, `/olake-go:olake-poc postgres to iceberg` starts the POC flow, and `/olake-go:olake-debug <log>` finds why a
 run failed.
 
 The skills write secrets as placeholders, never print them, and ask before anything that deletes data.

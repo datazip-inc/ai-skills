@@ -7,8 +7,7 @@ metadata:
 
 # Run OLake: check, discover, sync, verify
 
-Base skill for every OLake run. It collects what the user wants, runs the basic path and loads the
-source, destination and deploy skills for the details.
+Base skill for every OLake run: it collects what the user wants, runs the basic path, loads the detail skills.
 
 ## Pick the skill
 
@@ -43,10 +42,12 @@ conversation; ask only how to give secrets (question 6). Ask only for what is mi
 
 1. Source type.
 2. Destination: the local test stack (REST catalog, MinIO and Trino on this machine, nothing to set up),
-   the user's own Iceberg catalog, or Parquet. The local stack needs no more destination questions.
+   the user's own Iceberg catalog, or Parquet. Load only the chosen destination's skill.
 3. Structure questions: the rows of the driver and destination skill's **Inputs to collect** table whose
-   input is a question (ends in `?`: hosting, SSL, CDC, catalog, storage, auth). Each answer picks the
-   config's shape. A question tool takes at most 4 options: offer the 3 most common and free text.
+   input is a question (ends in `?`: hosting, SSL, catalog, storage, auth). Each answer picks the config's
+   shape. A question tool takes at most 4 options: offer the 3 most common and free text. Always ask the
+   sync method, even on a plain prompt: CDC (Recommended, when the driver has it), incremental, full
+   refresh. Its answer is every stream's `sync_mode` in step 5; never keep the one discover wrote.
 4. Write `source.json` and `destination.json` now (step 1), in the config folder (suggest
    `<project folder>/olake-run/`, ask only to confirm), from the answers so far: every field still open
    as a `<UPPER_CASE>` placeholder (`"host": "<HOST>"`), every secret as `${NAME}`.
@@ -59,7 +60,7 @@ conversation; ask only how to give secrets (question 6). Ask only for what is mi
    here": the chat keeps them; "Fill the file yourself". On the first or third, give the absolute command
    `${CLAUDE_SKILL_DIR}/scripts/secrets.sh <CONFIG_DIR>` (outside Claude Code: this SKILL.md's folder) or
    the file path, wait until done, then check with [scripts/secrets.sh](scripts/secrets.sh) `<CONFIG_DIR> --list` (names only).
-7. Streams and sync mode per stream: after discover (step 5). Default `full_refresh`.
+7. Streams: after discover (step 5), each with the sync method of question 3.
 
 Check the combination against [references/compatibility-matrix.md](references/compatibility-matrix.md).
 
@@ -71,7 +72,7 @@ Check the combination against [references/compatibility-matrix.md](references/co
 | Destination type | `iceberg` or `parquet` | User. |
 | Catalog and storage (Iceberg) | REST catalog on MinIO | User. Field list in the destination skill. |
 | Streams | `public.orders` | User, after discover. |
-| Sync mode per stream | `cdc` | User. Default `full_refresh` if the user has no preference. |
+| Sync mode per stream | `cdc` | User, question 3; per stream only when the user asks. |
 | OLake version | latest release | Image tag. `run_sync.sh` uses the latest release ([references/cli.md](references/cli.md#image)); pass `--tag` only when the user wants another release. The generated `config.md` files follow the latest release; where the image's `spec` output differs, `spec` is right. |
 | Config folder (CLI) | `/abs/path/olake-run/` | User. Holds configs and every file OLake writes. |
 
@@ -100,6 +101,8 @@ destination. Full commands and mount rules: [references/cli.md](references/cli.m
      refuses one inside it: the folder is mounted and shared), written with your file-write tool, then
      `chmod 600`. One `NAME=value` per line, the value as is after the first `=`, unquoted, one line.
      One pair of matching outer quotes is removed: a value that has them needs one more pair.
+   - A value you read yourself (`docker inspect`, an env file) never passes through the chat or your
+     file-write tool, which shows it: pipe it into the secrets file in one shell command.
    - Run `scripts/secrets.sh` yourself only with `--list` (your shell has no keyboard). `run_sync.sh` names an empty value.
    - `run_sync.sh --secrets <CONFIG_DIR>.secrets.env` fills the placeholders for each run; the configs
      keep the placeholders. Never read the file back, print a value or put one in a command.
@@ -117,8 +120,7 @@ container without `--env`. The raw `docker run` commands: [references/cli.md](re
    On `FAILED`, act on the matched error rows; with none, read the `message` and `prerequisites`
    in the stage log with `grep connectionStatus`, then load the matching skill.
 4. Discover streams: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages discover`. It writes
-   `available_streams.json` and `selected_streams.json` and lists the selected streams.
-   Steps 2 to 4 in one call: `--stages check,discover`.
+   `available_streams.json` and `selected_streams.json` and lists them. Steps 2 to 4: `--stages check,discover`.
 5. Edit `selected_streams.json`: keep only the streams the user wants and set `sync_mode`,
    `cursor_field`, `normalization`, `partition_regex` per stream. `discover` writes only some of these
    keys: add a missing one, do not search for it. The step 4 summary shows the normalization each stream
@@ -168,11 +170,9 @@ Everything else: load `olake-troubleshoot`.
 
 ## Next
 
-- Keep the skills active for later questions in the user's project: ask the user, then run
-  `scripts/olake_init.sh <project folder> --run-mode cli --config-dir <CONFIG_DIR>` (add
-  `--skills-dir <clone folder>` when you read the skills from a clone). It writes an OLake block
-  to the project's `AGENTS.md` (replacing an earlier one) and makes `CLAUDE.md` import it. Tell the user
-  which files it wrote.
+- Keep the skills active for later questions in the user's project: ask, then run `scripts/olake_init.sh
+  <project folder> --run-mode cli --config-dir <CONFIG_DIR>` (`--skills-dir <clone folder>` for a clone). It
+  writes an OLake block to `AGENTS.md`, imported by `CLAUDE.md`; tell the user which files it wrote.
 - Schedule the sync: run the step 8 command from cron or any scheduler, always with `--state`.
 - Tune sync modes, cursors or CDC: `olake-driver-abstract` and the driver skill.
 - Partitioning, normalization or delete formats: `olake-destination-abstract` and the destination skill.
