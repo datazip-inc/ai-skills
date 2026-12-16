@@ -8,7 +8,7 @@ Read from olake-ui `docker-compose-v1.yml` and `server/conf/app.yaml`, and the w
 ## Settings for both services
 
 Many settings must reach both `olake-ui` and `temporal-worker`, because both touch the same configs and job folder; [architecture.md](architecture.md) says why, per setting.
-YAML anchors only work inside one file, so the override defines its own shared block, the way the compose file does with `x-envs`.
+YAML anchors only work inside one file, so the override defines its own shared block, `x-olake-env`, in `compose.override.yml` itself; the release file's `x-envs` cannot be referenced from there.
 Add it once, the first time a shared setting is needed:
 
 ```yaml
@@ -37,7 +37,7 @@ services:
 
 ## Secrets in `.env`
 
-The release ships no `.env`; create it in the stack's folder when a setting below needs a secret.
+The release ships no `.env`; install step 3 creates it with `COMPOSE_PROFILES`, and a setting below that needs a secret adds its line there.
 Compose reads `.env` from the project folder, which is the folder of the first `-f` file, here the stack's folder.
 It fills each `${NAME}` in both compose files from it; a variable of the same name set in the shell wins over the file.
 Only names the compose files reference reach a container; the file itself is never mounted.

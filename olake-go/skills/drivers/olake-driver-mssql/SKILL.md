@@ -25,7 +25,7 @@ Ask only for what is missing. Never echo a password or key back.
 | `host`, `port` | `sql.internal`, `1433` | User. From a container, `localhost` is the container: use `host.docker.internal` or the Docker network service name. |
 | `database` | `shop` | User |
 | `username`, `password` | `olake_user`, `<PASSWORD>` | User or DBA |
-| `ssl.mode` | `disable` or `require` | User. Azure SQL needs `require`. |
+| SSL mode? | `disable` or `require` | User. Azure SQL needs `require`. |
 | Changes needed: deletes, near real time? | yes / no | User. Yes: CDC. |
 
 ## Prerequisites
@@ -57,7 +57,7 @@ Ask only for what is missing. Never echo a password or key back.
 3. In `selected_streams.json`, set the sync mode per stream (`incremental` also needs `cursor_field`).
    With CDC enabled, discover also lists `dbo.systranschemas` (a CDC system table). Remove it: the
    sync fails with `CDC is not enabled for stream dbo.systranschemas`.
-4. Sync, then rerun with `--state` (`olake-protocol` steps 6 and 7).
+4. Sync, then rerun with `--state` (`olake-protocol` steps 6 and 8).
 
 ```json
 {

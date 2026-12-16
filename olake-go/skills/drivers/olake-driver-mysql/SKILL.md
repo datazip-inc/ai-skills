@@ -22,10 +22,12 @@ Ask only for what is missing. Never echo a password or key back.
 
 | Input | Example | Where it comes from |
 | --- | --- | --- |
+| Where does it run? | RDS, Aurora, Cloud SQL, self-hosted, Docker | User. Managed clouds pick the grants and binlog settings (prerequisites). |
 | `hosts`, `port` | `db.internal`, `3306` | User. From a container, `localhost` is the container: use `host.docker.internal` or the Docker network service name. |
 | `database` | `shop` | User |
 | `username`, `password` | `olake_user`, `<PASSWORD>` | User or DBA |
 | Changes needed: deletes, near real time? | yes / no | User. Yes: CDC. No: `Standalone` with `incremental` or `full_refresh`. |
+| SSL mode, SSH tunnel? | `require`, bastion host | User. `ssl.mode` `disable`, `require`, `verify-ca` or `verify-full`. |
 
 ## Prerequisites
 
@@ -46,7 +48,7 @@ Ask only for what is missing. Never echo a password or key back.
    [references/config.md](references/config.md).
 2. `check` the source, then `discover` (`olake-protocol` steps 2 to 4).
 3. In `selected_streams.json`, set the sync mode per stream (`incremental` also needs `cursor_field`).
-4. Sync, then rerun with `--state` (`olake-protocol` steps 6 and 7).
+4. Sync, then rerun with `--state` (`olake-protocol` steps 6 and 8).
 
 ```json
 {

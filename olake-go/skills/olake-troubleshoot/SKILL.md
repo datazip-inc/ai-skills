@@ -70,7 +70,7 @@ only the rows that match the log, so the whole log never has to be read into the
 
 ## Next
 
-- Rerun from where it stopped: `olake-protocol` (step 7, `--state`).
+- Rerun from where it stopped: `olake-protocol` (step 8, `--state`).
 - Logs per run mode: [references/collect-logs.md](references/collect-logs.md).
 
 ## Rules

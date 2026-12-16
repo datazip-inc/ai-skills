@@ -10,12 +10,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version check compares the plugins with the base branch
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r tools/requirements.txt
-      - name: Validate skills
-        run: python tools/validate.py
+      - name: Validate skills (a changed plugin must bump its version)
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: python tools/validate.py --base "$BASE"
       - name: Compatibility matrix is up to date
         run: python tools/gen_matrix.py --check
       - name: Check links

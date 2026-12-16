@@ -25,6 +25,7 @@ Ask only for what is missing. Never echo a password or key back.
 | `host`, `port` | `db2.internal`, `50000` | User. From a container, `localhost` is the container: use `host.docker.internal` or the Docker network service name. |
 | `database` | `SAMPLE` | User |
 | `username`, `password` | `db2inst1`, `<PASSWORD>` | User or DBA |
+| SSL mode, SSH tunnel? | `require`, bastion host | User. `ssl.mode` `disable` or `require`. |
 
 ## Prerequisites
 
@@ -42,7 +43,7 @@ Ask only for what is missing. Never echo a password or key back.
    [references/config.md](references/config.md).
 2. `check` the source, then `discover` (`olake-protocol` steps 2 to 4).
 3. In `selected_streams.json`, set the sync mode per stream (`incremental` also needs `cursor_field`, a column that only grows).
-4. Sync, then rerun with `--state` (`olake-protocol` steps 6 and 7).
+4. Sync, then rerun with `--state` (`olake-protocol` steps 6 and 8).
 
 ```json
 {

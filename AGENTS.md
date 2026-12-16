@@ -31,3 +31,4 @@ Iceberg or Parquet, then verify and troubleshoot the run.
 ## Working on the skills
 
 Layout, checks and the contribution flow are in [`README.md`](README.md#contributing).
+A change under a plugin's folder bumps `version` in its `.claude-plugin/plugin.json` in the same PR; without it, Claude Code users never get the change. CI enforces it.

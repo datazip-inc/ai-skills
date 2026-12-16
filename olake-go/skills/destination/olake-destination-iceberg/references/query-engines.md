@@ -6,6 +6,28 @@ table's delete format: `olake spec --available-query-engines` and `olake-destina
 
 Names: `<catalog>.<namespace>.<table>`, where namespace is `<source>_<database>_<schema>` by default.
 
+## Engine per catalog
+
+Give the user the engine they already have for their catalog. With none, Spark SQL below reads every catalog.
+
+| Catalog | Engine to open | Where |
+| --- | --- | --- |
+| Local POC stack (`rest` on MinIO) | Trino in the stack | [below](#trino-on-the-local-poc-stack) |
+| `rest`, `lakekeeper`, `nessie`, `polaris`, `hive`, `jdbc` | Trino or Spark SQL with the same catalog settings | [Spark SQL](#spark-sql-rest-catalog-on-minio), [Trino](#trino-your-own-cluster) |
+| `glue` | Amazon Athena, database = namespace | [Athena](#athena-glue) |
+| `s3tables` | Amazon Athena through the `s3tablescatalog` integration | AWS console, Athena |
+| `unity` | Databricks SQL editor: `SELECT ... FROM <catalog>.<namespace>.<table>` | Databricks workspace |
+| `polaris` on Snowflake Open Catalog, `horizon` | Snowflake: a catalog-linked database or an externally managed Iceberg table | Snowflake worksheet |
+| `biglake` | BigQuery: ``SELECT ... FROM `<project>.<namespace>.<table>` `` | BigQuery console |
+
+Three queries to hand the user, for any engine (quote names as the engine needs):
+
+```sql
+SHOW TABLES IN <namespace>;                                             -- Athena: SHOW TABLES IN `<namespace>`
+SELECT COUNT(*) FROM <namespace>.<table> WHERE _op_type <> 'd';         -- live rows, compare with the source
+SELECT _op_type, COUNT(*) FROM <namespace>.<table> GROUP BY _op_type;   -- r backfill, c or i insert, u update, d delete
+```
+
 Count live rows only: a CDC delete leaves a row with `_op_type = 'd'`, so `COUNT(*)` includes
 deleted keys. Filter them out: `WHERE _op_type <> 'd'`. A CDC update replaces the row.
 

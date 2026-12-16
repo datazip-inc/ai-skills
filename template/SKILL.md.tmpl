@@ -25,7 +25,12 @@ Ask only for what is missing. Never echo secrets back.
 
 | Input | Example | Where it comes from |
 | --- | --- | --- |
+| <Structure question>? | <option> / <option> | User. <Which config field or shape each answer picks.> |
 | <input> | `<example>` | <source> |
+
+<!-- Write an input that picks the shape of the config (hosting, SSL, auth, catalog, storage) as a
+question ending in "?". olake-protocol asks those one at a time and writes the other inputs as
+<UPPER_CASE> placeholders when there are many. -->
 
 ## Prerequisites
 

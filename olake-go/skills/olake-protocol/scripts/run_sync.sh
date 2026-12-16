@@ -9,7 +9,12 @@
 #   --tag <tag>        image tag (default: $OLAKE_TAG, else the latest release, from olake_tag.sh)
 #   --network <name>   docker network, e.g. olake-poc for the local Iceberg stack
 #   --stages <list>    comma-separated, default check,discover,sync
-#                      (check = check-source,check-destination)
+#                      (check = check-source,check-destination). clear-destination deletes the destination
+#                      data and the state of the selected streams: it runs only when named, after the
+#                      user said yes, and passes state.json when there is one.
+#   --only <list>      clear-destination only, refused with other stages or an empty list: comma-separated
+#                      namespace.stream (public.orders) to clear instead of every selected stream;
+#                      selected_streams.json itself is not changed.
 #   --state            pass --state state.json to sync (rerun of incremental or cdc streams)
 #   --env KEY=VALUE    set a variable in the OLake container (repeatable). TELEMETRY_DISABLED is passed
 #                      on from this shell without it. IS_AI_AGENT=true is always set and cannot change.
@@ -18,11 +23,15 @@
 #                      removed. No escapes, no multi-line values. Keep the file outside CONFIG_DIR.
 #                      Placeholders are also filled from the environment; the file wins.
 #                      The filled copy exists only during the run; the configs keep the placeholders.
+#                      An empty value counts as not set.
+#
+# A config that still holds a <UPPER_CASE> placeholder (a field the user has not filled yet) is refused
+# before any container starts, with the fields to fill. After a sync it prints where the tables landed.
 #
 # Exit code: 0 when every stage passed, 1 on the first failed stage.
 set -uo pipefail
 
-usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# -lt 2 ]] && usage
 
 SOURCE=$1
@@ -32,6 +41,8 @@ TAG=${OLAKE_TAG:-}
 NETWORK=""
 STAGES="check,discover,sync"
 STATE=""
+ONLY=""
+ONLY_SET=""
 SECRETS=""
 ENV_ARGS=()
 # docker passes no host variable on its own: keep telemetry off when this shell turns it off.
@@ -42,6 +53,9 @@ while [[ $# -gt 0 ]]; do
     --network) NETWORK=$2; shift 2 ;;
     --stages) STAGES=$2; shift 2 ;;
     --state) STATE=1; shift ;;
+    --only)
+      [[ $# -ge 2 ]] || { echo "--only needs namespace.stream[,...]"; exit 2; }
+      ONLY=$2; ONLY_SET=1; shift 2 ;;
     --env)
       [[ ${2:-} == [A-Za-z_]*=* && ${2%%=*} != IS_AI_AGENT ]] \
         || { echo "--env needs KEY=VALUE; IS_AI_AGENT cannot change"; exit 2; }
@@ -55,6 +69,11 @@ while [[ $# -gt 0 ]]; do
     *) usage ;;
   esac
 done
+if [[ -n $ONLY_SET ]]; then
+  # An empty list must never fall back to clearing every selected stream.
+  [[ ${ONLY//[ ,]/} ]] || { echo "--only needs namespace.stream[,...], got an empty list"; exit 2; }
+  [[ ,$STAGES, == *,clear-destination,* ]] || { echo "--only works only with --stages clear-destination"; exit 2; }
+fi
 
 if [[ -z $TAG ]]; then TAG=$("$(dirname "$0")/olake_tag.sh") || exit 2; fi
 IMAGE=olakego/source-$SOURCE:$TAG
@@ -66,8 +85,43 @@ RUN=(docker run --rm -e IS_AI_AGENT=true ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} -v "$DI
 # that is mounted over the config for the run and deleted when the script exits. A copy left by a
 # killed run (kill -9) is deleted here; two runs on one config folder at once are not supported.
 rm -rf "$DIR"/.olake-secrets.*
+
+# A <UPPER_CASE> value is a template field the user has not filled yet: OLake would fail on it later
+# with a less clear error, or connect to a host named "<HOST>".
+python3 - "$DIR" <<'PY' || exit 2
+import json, os, re, sys
+TODO = re.compile(r"<[A-Z][A-Z0-9_]*>")
+todo = []
+
+def walk(value, path):
+    if isinstance(value, str) and TODO.search(value):
+        todo.append(f"{path} = {TODO.search(value).group(0)}")
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            walk(v, f"{path}.{k}" if path else k)
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            walk(v, f"{path}[{i}]")
+
+for name in ("source.json", "destination.json"):
+    path = os.path.join(sys.argv[1], name)
+    if not os.path.isfile(path):
+        continue
+    try:
+        config = json.load(open(path))
+    except ValueError as e:
+        sys.exit(f"{name} is not valid JSON: {e}")
+    before = len(todo)
+    walk(config, "")
+    todo[before:] = [f"{name}: {t}" for t in todo[before:]]
+if todo:
+    print("Fill these fields first (secrets go in the --secrets file as ${NAME}, not here):")
+    print("\n".join(f"  {t}" for t in todo))
+    sys.exit(1)
+PY
 SECRET_DIR=""
-trap 'rm -rf ${SECRET_DIR:+"$SECRET_DIR"}' EXIT
+CLEANUP=()
+trap 'rm -rf ${SECRET_DIR:+"$SECRET_DIR"} ${CLEANUP[@]+"${CLEANUP[@]}"}' EXIT
 trap 'exit 130' INT TERM
 fill_secrets() {
   local name=$1
@@ -86,6 +140,8 @@ if secrets:
             if len(value) > 1 and value[0] == value[-1] and value[0] in "'\"":
                 value = value[1:-1]
             values[key] = value
+# An empty value is a line the user has not filled yet, not an empty secret.
+values = {k: v for k, v in values.items() if v != ""}
 PLACEHOLDER = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 missing = set()
 
@@ -106,7 +162,7 @@ def fill(value):
 
 config = fill(json.load(open(src)))
 if missing:
-    sys.exit(f"{os.path.basename(src)}: set {', '.join(sorted(missing))} in the environment or the --secrets file")
+    sys.exit(f"{os.path.basename(src)}: set {', '.join(sorted(missing))} in the environment or the --secrets file (an empty value is not set)")
 with open(dst, "w") as f:
     json.dump(config, f)
 PY
@@ -200,6 +256,79 @@ s = json.load(open(sys.argv[1]))
 print(f"     stats.json: Synced Records {s.get('Synced Records')}, {s.get('Seconds Elapsed')} s")
 PY
       if [[ -f $DIR/state.json ]]; then echo "     state.json written (rerun with --state)"; fi
+      python3 - "$DIR" <<'PY' 2>/dev/null || true
+import json, os, re, sys
+d = sys.argv[1]
+dest = json.load(open(os.path.join(d, "destination.json")))
+writer = dest.get("writer") or {}
+kind = str(dest.get("type", "")).upper()
+# Only non-secret fields: the catalog type and where the files go. A URL can hold user:password@, so
+# hosts are left out.
+if kind == "ICEBERG":
+    print(f"     destination: Iceberg, catalog_type {writer.get('catalog_type', '?')}")
+elif kind == "PARQUET":
+    if writer.get("local_path"):
+        where = writer["local_path"]
+    elif writer.get("s3_bucket"):
+        where = f"s3://{writer['s3_bucket']}{writer.get('s3_path', '')}"
+    else:
+        where = "the storage in destination.json"
+    if where.startswith("/mnt/config"):
+        where = os.path.join(d, where[len("/mnt/config"):].lstrip("/")) + " (on this machine)"
+    print(f"     destination: Parquet under {where}")
+selected = json.load(open(os.path.join(d, "selected_streams.json")))["selected_streams"]
+names = {}
+for entry in json.load(open(os.path.join(d, "available_streams.json")))["streams"]:
+    st = entry.get("stream") or {}
+    names[(st.get("namespace"), st.get("name"))] = (st.get("destination_database") or "", st.get("destination_table") or st.get("name"))
+tables = []
+for ns, streams in selected.items():
+    for s in streams:
+        db, table = names.get((ns, s.get("stream_name")), ("", s.get("stream_name")))
+        # OLake turns "postgres_shop:public" into the namespace postgres_shop_public; names are lower case.
+        clean = lambda x: re.sub(r"[^a-z0-9_]", "_", x.lower())
+        tables.append(f"{clean(db)}.{clean(table)}" if db else clean(table))
+print(f"     tables: {', '.join(tables[:10])}{' ...' if len(tables) > 10 else ''}")
+print("     next: verify and hand over (olake-protocol step 7)")
+PY
+      ;;
+    clear-destination)
+      for f in destination.json available_streams.json selected_streams.json; do
+        [[ -f $DIR/$f ]] || { echo "missing $DIR/$f (run discover first)"; exit 2; }
+      done
+      log="$DIR/clear-destination.log"
+      selected=selected_streams.json
+      if [[ -n $ONLY_SET ]]; then
+        # A filtered copy, so the user's stream selection stays as it is; removed when the script exits.
+        selected=.selected-clear.json
+        python3 - "$DIR/selected_streams.json" "$DIR/$selected" "$ONLY" <<'PY' || exit 2
+import json, sys
+src, dst, only = sys.argv[1], sys.argv[2], {x.strip() for x in sys.argv[3].split(",") if x.strip()}
+data = json.load(open(src))
+kept = {ns: [s for s in ss if f"{ns}.{s.get('stream_name')}" in only] for ns, ss in data["selected_streams"].items()}
+kept = {ns: ss for ns, ss in kept.items() if ss}
+found = {f"{ns}.{s.get('stream_name')}" for ns, ss in kept.items() for s in ss}
+if only - found:
+    sys.exit(f"--only: not in selected_streams.json: {', '.join(sorted(only - found))}")
+data["selected_streams"] = kept
+json.dump(data, open(dst, "w"))
+PY
+        CLEANUP+=("$DIR/$selected")
+      fi
+      args=(clear-destination --destination /mnt/config/destination.json
+        --available-streams /mnt/config/available_streams.json --selected-streams /mnt/config/$selected)
+      [[ -f $DIR/state.json ]] && args+=(--state /mnt/config/state.json)
+      "${RUN[@]}" "${args[@]}" >"$log" 2>&1 || fail clear-destination "$log"
+      awk '{ gsub(/\033\[[0-9;]*m/, "") } /"level":"fatal"/ || /^[0-9-]+ [0-9:]+ FATAL / { found = 1 } END { exit !found }' "$log" \
+        && fail clear-destination "$log"
+      echo "ok   clear-destination"
+      python3 - "$DIR/$selected" <<'PY' 2>/dev/null || true
+import json, sys
+streams = json.load(open(sys.argv[1]))["selected_streams"]
+names = [f"{ns}.{s.get('stream_name')}" for ns, ss in streams.items() for s in ss]
+print(f"     cleared {len(names)} stream(s): {', '.join(names[:10])}{' ...' if len(names) > 10 else ''}")
+print("     next sync starts these streams from scratch; keep --state for the others")
+PY
       ;;
     *) echo "unknown stage: $stage"; exit 2 ;;
   esac

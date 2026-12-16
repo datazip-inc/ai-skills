@@ -30,7 +30,8 @@ Work through the steps in order without waiting for approval, and pass each chec
    A local image with a release tag outlives the stack and is later taken for the real release.
 9. Set `TELEMETRY_DISABLED=true` on the UI and the worker, so tests never reach usage stats.
 10. Before planning, read [references/pitfalls.md](references/pitfalls.md): lessons that apply to every step; look up an error message in [references/errors.md](references/errors.md) before reading code.
-11. Touch only Docker objects the skill's own stacks created.
+11. A tool the test needs is missing (`kind`, `helm`, `kubectl`, `make`, `go`): ask once, then install it yourself (`olake-protocol` references/install.md#tools in the `olake-go` plugin, or the tool's install page).
+12. Touch only Docker objects the skill's own stacks created.
     A stack's compose project is `olake-dev-<run-id>`, never a default or shared name (for example `olake-ui`, the default in an olake-ui checkout), which mounts the volumes of a stack the user already has.
 
 ## Run directory and stack
