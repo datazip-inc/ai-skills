@@ -34,12 +34,12 @@ This skill runs OLake with the CLI (one Docker container per stage). Another tas
 
 ## Inputs to collect
 
-Ask one question at a time, never a list, through your question tool for every question when you have
-one (Claude Code: `AskUserQuestion`); without one, one short question per message. A free-text field
-gets 2 or 3 suggested values as options (`us-east-1`, `eu-west-1`; `host.docker.internal`), and the user
-types any other value in the free-text answer. Never ask a secret's value there: that answer is not
-hidden and stays in the conversation; ask only how to give secrets (question 5). Ask only for what is
-missing: a user who gives everything at once, in any form, gets no questions.
+Ask one question at a time, never a list in text, through your question tool for every question, a
+blocker too ("Postgres is not running: start `<container>`?"), when you have one (Claude Code:
+`AskUserQuestion`); without one, one short question per message. A free-text field gets 2 or 3 suggested
+values as options (`us-east-1`; `host.docker.internal`), and the user types any other value in the
+free-text answer. Never ask a secret's value there: that answer is not hidden and stays in the
+conversation; ask only how to give secrets (question 6). Ask only for what is missing.
 
 1. Source type.
 2. Destination: the local test stack (REST catalog, MinIO and Trino on this machine, nothing to set up),
@@ -50,15 +50,16 @@ missing: a user who gives everything at once, in any form, gets no questions.
 4. Write `source.json` and `destination.json` now (step 1), in the config folder (suggest
    `<project folder>/olake-run/`, ask only to confirm), from the answers so far: every field still open
    as a `<UPPER_CASE>` placeholder (`"host": "<HOST>"`), every secret as `${NAME}`.
-5. Secrets, right away, before the open fields. Write `<CONFIG_DIR>.secrets.env` with one empty `NAME=`
-   line per secret, `chmod 600` it, then ask exactly this, with all three options and absolute paths: "How
-   do you want to give `<NAMES>`? (1) Run `${CLAUDE_SKILL_DIR}/scripts/secrets.sh <CONFIG_DIR>` (outside Claude Code: this SKILL.md's folder) in your terminal: hidden input,
-   recommended. (2) Paste them here: the chat history keeps them. (3) Fill `<CONFIG_DIR>.secrets.env`
-   yourself." Then check with [scripts/secrets.sh](scripts/secrets.sh) `<CONFIG_DIR> --list` (names only).
-   Then the open fields: 6 or fewer, ask one at a time (the table's example as the suggestion) and write
-   each answer into the config; more, or the user prefers it, tell them the file and fields to fill and
-   wait. `run_sync.sh` refuses a config that still holds a `<...>` placeholder and names the field.
-6. Streams and sync mode per stream: after discover (step 5). Default `full_refresh`.
+5. Open fields, one per question: values found on this machine (running containers, earlier configs) and
+   the table's example as options; write each answer into the config. A user who would rather fill the
+   file gets its path and fields, and you wait. `run_sync.sh` refuses a config with a `<...>` placeholder.
+6. Secrets, after the open fields. Write `<CONFIG_DIR>.secrets.env` with one empty `NAME=`
+   line per secret, `chmod 600` it, then ask "How do you want to give `<NAMES>`?" with your question tool,
+   never as text. Options: "Run secrets.sh in your terminal (Recommended)": hidden input; "Paste them
+   here": the chat keeps them; "Fill the file yourself". On the first or third, give the absolute command
+   `${CLAUDE_SKILL_DIR}/scripts/secrets.sh <CONFIG_DIR>` (outside Claude Code: this SKILL.md's folder) or
+   the file path, wait until done, then check with [scripts/secrets.sh](scripts/secrets.sh) `<CONFIG_DIR> --list` (names only).
+7. Streams and sync mode per stream: after discover (step 5). Default `full_refresh`.
 
 Check the combination against [references/compatibility-matrix.md](references/compatibility-matrix.md).
 
