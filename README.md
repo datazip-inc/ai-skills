@@ -74,8 +74,8 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 ```
 
 The `olake-go` Claude Code plugin also adds `/olake-go:olake-poc`, `/olake-go:olake-debug` and `/olake-go:olake-init`, and a prompt hook that
-points the agent to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a
-source or a sync. The hook repeats that pointer after the conversation is compacted.
+points the agent to `olake-protocol` the first time a prompt mentions OLake or holds an OLake log. The hook
+repeats that pointer after the conversation is compacted.
 
 ### Keep the skills up to date
 
@@ -86,7 +86,7 @@ Each install method updates differently:
 | --- | --- |
 | Claude Code plugin | Only after an update. Third-party marketplaces do not auto-update by default: turn it on once in `/plugin`, **Marketplaces** tab, `olake-ai-skills`, auto-update. Or update by hand: `/plugin marketplace update olake-ai-skills`, then **Update now** on the plugin in the **Installed** tab, then `/reload-plugins`. Every change to a plugin bumps its `version`, so an update always gets it. |
 | `npx skills add` | Only after `npx skills update -g -y`. |
-| A clone | After `git -C <SKILLS_DIR> pull`. Agents set up with `AGENT_SETUP.md` pull at the start of a task. |
+| A clone | After `git -C <SKILLS_DIR> pull`. |
 | Raw URLs | Always: every read fetches `master`. |
 
 You do not have to remember this.

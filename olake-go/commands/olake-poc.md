@@ -12,5 +12,6 @@ Run an OLake POC for: $ARGUMENTS
 3. Run every stage with `${CLAUDE_PLUGIN_ROOT}/skills/olake-protocol/scripts/run_sync.sh` and report its summary, not the logs.
 4. Finish with `olake-protocol` step 7: verify, then hand the user the tables, row counts on both
    sides, and the engine and queries to look at the data themselves.
-5. Run `${CLAUDE_PLUGIN_ROOT}/skills/olake-protocol/scripts/olake_init.sh <project folder> --run-mode cli --config-dir <CONFIG_DIR>`
-   so later questions in this folder load the OLake skills. Report the files it wrote.
+5. Ask the user whether later questions in this folder should load the OLake skills too. On a yes, run
+   `${CLAUDE_PLUGIN_ROOT}/skills/olake-protocol/scripts/olake_init.sh <project folder> --run-mode cli --config-dir <CONFIG_DIR>`
+   and report the files it wrote.

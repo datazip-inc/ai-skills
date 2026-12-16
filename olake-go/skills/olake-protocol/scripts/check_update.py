@@ -2,8 +2,9 @@
 """Say when the installed OLake skills are behind the ai-skills master branch, at most once a day.
 
 Prints one line for the agent when an update is available, with the command that applies it, and nothing
-otherwise: up to date, checked in the last 24 hours, offline, a GitHub error, or an install it cannot place
-(a checkout on another branch, a copy). Never updates anything itself; the agent asks the user first.
+otherwise: up to date, checked in the last 24 hours, offline, a GitHub error, an install it cannot place
+(a checkout on another branch, a copy), or a plugin from another marketplace, such as Claude's plugin
+directory, which serves its own version. Never updates anything itself; the agent asks the user first.
 
 It works out how the skills were installed from where this script lives:
   - Claude Code plugin (~/.claude/plugins/cache/...): for every installed plugin of the same marketplace, its
@@ -32,6 +33,7 @@ import urllib.request
 from pathlib import Path
 
 REPO = "datazip-inc/ai-skills"
+MARKETPLACE = "olake-ai-skills"  # the name in this repo's .claude-plugin/marketplace.json
 API = f"https://api.github.com/repos/{REPO}"
 TIMEOUT = 3
 DAY = 24 * 3600
@@ -69,6 +71,8 @@ def plugin(here):
     )
     if not marketplace:
         return None
+    if marketplace != MARKETPLACE:
+        return ""  # not served from master
     compares, behind = {}, []
     for key, entries in sorted(installs.items()):
         if key.partition("@")[2] != marketplace or not entries:
@@ -124,8 +128,7 @@ def npx(here):
             return ""
         return (
             f"OLake skills update available: {', '.join(stale)} changed on master. Command: "
-            f"npx skills update {' '.join(stale)} {scope} -y . The new files are on disk at once: re-read the "
-            f"SKILL.md you are following after the update. {ASK}"
+            f"npx skills update {' '.join(stale)} {scope} -y . It loads in the next session. {ASK}"
         )
     return None
 

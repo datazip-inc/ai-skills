@@ -31,7 +31,7 @@ The `fusion` profile (table maintenance) is not covered here.
 - Install at a pinned version, log in, upgrade, read the logs and tear the stack down.
 - Change its settings: admin user, data folder, encryption key, S3 log storage, custom CA and client keys for drivers, private registry, usage stats, GitOps file mode.
 - The stack does not come up, or the login fails.
-- Not covered: sources, destinations and jobs: `olake-ui-manage` (this plugin); GitOps manifests: `olake-ui-gitops` (this plugin); a code change under test: `olake-e2e-test` (plugin `olake-dev`); Kubernetes: `olake-helm-deploy`, in the `olake-helm` plugin of this marketplace (`/plugin install olake-helm@olake-ai-skills`).
+- Not covered: sources, destinations and jobs: `olake-ui-manage` (this plugin); GitOps manifests: `olake-ui-gitops` (this plugin); a code change under test: `olake-e2e-test` (plugin `olake-dev`); Kubernetes: `olake-helm-deploy`, in the `olake-helm` plugin (`/plugin install olake-helm`).
 
 ## Inputs to collect
 
@@ -113,7 +113,7 @@ Never move to an older release: the OLake database may hold migrations the older
 
 ## Logs
 
-Why a task failed, hangs or waits: `references/task-lifecycle.md` of the `olake-helm-deploy` skill, in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
+Why a task failed, hangs or waits: `references/task-lifecycle.md` of the `olake-helm-deploy` skill, in the `olake-helm` plugin (`/plugin install olake-helm`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
 
 | What | Command |
 | --- | --- |
@@ -155,4 +155,5 @@ docker compose -f docker-compose-v1.yml -f compose.override.yml down -v   # also
 - Keep settings in `compose.override.yml`, never in the downloaded compose file.
 - Set the encryption key before the first source is created, and never change it afterwards (settings).
 - Ask before `down -v`, and before stopping or removing a container this stack did not create.
-- A skill or tool the task needs is missing (for example Docker, or `olake-ui-manage`): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin; without it, skills come from `npx skills add datazip-inc/ai-skills -g -y --skill <skills>` and tools from their install page. Never leave the install to the user when you can run it.
+- A tool the task needs is missing (for example Docker): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin, or the tool's install page. Never leave that to the user when you can run it.
+- A skill the task needs is missing (for example `olake-helm-deploy`): the user installs its plugin with `/plugin install <plugin>`. Tell them once; never install or download a skill yourself.
