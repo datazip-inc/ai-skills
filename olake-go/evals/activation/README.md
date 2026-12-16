@@ -13,7 +13,7 @@ Run each prompt in a new session, once per variant, and record which skill loade
 | --- | --- |
 | skills only | skills installed with `npx skills add`, no hook, no project block |
 | plugin | Claude Code plugin (router hook on) |
-| plugin + init | plugin, and `/olake-init` run in the folder |
+| plugin + init | plugin, and `/olake-go:olake-init` run in the folder |
 
 Score per variant: share of prompts where the loaded skill matches `expect`, and false loads on `null`
 prompts. Keep a change (description, hook, project block) only if it raises the score.
