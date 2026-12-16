@@ -78,14 +78,15 @@ Supported `type` values: sources `mysql`, `postgres`, `oracle`, `mongodb`, `kafk
   "name": "pg_orders",
   "frequency": "0 * * * *",
   "activate": true,
-  "source": {"id": 1},
-  "destination": {"id": 2},
+  "source": {"id": 1, "type": "postgres", "version": "<the source's version>"},
+  "destination": {"id": 2, "type": "iceberg", "version": "<the destination's version>"},
   "available_streams_config": "<data.available_streams from discover, as a JSON string>",
   "selected_streams_config": "<data.selected_streams, edited, as a JSON string>"
 }
 ```
 
-- `source` and `destination` with an `id` reuse that entity unchanged.
+- `source` and `destination` with an `id` reuse that entity unchanged, but still send its `type` and `version` (from `GET <api>/sources` and `GET <api>/destinations`).
+  The server checks the streams format against the `version` in the request, not the stored one: with only an `id` it refuses with `source version  does not support the split streams format`.
   Without an `id`, they need `name`, `type`, `version` and `config`, and the server creates a new one with that name.
 - The two streams fields are JSON strings, not objects.
   A driver before v1.0.0 returns `streams_config` instead; send that alone, also as a string.

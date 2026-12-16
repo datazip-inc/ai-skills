@@ -36,6 +36,8 @@ When a reconcile runs, what each change does to running syncs and tables, failur
 
 ## Inputs to collect
 
+Ask one question at a time, only for what the request and the defaults below do not settle; never this table as a list.
+
 | Input | Default |
 | --- | --- |
 | Mode | `file` on docker compose, `kubernetes` on Helm |
@@ -167,3 +169,5 @@ The message of a `Failed` object starts with `non-retryable sync error: `; the t
 - Never prune managed objects in Argo CD or Flux, and never use sync waves for them.
 - Ask before applying a change to a source, destination, job or streams manifest of a job that has synced or is syncing: it cancels the sync, and a streams change clears tables.
 - Manage an entity in one place: edits in the UI to a managed entity are overwritten (references/behaviours.md).
+- After the first sync of a managed job, hand over as `olake-ui-manage` Verify says: tables, row counts on both sides, the engine and queries.
+- A skill or tool the task needs is missing (for example `olake-ui-deploy` or `olake-helm-deploy` when no stack runs, `kubectl`): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin; without it, skills come from `npx skills add datazip-inc/ai-skills -g -y --skill <skills>` and tools from their install page. Never leave the install to the user when you can run it.

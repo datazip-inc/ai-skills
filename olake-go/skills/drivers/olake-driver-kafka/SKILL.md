@@ -23,7 +23,7 @@ Ask only for what is missing. Never echo a password or key back.
 | Input | Example | Where it comes from |
 | --- | --- | --- |
 | `bootstrap_servers` | `broker-1:9092,broker-2:9092` | User. From a container, `localhost` is the container: use `host.docker.internal` or the Docker network service name. |
-| `protocol.security_protocol` | `PLAINTEXT`, `SASL_SSL` | User |
+| Security protocol? | `PLAINTEXT`, `SASL_PLAINTEXT`, `SASL_SSL`, `SSL` | User. Sets `protocol.security_protocol`. |
 | `protocol.sasl_mechanism`, `protocol.sasl_jaas_config` | `PLAIN`, `<JAAS_CONFIG>` | User, SASL only |
 | `consumer_group_id` | `olake-orders` | User. Empty: OLake creates `olake-consumer-group-<timestamp>` and keeps it in `state.json`. |
 | `topic_pattern` | `^orders.*` | User. Regex of topics to discover. |
@@ -40,7 +40,7 @@ Ask only for what is missing. Never echo a password or key back.
    [references/config.md](references/config.md).
 2. `check` the source, then `discover` (`olake-protocol` steps 2 to 4).
 3. In `selected_streams.json`, set the sync mode per stream.
-4. Sync, then rerun with `--state` (`olake-protocol` steps 6 and 7).
+4. Sync, then rerun with `--state` (`olake-protocol` steps 6 and 8).
 
 ```json
 {

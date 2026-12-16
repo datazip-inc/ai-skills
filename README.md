@@ -19,13 +19,14 @@ OLake command:
    clone instead, run `git -C <SKILLS_DIR> pull`, read the skills from that clone and skip steps 2 to 4.
 2. Otherwise ask the user once whether to install them, unless they already said yes. After a no, go on
    without them and do not ask again in this session. On a yes, install them so your agent loads them:
-   - Claude Code: `npx skills add datazip-inc/ai-skills -g -a claude-code -y`. It puts each skill in
-     Claude Code's own skills folder, which the running session picks up. The plugin (table below) also
-     adds the hook and commands, but loads only in the next session.
+   - Claude Code: `npx skills add datazip-inc/ai-skills -g -a claude-code -y`.
+     It puts each skill in Claude Code's own skills folder.
+     The plugin (table below) also adds the hook and commands, but loads only in the next session.
    - Any other `SKILL.md` agent: `npx skills add datazip-inc/ai-skills -g -y`.
 
-   Then load the skill for the task with your skill tool. If it is still not in your skill list, ask the
-   user to start a new session.
+   Then load the skill for the task with your skill tool.
+   An interactive session sees a `-g` install right away; a headless run (`claude -p`) does not.
+   If it is still not in your skill list, read its `SKILL.md` from the folder `npx` printed and follow it; the next session loads it on its own.
 3. Only if you cannot install (no `npx`), ask the user for a folder, clone the skills there and read
    them from disk:
    `git clone --depth 1 https://github.com/datazip-inc/ai-skills <SKILLS_DIR>`.
@@ -75,6 +76,24 @@ Pick one. Each needs only `docker`, `bash` and `python3` on the machine.
 The `olake-go` Claude Code plugin also adds `/olake-poc`, `/olake-debug` and `/olake-init`, and a prompt hook that
 points the agent to `olake-protocol` the first time a prompt mentions OLake, or Iceberg or Parquet with a
 source or a sync. The hook repeats that pointer after the conversation is compacted.
+
+### Keep the skills up to date
+
+A skill changes when this repo does, not when you install it.
+Each install method updates differently:
+
+| Installed with | Gets new commits |
+| --- | --- |
+| Claude Code plugin | Only after an update. Third-party marketplaces do not auto-update by default: turn it on once in `/plugin`, **Marketplaces** tab, `olake-ai-skills`, auto-update. Or update by hand: `/plugin marketplace update olake-ai-skills`, then **Update now** on the plugin in the **Installed** tab, then `/reload-plugins`. Every change to a plugin bumps its `version`, so an update always gets it. |
+| `npx skills add` | Only after `npx skills update -g -y`. |
+| A clone | After `git -C <SKILLS_DIR> pull`. Agents set up with `AGENT_SETUP.md` pull at the start of a task. |
+| Raw URLs | Always: every read fetches `master`. |
+
+You do not have to remember this.
+Once a day, on the first OLake task, the agent checks whether your skills are behind `master` (`olake-protocol/scripts/check_update.py`, in `olake-go`; it covers every OLake plugin you installed).
+When they are, it asks once and runs the update for you.
+Offline or up to date, it says nothing.
+Set `OLAKE_SKILLS_UPDATE_CHECK=off` to turn the check off.
 
 ### Keep the skills active in your project
 
@@ -154,11 +173,16 @@ that are on `staging` and not yet released.
    In `olake-go`, drafts (`TODO` in `description`) stay out of `plugin.json`, so they do not ship; after adding a
    skill there, run `python tools/gen_matrix.py` to add it to
    `olake-go/skills/olake-protocol/references/compatibility-matrix.md`; never edit that file by hand.
-3. Run the checks:
+3. Bump `version` in `<plugin>/.claude-plugin/plugin.json` in every PR that changes anything under that plugin's folder: a new skill, a fixed line, a script.
+   Claude Code updates a plugin only when its version changes, so without a bump users keep the old files.
+   Patch (`0.2.0` to `0.2.1`) for fixes, minor (`0.2.1` to `0.3.0`) for new skills or behaviour.
+   Set it in `plugin.json` only, never in `marketplace.json`.
+   CI fails a PR that changes a plugin without a higher version (`python tools/validate.py --base origin/master`).
+4. Run the checks:
 
    ```bash
    pip install -r tools/requirements.txt
-   python tools/validate.py
+   python tools/validate.py --base origin/master
    python tools/gen_matrix.py --check
    python tools/check_links.py
    ```

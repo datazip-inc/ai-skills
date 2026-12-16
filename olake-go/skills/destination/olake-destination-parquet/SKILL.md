@@ -22,7 +22,7 @@ How OLake shapes columns is in `olake-destination-abstract`; the run is in `olak
 
 | Input | Example | Where it comes from |
 | --- | --- | --- |
-| Storage | local, S3, MinIO, GCS, Azure | User |
+| Which storage? | local, S3, MinIO, GCS, Azure | User. Local needs nothing else. |
 | Bucket / container and path | `my-bucket`, `/olake` | User |
 | Region (S3) | `us-east-1` | User |
 | Keys | `<ACCESS_KEY>`, `<SECRET_KEY>` | User. S3 on AWS: leave out to use the instance role. |
@@ -41,7 +41,7 @@ How OLake shapes columns is in `olake-destination-abstract`; the run is in `olak
    [Azure](../olake-destination-abstract/references/storage/azure.md#parquet),
    [local disk](../olake-destination-abstract/references/storage/local.md#parquet). Every field:
    [references/config.md](references/config.md).
-2. `check --destination` (`olake-protocol` step 2). For object storage it writes a small test file
+2. `check --destination` (`olake-protocol` step 3). For object storage it writes a small test file
    under `<s3_path>/olake_writer_test/` and leaves it there; safe to delete.
 3. Discover. Optional: set `partition_regex` per stream in `selected_streams.json`
    ([partitioning](../olake-destination-abstract/references/partitioning.md#parquet-column-default-granularity)).
@@ -53,7 +53,8 @@ How OLake shapes columns is in `olake-destination-abstract`; the run is in `olak
 <local_path | s3://<s3_bucket><s3_path> | <container><azure_path>>/<namespace>/<table>/[<partition folders>/]<UTC timestamp>_<id>.parquet
 ```
 
-- Namespace: `destination_database` from `discover`, for example `postgres_shop_public`.
+- Namespace: `destination_database` from `discover`, for example `postgres_shop_public`. The OLake UI
+  uses the job name instead of the source type: job `pg_shop` gives `pg_shop_shop_public`.
 - File name: `<YYYY-MM-DD_HH-MM-SS>_<id>.parquet` (UTC). Each table folder also gets a small
   `metadata.json` written by OLake.
 - A new file per sync and per partition; a file rolls over at `max_file_size_mb` (default 512).
@@ -66,6 +67,9 @@ How OLake shapes columns is in `olake-destination-abstract`; the run is in `olak
   `aws s3 ls --recursive s3://<bucket><path>/` (S3).
 - Row count across a table's files equals the source rows for the first sync:
   `duckdb -c "SELECT COUNT(*) FROM '<path>/<namespace>/<table>/**/*.parquet'"`.
+  No `duckdb`: install it after one question (`olake-protocol` references/install.md).
+- Hand the user the folder and the query to look at the rows:
+  `duckdb -c "SELECT * FROM '<path>/<namespace>/<table>/**/*.parquet' LIMIT 10"`.
 - A rerun adds new files only; earlier files are never changed.
 
 ## Common errors

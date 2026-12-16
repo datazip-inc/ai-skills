@@ -27,14 +27,14 @@ Ask only for what is missing. Never echo the password back.
 
 | Input | Example | Where it comes from |
 | --- | --- | --- |
-| Host type | RDS, Aurora, Azure, Cloud SQL, Supabase, self-hosted, Docker | User |
+| Where does it run? | RDS, Aurora, Azure, Cloud SQL, Supabase, self-hosted, Docker | User |
 | `host`, `port` | `db.internal`, `5432` | User. From a container, `localhost` is the container: use `host.docker.internal` or the Docker network service name. |
 | `database` | `shop` | User. One database per source; slots and publications are per database. |
 | `username`, `password` | `olake_user`, `<PASSWORD>` | User or DBA |
 | Schemas to sync | `["public"]` | User. Empty means every non-system schema. |
 | Changes needed: deletes, near real time? | yes / no | User. Yes → CDC. No → `Standalone` with `incremental` or `full_refresh`. |
 | `replication_slot`, `publication` (CDC) | `olake_slot`, `olake_pub` | DBA creates them. One pair per OLake job. |
-| SSL / SSH tunnel | `require`, bastion host | User. Managed clouds usually need `ssl.mode` `require`. |
+| SSL mode, SSH tunnel? | `require`, bastion host | User. Managed clouds usually need `ssl.mode` `require`. |
 
 ## Prerequisites
 
@@ -84,7 +84,7 @@ Ask only for what is missing. Never echo the password back.
    - `incremental`: set `cursor_field` to a growing column (`updated_at`, a serial id).
    - Large table: leave `chunk_column` empty (ctid chunking). Set it only to a numeric primary key
      column. [references/sync-modes.md](references/sync-modes.md#backfill)
-7. Sync and rerun with `--state` (`olake-protocol` steps 6 and 7).
+7. Sync and rerun with `--state` (`olake-protocol` steps 6 and 8).
 
 ## Verify
 
@@ -120,6 +120,7 @@ Full list, SQLSTATE meanings and data issues (null columns on deletes, TOAST):
 
 - Never drop or recreate a replication slot, or drop a publication, without the user's explicit yes:
   it loses changes and forces a full re-sync.
+- Ask before creating a replication slot or publication: a slot holds WAL until a sync reads it.
 - Never share a slot or publication between two OLake jobs.
 - A slot that nobody reads keeps WAL forever and can fill the disk. When a CDC job is removed, tell the
   user to drop its slot.

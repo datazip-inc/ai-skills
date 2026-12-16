@@ -27,7 +27,8 @@ How a task flows from the API to the driver, and where its files land: `referenc
 
 ## Inputs to collect
 
-Ask only for what is missing, and never echo a password or key back.
+Ask only for what is missing, one question at a time, never this table as a list, and never echo a password or key back.
+Passwords and keys: offer the user to type them into the UI form themselves (Create Source or Create Destination), so they never enter the chat, or to paste them here, where they stay in the chat history.
 
 | Input | Default |
 | --- | --- |
@@ -96,7 +97,8 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
 - Both tests returned `SUCCEEDED`.
 - The run's status is `Completed`.
 - `stats.json` in the run's folder shows the synced rows; on compose it is `olake-data/<sha256 of the run's file_path>/stats.json` in the stack's folder.
-- The rows are in the destination: query it with the destination's tools.
+- The rows are in the destination. Hand over to the user: the tables (`<namespace>.<table>`; the UI names the namespace after the job, `<job name>_<database>_<schema>`, so job `pg_shop` puts Postgres `shop.public` in `pg_shop_shop_public`, and discover's `destination_database` shows it), row counts on the source and the destination, and how to look at them: the engine for their catalog and three queries (list tables, count live rows, count by `_op_type`).
+  Engines and queries: `references/query-engines.md` of `olake-destination-iceberg`, or the Verify section of `olake-destination-parquet`, in the `olake-go` plugin.
 
 ## Logs of a run
 
@@ -142,3 +144,4 @@ Each change below can cancel a running sync or clear tables: [references/behavio
 - Keep request bodies, which hold credentials, in the private work folder, and never print them.
 - Ask before clear destination, deleting a job, or changing streams of a job that has synced: each drops synced data or state.
 - Ask before updating a source or destination while a job that uses it is syncing: the update cancels that sync.
+- A skill or tool the task needs is missing (for example `olake-go` for the destination queries, `olake-ui-deploy` when no stack runs): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin; without it, skills come from `npx skills add datazip-inc/ai-skills -g -y --skill <skills>` and tools from their install page. Never leave the install to the user when you can run it.

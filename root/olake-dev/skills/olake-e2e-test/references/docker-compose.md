@@ -53,9 +53,10 @@ The compose file comes from `<olake-ui>`; when olake-ui is not part of the chang
 Start it from the run directory, so the compose file's `${PWD}/olake-data` bind mount lands there and not in the repo:
 
 ```bash
-cd <run-dir> && docker compose -p olake-dev-<run-id> -f <olake-ui>/docker-compose-v1.yml -f compose.override.yml up -d
+cd <run-dir> && COMPOSE_PROFILES=ingestion docker compose -p olake-dev-<run-id> -f <olake-ui>/docker-compose-v1.yml -f compose.override.yml up -d
 ```
 
+`COMPOSE_PROFILES=ingestion` starts only the ingestion services: from v0.10.0 the compose file also holds Fusion (a Kind cluster and Spark), which starts too without a profile. Use `ingestion,fusion` only when the change touches Fusion, and the same value on every compose command of the run.
 To change an image on a running stack, update the override and run the same `up -d`: compose recreates only the changed services and keeps the volumes.
 
 ## 2. Deploy gate
@@ -107,7 +108,7 @@ The worker removes the driver container when the task ends, so read these files,
 ## 5. Teardown
 
 ```bash
-cd <run-dir> && docker compose -p olake-dev-<run-id> -f <olake-ui>/docker-compose-v1.yml -f compose.override.yml down -v
+cd <run-dir> && COMPOSE_PROFILES=ingestion docker compose -p olake-dev-<run-id> -f <olake-ui>/docker-compose-v1.yml -f compose.override.yml down -v
 ```
 
 Remove the stack's images only when the user asks: `docker rmi <image>:<tag>`.

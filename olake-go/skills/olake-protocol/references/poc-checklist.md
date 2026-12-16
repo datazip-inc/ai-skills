@@ -11,7 +11,8 @@ Go through it in order. Stop and fix at the first unchecked item.
 - [ ] Destination `check` succeeded.
 - [ ] `discover` listed the expected streams.
 - [ ] Streams and sync modes set in `selected_streams.json`.
-- [ ] First sync finished; `stats.json` shows synced records.
+- [ ] First sync finished; the `run_sync.sh` summary shows `Total records read` greater than 0.
 - [ ] Row counts match between source and destination.
 - [ ] For `incremental` / `cdc`: one change in the source, rerun with `--state`, change visible in the destination.
 - [ ] Data readable from the user's query engine.
+- [ ] User has the hand-over: tables, row counts on both sides, the engine and the queries to run.

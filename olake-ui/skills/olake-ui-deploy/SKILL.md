@@ -35,6 +35,8 @@ The `fusion` profile (table maintenance) is not covered here.
 
 ## Inputs to collect
 
+Ask one question, not a list: "Install with these defaults?", showing the defaults below. Change only what the user names.
+
 | Input | Default |
 | --- | --- |
 | Folder for the stack | `~/olake`. Its name is the compose project name, so every command runs from it |
@@ -44,6 +46,7 @@ The `fusion` profile (table maintenance) is not covered here.
 ## Prerequisites
 
 - [ ] `docker compose version` shows v2, and Docker has about 0.5 GB free for the stack, plus room for each running driver container.
+  No Docker, or `docker info` fails: install or start it yourself after one question (Rules).
 - [ ] Port 8000 is free: `lsof -nP -iTCP:8000 -sTCP:LISTEN` prints nothing.
   On macOS Docker starts even when another process holds `127.0.0.1:8000`, and `localhost:8000` then reaches that process, not OLake.
 - [ ] No container holds a name from the table above: `docker ps -a --format '{{.Names}}' | grep -E '^(olake-|temporal)'` prints nothing.
@@ -79,6 +82,10 @@ The `fusion` profile (table maintenance) is not covered here.
    ```
 
    Every setting goes in this file too ([references/settings.md](references/settings.md)), so an upgrade never loses it.
+   Then choose the components in `.env` in the same folder, which every later compose command reads:
+   `printf 'COMPOSE_PROFILES=ingestion\n' > .env`. From v0.10.0 the compose file also holds Fusion (Iceberg
+   compaction, with a Kind cluster and Spark): without a profile it starts both. Fusion too, when the user
+   asks for it: `COMPOSE_PROFILES=ingestion,fusion`.
 4. Start, then wait with the gate:
 
    ```bash
@@ -95,6 +102,7 @@ The `fusion` profile (table maintenance) is not covered here.
 
 - The gate printed `login=200` and `GATE PASS`.
 - Its `image` lines show `<ui-tag>` and `<worker-tag>`.
+- Hand over: the UI at http://localhost:8000, login `admin` / `password` (tell the user to change it), the stack's folder, and the next step: sources, destinations and jobs with `olake-ui-manage`.
 
 ## Upgrade
 
@@ -147,3 +155,4 @@ docker compose -f docker-compose-v1.yml -f compose.override.yml down -v   # also
 - Keep settings in `compose.override.yml`, never in the downloaded compose file.
 - Set the encryption key before the first source is created, and never change it afterwards (settings).
 - Ask before `down -v`, and before stopping or removing a container this stack did not create.
+- A skill or tool the task needs is missing (for example Docker, or `olake-ui-manage`): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin; without it, skills come from `npx skills add datazip-inc/ai-skills -g -y --skill <skills>` and tools from their install page. Never leave the install to the user when you can run it.

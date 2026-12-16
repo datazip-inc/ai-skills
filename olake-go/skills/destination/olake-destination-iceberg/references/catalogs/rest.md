@@ -16,7 +16,7 @@ some fields for you.
 | `no_identifier_fields` | no | `true` for catalogs that reject identifier fields. |
 
 Local POC catalog: [../../assets/rest-minio/docker-compose.yml](../../assets/rest-minio/docker-compose.yml)
-runs `tabulario/iceberg-rest` with a SQLite catalog in the `catalog-data` volume, on MinIO bucket
+runs `tabulario/iceberg-rest` with its catalog in Postgres (`catalog-db-data` volume), on MinIO bucket
 `warehouse`. Tables survive `docker compose restart` and `down`; `down -v` deletes them.
 
 Check the catalog by hand (read-only):

@@ -49,7 +49,8 @@ Ask only for what is missing. Never echo a key back.
 | `iceberg_s3_path` | `s3://warehouse/olake` | User. Bucket must exist. |
 | `s3_endpoint` | `http://minio:9000` | MinIO only. Leave out for AWS S3. |
 | `aws_region`, `aws_access_key`, `aws_secret_key` | `us-east-1`, `<ACCESS_KEY>`, `<SECRET_KEY>` | User. On AWS, leave keys out to use the instance role. |
-| Catalog auth | none, bearer `token`, OAuth2 | User. Fields: [references/catalogs/rest.md](references/catalogs/rest.md). |
+| Which storage? | S3, MinIO, GCS, ADLS | User. Storage guides above. |
+| Catalog auth? | none, bearer `token`, OAuth2 | User. Fields: [references/catalogs/rest.md](references/catalogs/rest.md). |
 
 ## Prerequisites
 
@@ -90,12 +91,14 @@ Ask only for what is missing. Never echo a key back.
    `admin` / `password` are the local stack's fixed keys. For any other setup use the user's values and
    `<ACCESS_KEY>` / `<SECRET_KEY>` placeholders. AWS S3: drop `s3_endpoint`, `s3_path_style`, `s3_use_ssl`.
    Storage notes: [MinIO](../olake-destination-abstract/references/storage/minio.md#iceberg).
-3. `check --destination` (`olake-protocol` step 2). It creates a `test_olake` namespace and table.
+3. `check --destination` (`olake-protocol` step 3). It creates a `test_olake` namespace and table.
 4. Discover and sync (`olake-protocol`).
 
 ## Where the tables land
 
-- Namespace: `destination_database` from `discover`, reformatted: `<source>_<database>_<schema>`.
+- Namespace: `destination_database` from `discover`, reformatted: `<prefix>_<database>_<schema>`. The
+  prefix is the source type in the CLI (`--destination-database-prefix` changes it); the OLake UI passes
+  the job name, so job `pg_shop` puts Postgres `shop.public` in `pg_shop_shop_public`.
   `iceberg_db` is used only when `destination_database` is empty. For example:
 
   | Source | Namespace |
@@ -127,6 +130,9 @@ python3 scripts/verify_iceberg.py http://localhost:8181 postgres_shop_public    
   `WHERE _op_type <> 'd'`. Local stack: start the bundled Trino with `--profile query`
   ([references/query-engines.md](references/query-engines.md)).
 - Glue and other non-REST catalogs: query with an engine; the script reads REST catalogs only.
+- Hand the user the engine and queries for their catalog: [references/query-engines.md](references/query-engines.md#engine-per-catalog).
+  Local stack: the files are in the MinIO console, http://localhost:9001 (`admin` / `password`),
+  bucket `warehouse`, folder `<namespace>/<table>/data`.
 
 ## Common errors
 

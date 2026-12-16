@@ -21,12 +21,15 @@ Every curl call to the OLake UI API in a skill (its Markdown or scripts) sends t
 directly or through a `-K` curl config, so OLake counts the work as agent-driven.
 Every `docker run` that names an olakego/source- image on its line, or sits in a shell script that names one
 outside a comment, passes `-e IS_AI_AGENT=true`.
+Every plugin.json has a MAJOR.MINOR.PATCH `version`, and marketplace.json sets none. With --base <ref>
+(CI passes the PR's base branch), a plugin whose files changed since <ref> must have a higher version.
 Exits 1 on any error.
 """
 
 import json
 import posixpath
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,6 +46,7 @@ SINCE_RE = re.compile(
     r"(?i)\b(?:from|since|before|below|older than|minimum|at least)\s+(?:\w+\s+){0,2}v\d+\.\d+\.\d+"
     r"|v\d+\.\d+\.\d+\s+or\s+(?:later|newer)"
 )
+SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 STATUSES = {"stable", "experimental"}
 REQUIRED_SECTIONS = [
@@ -158,10 +162,15 @@ def npx_finds(skill_dir, plugin_skills, npx_dirs):
 def check_plugin(plugin_dir, skill_dirs, draft_dirs, npx_dirs, in_marketplace):
     manifest = plugin_dir / ".claude-plugin" / "plugin.json"
     try:
-        listed = json.loads(manifest.read_text(encoding="utf-8")).get("skills", [])
+        data = json.loads(manifest.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         error(manifest, f"cannot read: {exc}")
         return
+    listed = data.get("skills", [])
+    # Claude Code updates a plugin only when this version changes: every change to the plugin bumps it
+    # (check_version_bumps enforces that against the base branch).
+    if not SEMVER_RE.match(str(data.get("version", ""))):
+        error(manifest, "\"version\" must be set as MAJOR.MINOR.PATCH, e.g. \"0.1.0\"")
     listed_dirs = set()
     plugin_skills = (plugin_dir / "skills").resolve() if in_marketplace else None
     for entry in listed:
@@ -195,6 +204,9 @@ def check_marketplace():
         return []
     listed = []
     for plugin in plugins:
+        if "version" in plugin:
+            # plugin.json wins without a warning when both are set, so a second copy only drifts.
+            error(manifest, f"plugin '{plugin.get('name')}': set \"version\" in its plugin.json only, not here")
         source = plugin.get("source")
         if not isinstance(source, str):
             continue
@@ -249,7 +261,50 @@ def check_agent_header(plugin_dirs):
                     error(path, f"OLake container without -e IS_AI_AGENT=true: {line.strip()[:120]}")
 
 
+def semver(text):
+    return tuple(int(x) for x in text.split(".")) if SEMVER_RE.match(text or "") else None
+
+
+def check_version_bumps(plugin_dirs, base):
+    """A plugin whose files differ from base must have a higher version than base: Claude Code does not
+    update a plugin whose version stayed the same, so its users would keep the old files."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
+
+    if git("rev-parse", "--verify", "--quiet", base).returncode != 0:
+        error(ROOT, f"--base {base} is not a git ref (CI needs fetch-depth: 0)")
+        return
+    # Compare with where this branch left base, so commits that landed on base since then do not count
+    # as this branch's changes; the working tree is included, so a local run sees uncommitted edits.
+    fork = git("merge-base", base, "HEAD").stdout.strip()
+    if not fork:
+        error(ROOT, f"no common commit with --base {base} (CI needs fetch-depth: 0)")
+        return
+    changed = git("diff", "--name-only", fork).stdout.split()
+    for plugin_dir in plugin_dirs:
+        rel = plugin_dir.relative_to(ROOT).as_posix()
+        manifest = f"{rel}/.claude-plugin/plugin.json"
+        if not any(path.startswith(rel + "/") for path in changed):
+            continue
+        before = git("show", f"{fork}:{manifest}")
+        if before.returncode != 0:
+            continue  # a new plugin
+        try:
+            old = semver(str(json.loads(before.stdout).get("version", "")))
+            new = semver(str(json.loads((ROOT / manifest).read_text()).get("version", "")))
+        except json.JSONDecodeError:
+            continue  # reported by check_plugin
+        if old and new and new <= old:
+            error(ROOT / manifest, f"files of {rel} changed since {base}: bump \"version\" above {'.'.join(map(str, old))}")
+
+
 def main():
+    base = None
+    if len(sys.argv) == 3 and sys.argv[1] == "--base":
+        base = sys.argv[2]
+    elif len(sys.argv) != 1:
+        print("usage: validate.py [--base <git ref>]   (--base: check that changed plugins bump their version)")
+        return 2
     # Plugins listed in the marketplace can sit at any depth (root/olake-dev); the glob also
     # catches a top-level plugin that is not listed yet.
     plugin_dirs = check_marketplace()
@@ -287,6 +342,8 @@ def main():
     check_olake_links()
     check_releases(plugin_dirs)
     check_agent_header(plugin_dirs)
+    if base:
+        check_version_bumps(plugin_dirs, base)
 
     if errors:
         print("\n".join(errors))

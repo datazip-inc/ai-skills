@@ -1,4 +1,4 @@
-# Local Iceberg destination for a POC: REST catalog + MinIO. Not for production.
+# Local Iceberg destination for a POC: REST catalog (on Postgres) + MinIO. Not for production.
 # Start: docker compose up -d   Stop: docker compose down   Wipe data: docker compose down -v
 # Run OLake with --network olake-poc and use the service names (iceberg-rest, minio) in destination.json.
 # Host ports are only for you (MinIO console, curl); change them if taken: MINIO_PORT=19000 docker compose up -d
@@ -40,13 +40,30 @@ services:
       "
     restart: "no"
 
+  # Catalog store. SQLite locks when several streams commit at once (SQLITE_BUSY, then a failed sync).
+  catalog-db:
+    image: postgres:16-alpine
+    container_name: olake-catalog-db
+    environment:
+      POSTGRES_USER: iceberg
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: iceberg
+    volumes:
+      - catalog-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "iceberg", "-d", "iceberg"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   iceberg-rest:
     image: tabulario/iceberg-rest:1.6.0
     container_name: olake-iceberg-rest
-    user: root # the catalog database lives in the catalog-data volume, owned by root
     depends_on:
       mc:
         condition: service_completed_successfully
+      catalog-db:
+        condition: service_healthy
     environment:
       AWS_ACCESS_KEY_ID: admin
       AWS_SECRET_ACCESS_KEY: password
@@ -55,11 +72,11 @@ services:
       CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
       CATALOG_S3_ENDPOINT: http://minio:9000
       CATALOG_S3_PATH__STYLE__ACCESS: "true"
-      CATALOG_URI: jdbc:sqlite:file:/catalog/iceberg_catalog.db
+      CATALOG_URI: jdbc:postgresql://catalog-db:5432/iceberg
+      CATALOG_JDBC_USER: iceberg
+      CATALOG_JDBC_PASSWORD: password
     ports:
       - "${REST_PORT:-8181}:8181"
-    volumes:
-      - catalog-data:/catalog
 
   # Query engine for the synced tables. Start with: docker compose --profile query up -d
   # Query: docker exec -it olake-trino trino --catalog iceberg
@@ -91,7 +108,7 @@ configs:
 
 volumes:
   minio-data:
-  catalog-data:
+  catalog-db-data:
 
 networks:
   default:

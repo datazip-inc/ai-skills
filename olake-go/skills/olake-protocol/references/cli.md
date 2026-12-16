@@ -77,7 +77,8 @@ olake sync --config /mnt/config/source.json --destination /mnt/config/destinatio
   --selected-streams /mnt/config/selected_streams.json \
   --state /mnt/config/state.json
 
-# Delete destination data and state for the selected streams (destructive: confirm first)
+# Delete destination data and state for the selected streams (destructive: confirm first).
+# Run it through run_sync.sh --stages clear-destination [--only <ns.stream>], which fills the secrets.
 olake clear-destination --destination /mnt/config/destination.json \
   --available-streams /mnt/config/available_streams.json \
   --selected-streams /mnt/config/selected_streams.json \

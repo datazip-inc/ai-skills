@@ -10,6 +10,22 @@ metadata:
 Base skill for every OLake run. It collects what the user wants, runs the basic path and loads the
 source, destination and deploy skills for the details.
 
+## Pick the skill
+
+This skill runs OLake with the CLI (one Docker container per stage). Another task: load its skill.
+
+| Task | Skill | Plugin |
+| --- | --- | --- |
+| Run with the CLI or Docker: POC, sync, rerun, schedule from cron | this skill | `olake-go` |
+| Install, configure or upgrade the OLake UI with docker compose | `olake-ui-deploy` | `olake-ui` |
+| Sources, destinations, jobs and syncs in the OLake UI or its API | `olake-ui-manage` | `olake-ui` |
+| Sources, destinations and jobs as code: GitOps, file mode on compose, ConfigMaps on Kubernetes, Argo CD | `olake-ui-gitops` | `olake-ui` |
+| OLake on Kubernetes with the Helm chart | `olake-helm-deploy` | `olake-helm` |
+| An error, a failed run or a pasted log | `olake-troubleshoot` | `olake-go` |
+
+- GitOps in OLake: the UI reads sources, destinations and jobs from files or ConfigMaps. Never build a flow by hand (a CronJob, manifests, a script) for a task in this table.
+- Skill not in your skill list: install it yourself after one question ([references/install.md](references/install.md#skills)).
+
 ## When to use
 
 - The user wants to set up or try OLake, or replicate a database or stream into Iceberg or Parquet.
@@ -18,14 +34,40 @@ source, destination and deploy skills for the details.
 
 ## Inputs to collect
 
-Ask only for what is missing. Check the combination against
-[references/compatibility-matrix.md](references/compatibility-matrix.md) before going further.
+Ask one question at a time, never a list in text, through your question tool for every question, a
+blocker too ("Postgres is not running: start `<container>`?"), when you have one (Claude Code:
+`AskUserQuestion`); without one, one short question per message. A free-text field gets 2 or 3 suggested
+values as options (`us-east-1`; `host.docker.internal`), and the user types any other value in the
+free-text answer. Never ask a secret's value there: that answer is not hidden and stays in the
+conversation; ask only how to give secrets (question 6). Ask only for what is missing.
+
+1. Source type.
+2. Destination: the local test stack (REST catalog, MinIO and Trino on this machine, nothing to set up),
+   the user's own Iceberg catalog, or Parquet. The local stack needs no more destination questions.
+3. Structure questions: the rows of the driver and destination skill's **Inputs to collect** table whose
+   input is a question (ends in `?`: hosting, SSL, CDC, catalog, storage, auth). Each answer picks the
+   config's shape. A question tool takes at most 4 options: offer the 3 most common and free text.
+4. Write `source.json` and `destination.json` now (step 1), in the config folder (suggest
+   `<project folder>/olake-run/`, ask only to confirm), from the answers so far: every field still open
+   as a `<UPPER_CASE>` placeholder (`"host": "<HOST>"`), every secret as `${NAME}`.
+5. Open fields, one per question: values found on this machine (running containers, earlier configs) and
+   the table's example as options; write each answer into the config. A user who would rather fill the
+   file gets its path and fields, and you wait. `run_sync.sh` refuses a config with a `<...>` placeholder.
+6. Secrets, after the open fields. Write `<CONFIG_DIR>.secrets.env` with one empty `NAME=`
+   line per secret, `chmod 600` it, then ask "How do you want to give `<NAMES>`?" with your question tool,
+   never as text. Options: "Run secrets.sh in your terminal (Recommended)": hidden input; "Paste them
+   here": the chat keeps them; "Fill the file yourself". On the first or third, give the absolute command
+   `${CLAUDE_SKILL_DIR}/scripts/secrets.sh <CONFIG_DIR>` (outside Claude Code: this SKILL.md's folder) or
+   the file path, wait until done, then check with [scripts/secrets.sh](scripts/secrets.sh) `<CONFIG_DIR> --list` (names only).
+7. Streams and sync mode per stream: after discover (step 5). Default `full_refresh`.
+
+Check the combination against [references/compatibility-matrix.md](references/compatibility-matrix.md).
 
 | Input | Example | Where it comes from |
 | --- | --- | --- |
-| Run mode | `cli` | This release covers the CLI only. If the user asks for the OLake UI, say these skills do not cover it yet and point to https://olake.io/docs. |
+| Run mode | `cli`, `ui-compose`, `ui-helm`, `gitops` | User. This skill runs `cli`; for the others load the skill in [Pick the skill](#pick-the-skill). |
 | Source type | `postgres` | One of `postgres mysql mongodb mssql oracle db2 s3 kafka`. |
-| Source connection | host, port, database, user, password | User, in any form. Field list in the driver skill. You write the password into a secrets file (step 1), never into a command. |
+| Source connection | host, port, database, user, password | User, in any form, or a filled template (question 5). Field list in the driver skill. The password goes in the secrets file (step 1), never in a command. |
 | Destination type | `iceberg` or `parquet` | User. |
 | Catalog and storage (Iceberg) | REST catalog on MinIO | User. Field list in the destination skill. |
 | Streams | `public.orders` | User, after discover. |
@@ -35,7 +77,9 @@ Ask only for what is missing. Check the combination against
 
 ## Prerequisites
 
-- [ ] Docker is installed and running: `docker info` succeeds.
+- [ ] Skills current: run `scripts/check_update.py` ([install.md](references/install.md#updates)); the plugin's hook already does.
+- [ ] Docker is installed and running: `docker info` succeeds. Not installed: install it after one
+      question to the user ([references/install.md](references/install.md#tools)).
 - [ ] The source and destination are reachable from where the containers run. From a container,
       `localhost` is the container itself; use the host name or `host.docker.internal`.
 - [ ] Source prerequisites done (CDC settings, grants): follow the driver skill.
@@ -49,19 +93,19 @@ destination. Full commands and mount rules: [references/cli.md](references/cli.m
 1. Create the config folder and write `source.json` and `destination.json` in it. Get the fields from
    the driver and destination skills. The user gives the connection details in any form (plain text, a
    URL, a pasted config); you turn them into these files. Never ask the user to write a file or use a
-   format.
+   format. A user who prefers to fill a template gets one with `<UPPER_CASE>` placeholders
+   ([Inputs to collect](#inputs-to-collect), question 5).
    - Write every secret as a `${NAME}` placeholder, for example `"password": "${OLAKE_SOURCE_PASSWORD}"`.
-   - Write the values to `<CONFIG_DIR>.secrets.env`, next to the config folder and not in it, with your
-     file-write tool, not a shell command. Then `chmod 600` it. One `NAME=value` per line: the value is
-     everything after the first `=`, as is, spaces included. Leave it unquoted; no escapes or multi-line
-     values. One pair of matching outer quotes is removed, so a value that itself starts and ends with
-     the same quote needs one more pair around it. The config folder is mounted into the container and is what users zip or commit with the
-     logs, so `run_sync.sh` refuses a secrets file inside it.
+   - Values pasted in chat go to `<CONFIG_DIR>.secrets.env`, next to the config folder (`run_sync.sh`
+     refuses one inside it: the folder is mounted and shared), written with your file-write tool, then
+     `chmod 600`. One `NAME=value` per line, the value as is after the first `=`, unquoted, one line.
+     One pair of matching outer quotes is removed: a value that has them needs one more pair.
+   - Run `scripts/secrets.sh` yourself only with `--list` (your shell has no keyboard). `run_sync.sh` names an empty value.
    - `run_sync.sh --secrets <CONFIG_DIR>.secrets.env` fills the placeholders for each run; the configs
      keep the placeholders. Never read the file back, print a value or put one in a command.
    - When the user pasted a secret in the chat, tell them it stays in the chat history, and to rotate it if that matters.
 
-Steps 2 to 7 use [scripts/run_sync.sh](scripts/run_sync.sh). It runs the stage, keeps the full log in
+Steps 2 to 8 use [scripts/run_sync.sh](scripts/run_sync.sh). It runs the stage, keeps the full log in
 the config folder (`<stage>.log`), prints a short summary, and on failure prints the matching error
 rows from every skill. Add `--secrets <CONFIG_DIR>.secrets.env` when the configs hold placeholders,
 `--tag <tag>` for another release, `--network <name>` for services in a Docker network, and
@@ -81,17 +125,33 @@ container without `--env`. The raw `docker run` commands: [references/cli.md](re
    gets. Field reference: [references/streams.md](references/streams.md). Do not edit
    `available_streams.json`. Read the file back after the edit and confirm the value is there before you
    tell the user it is set.
-6. Sync: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages sync`. It prints the records read.
-7. Rerun for `incremental` and `cdc` streams: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages sync --state`.
+6. Sync: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages sync`. It prints the records read and
+   the destination tables (`<namespace>.<table>`).
+7. Verify and hand over. Run the checks in [Verify](#verify) yourself. Then give the user this, with the
+   real names, never a template:
+   - Where the data is: destination, catalog, namespace and tables.
+   - Row counts per table: source and destination side by side.
+   - How to look at it themselves: the engine to open, the command that opens it, and three queries for
+     one of their tables: list the tables, count live rows, count by `_op_type`. Engine per catalog and
+     the queries: `olake-destination-iceberg` (references/query-engines.md) or the Verify section of
+     `olake-destination-parquet`.
+   - Local test stack: offer to start Trino (`--profile query`, 2 GB memory) and, on yes, start it and
+     run the queries. Also give the MinIO console, http://localhost:9001 (user `admin`, password
+     `password`, the stack's fixed POC keys): bucket `warehouse`, folder `<namespace>/<table>/data`.
+   - Then the rerun command (step 8) with absolute paths, and for `cdc` how to see a change: insert a
+     row, rerun, count again.
+8. Rerun for `incremental` and `cdc` streams: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages sync --state`.
    Without `--state` the sync starts over. Details: [references/state.md](references/state.md).
 
 ## Verify
 
-- The sync log ends without a `fatal` or `error` line, and `stats.json` in the config folder shows
-  `Synced Records` greater than 0.
+- `run_sync.sh` prints `ok   sync` and `Total records read` greater than 0 (from the sync log;
+  `stats.json` is not always left in the config folder).
 - `state.json` exists in the config folder after a sync with `incremental` or `cdc` streams.
 - The destination table exists and its row count matches the source:
-  run `SELECT COUNT(*)` on the source table and the verify query from the destination skill.
+  run `SELECT COUNT(*)` on the source table and the verify query from the destination skill. Without a
+  client on this machine, run one in a container (`docker exec <db container> psql ...`, or
+  `docker run --rm postgres:16 psql ...`) instead of installing it.
 - For `cdc`: insert one row in the source, rerun with `--state`, and confirm the count rises by one.
 
 ## Common errors
@@ -113,7 +173,7 @@ Everything else: load `olake-troubleshoot`.
   `--skills-dir <clone folder>` when you read the skills from a clone). It writes an OLake block
   to the project's `AGENTS.md` (replacing an earlier one) and makes `CLAUDE.md` import it. Tell the user
   which files it wrote.
-- Schedule the sync: run the step 7 command from cron or any scheduler, always with `--state`.
+- Schedule the sync: run the step 8 command from cron or any scheduler, always with `--state`.
 - Tune sync modes, cursors or CDC: `olake-driver-abstract` and the driver skill.
 - Partitioning, normalization or delete formats: `olake-destination-abstract` and the destination skill.
 - Every CLI flag: [references/flags.md](references/flags.md).
@@ -123,13 +183,16 @@ Everything else: load `olake-troubleshoot`.
 
 - Write secrets as `${NAME}` placeholders in the configs, with the values in `<CONFIG_DIR>.secrets.env` (step 1).
   Show `<PASSWORD>`-style placeholders to the user. Never print, log or echo a secret.
-- Confirm with the user before `clear-destination`: it deletes destination data and state for the
-  selected streams.
+- Confirm with the user before `clear-destination`: it deletes destination data and state. Run it with
+  `scripts/run_sync.sh <source> <CONFIG_DIR> --stages clear-destination [--only <ns.stream>,...]`.
 - Tell the user before a `full_refresh` rerun: it drops and rewrites the destination table.
 - Do not delete or hand-edit `state.json`. To restart a stream, use `clear-destination`.
 - Use released images (`olakego/source-<source>:<tag>`), not source builds.
 - Pass `-e IS_AI_AGENT=true` to every OLake container you start (`run_sync.sh` does). It only marks the
   run as agent-driven in OLake's anonymous usage stats.
+- A skill or a tool the task needs is missing: ask once, then install it yourself
+  ([references/install.md](references/install.md)). Never leave the install to the user when you can
+  run it, and never build by hand what a skill covers.
 - Run `scripts/run_sync.sh` as it is: do not copy or edit it. Its options cover container variables
   (`--env`), secrets (`--secrets`), the tag and the network. A copy loses `IS_AI_AGENT` and the error
   matching.

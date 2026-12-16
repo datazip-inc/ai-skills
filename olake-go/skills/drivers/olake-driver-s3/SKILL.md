@@ -22,9 +22,11 @@ Ask only for what is missing. Never echo a password or key back.
 
 | Input | Example | Where it comes from |
 | --- | --- | --- |
+| AWS S3 or MinIO (S3-compatible)? | AWS / MinIO | User. MinIO: set `endpoint`. |
+| Instance role or access keys? | role / keys | User. Role: leave the keys out. |
 | `bucket_name`, `region` | `my-bucket`, `us-east-1` | User |
 | `path_prefix` | `exports/` | User. Each first-level folder under it becomes one stream. |
-| `file_format`, `compression` | `csv`, `none` | User. `csv`, `json`, `parquet` or `xml`; `none`, `gzip` or `zip`. |
+| File format and compression? | `csv`, `none` | User. `csv`, `json`, `parquet` or `xml`; `none`, `gzip` or `zip`. |
 | `access_key_id`, `secret_access_key` | `<ACCESS_KEY>`, `<SECRET_KEY>` | User. Leave out to use the instance role. |
 | `endpoint` | `http://minio:9000` | MinIO or other S3-compatible storage only. |
 
@@ -40,7 +42,7 @@ Ask only for what is missing. Never echo a password or key back.
    [references/config.md](references/config.md).
 2. `check` the source, then `discover` (`olake-protocol` steps 2 to 4).
 3. In `selected_streams.json`, set the sync mode per stream.
-4. Sync, then rerun with `--state` (`olake-protocol` steps 6 and 7).
+4. Sync, then rerun with `--state` (`olake-protocol` steps 6 and 8).
 
 ```json
 {

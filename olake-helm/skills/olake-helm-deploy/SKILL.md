@@ -22,12 +22,14 @@ The `fusion` add-on (table maintenance) and Elasticsearch for Temporal are off b
 - The OLake pods do not come up, or the UI cannot be reached.
 - Not covered:
   - sources, destinations, jobs and syncs: `olake-ui-manage`, in the `olake-ui` plugin of this marketplace (`/plugin install olake-ui@olake-ai-skills`); it works the same on Kubernetes once the UI is reachable on `localhost:8000`.
-  - docker compose: `olake-ui-deploy`, in the same `olake-ui` plugin.
+    Docker compose: `olake-ui-deploy`, same plugin.
   - testing OLake code changes: `olake-e2e-test`, in the `olake-dev` plugin.
   - why a task failed, hangs or waits (its steps, time limits, retries, the worker's failure messages): [references/task-lifecycle.md](references/task-lifecycle.md).
   - GitOps manifests (labelled ConfigMaps and Secrets for sources, destinations and jobs): `olake-ui-gitops`, in the `olake-ui` plugin; turning GitOps on is in [references/values.md](references/values.md), GitOps.
 
 ## Inputs to collect
+
+Ask one question at a time (the cluster first), showing the defaults; never this table as a list.
 
 | Input | Default |
 | --- | --- |
@@ -185,14 +187,12 @@ For a failed, hanging or waiting task, start with the worker's own message: [ref
 | `x509: certificate signed by unknown authority` in the UI or worker log | A TLS-inspecting proxy | Custom CA in [references/values.md](references/values.md) |
 | `curl: (7) Failed to connect to localhost port 8000` | The port-forward stopped, usually because the UI pod restarted | Start it again |
 
-## Next
-
-- Create sources, destinations and jobs: `olake-ui-manage` (plugin `olake-ui`).
-- Manage them from git: `olake-ui-gitops` (plugin `olake-ui`).
-
 ## Rules
 
 - Confirm the cluster context with the user before the first `helm` or `kubectl` call, and use only the pinned kubeconfig of step 1.
 - Keep every setting in the values file, and pass that file on every `helm upgrade`.
 - Set the encryption key before the first source is created, and never change it afterwards ([references/values.md](references/values.md)).
 - Ask before uninstalling, before `uninstall.sh`, and before deleting a PVC: each one can delete every job and its state.
+- A skill or tool the task needs is missing (for example `helm`, `kubectl`, `kind`, or `olake-ui-manage` for the jobs): ask once, then install it yourself.
+  Commands: `olake-protocol` references/install.md in the `olake-go` plugin; without it, skills come from `npx skills add datazip-inc/ai-skills -g -y --skill <skills>` and tools from their install page.
+  Never leave the install to the user when you can run it.
