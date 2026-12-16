@@ -11,6 +11,8 @@
 {"prompt": "Explain Iceberg snapshot expiry", "setup": "none", "expect": null}
 {"prompt": "Tune my Postgres autovacuum settings", "setup": "none", "expect": null}
 {"prompt": "Set up a Kafka consumer in Go", "setup": "none", "expect": null}
+{"prompt": "My Airflow pipeline writes Parquet to S3 and the files are too small", "setup": "none", "expect": null}
+{"prompt": "Fix the Kafka to Iceberg sync in my Flink job", "setup": "none", "expect": null}
 {"prompt": "Change the sync mode of the orders table to cdc", "setup": "configured", "expect": "olake-protocol"}
 {"prompt": "Why is my table not partitioned by created_at?", "setup": "configured", "expect": "olake-protocol"}
 {"prompt": "Add the customers table to streams.json and sync it", "setup": "configured", "expect": "olake-protocol"}

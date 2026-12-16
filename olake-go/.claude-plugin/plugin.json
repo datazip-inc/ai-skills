@@ -1,13 +1,15 @@
 {
   "name": "olake-go",
-  "version": "0.1.1",
-  "description": "Run OLake end to end: deploy, connect sources and destinations, sync, verify and troubleshoot.",
+  "displayName": "OLake",
+  "version": "0.1.2",
+  "description": "Replicate databases, Kafka and S3 to Apache Iceberg or Parquet with OLake: connect a source and a destination, sync, verify the data and troubleshoot a failed run.",
   "author": {
     "name": "Datazip",
     "url": "https://github.com/datazip-inc"
   },
   "homepage": "https://olake.io",
   "repository": "https://github.com/datazip-inc/ai-skills",
+  "license": "Apache-2.0",
   "documentationUrl": "https://olake.io/docs",
   "supportUrl": "https://github.com/datazip-inc/ai-skills/issues",
   "privacyPolicyUrl": "https://olake.io/privacy-policy",

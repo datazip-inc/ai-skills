@@ -77,7 +77,7 @@ fi
 
 if [[ -z $TAG ]]; then TAG=$("$(dirname "$0")/olake_tag.sh") || exit 2; fi
 IMAGE=olakego/source-$SOURCE:$TAG
-# IS_AI_AGENT=true: OLake reports the run as agent-driven (is_ai_agent) in its anonymous usage stats.
+# IS_AI_AGENT=true: OLake reports the run as agent-driven (is_ai_agent) in its usage stats.
 RUN=(docker run --rm -e IS_AI_AGENT=true ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} -v "$DIR:/mnt/config")
 [[ -n $NETWORK ]] && RUN+=(--network "$NETWORK")
 

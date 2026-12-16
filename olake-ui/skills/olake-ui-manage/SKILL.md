@@ -9,7 +9,7 @@ metadata:
 
 `${CLAUDE_SKILL_DIR}` in this skill and its references is this skill's folder; outside Claude Code, use the folder this SKILL.md is in.
 
-The stack must already be running and reachable: `olake-ui-deploy` (this plugin) sets it up with docker compose; on Kubernetes, `olake-helm-deploy` in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`) installs it and port-forwards the UI to `localhost:8000`.
+The stack must already be running and reachable: `olake-ui-deploy` (this plugin) sets it up with docker compose; on Kubernetes, `olake-helm-deploy` in the `olake-helm` plugin (`/plugin install olake-helm`) installs it and port-forwards the UI to `localhost:8000`.
 Every call, body and server rule is in [references/api.md](references/api.md).
 What each change does to running syncs, sync state, the schedule and the destination tables is in [references/behaviours.md](references/behaviours.md): read it before changing or deleting anything that has synced.
 How a task flows from the API to the driver, and where its files land: `references/architecture.md` of the `olake-ui-deploy` skill (this plugin); without that skill, [references/api.md](references/api.md) has what this skill needs: the job folder is named after the SHA-256 of the workflow ID.
@@ -22,7 +22,7 @@ How a task flows from the API to the driver, and where its files land: `referenc
 - A test connection, discover or sync fails in OLake UI.
 - Not covered: installing or upgrading the stack (`olake-ui-deploy`, this plugin), Kubernetes deployment (`olake-helm-deploy`, plugin `olake-helm`), GitOps manifests (`olake-ui-gitops`, this plugin), and testing OLake code changes (`olake-e2e-test`, plugin `olake-dev`).
 - Also not covered: what a source's or destination's config keys mean, which sync mode to pick, and driver or writer errors.
-  Those are in the `olake-go` plugin of this marketplace (`/plugin install olake-go@olake-ai-skills`): `olake-driver-postgres` and the other `olake-driver-*` skills, `olake-destination-iceberg`, and `olake-troubleshoot` for a failing sync.
+  Those are in the `olake-go` plugin (`/plugin install olake-go`): `olake-driver-postgres` and the other `olake-driver-*` skills, `olake-destination-iceberg`, and `olake-troubleshoot` for a failing sync.
   Without that plugin, use the `title` and `description` of each key in the spec's JSON schema (step 3), and do not guess a key's meaning beyond them.
 
 ## Inputs to collect
@@ -102,7 +102,7 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
 
 ## Logs of a run
 
-What the worker's lines and failure messages mean: `references/task-lifecycle.md` of the `olake-helm-deploy` skill, in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
+What the worker's lines and failure messages mean: `references/task-lifecycle.md` of the `olake-helm-deploy` skill, in the `olake-helm` plugin (`/plugin install olake-helm`): the steps of a task, its time limits and retries, and the worker's failure messages; the same worker runs on docker compose.
 
 ```bash
 curl -s -K ~/olake/api/olake.curl -d '{"file_path":"<file_path of the run>"}' \
@@ -144,4 +144,5 @@ Each change below can cancel a running sync or clear tables: [references/behavio
 - Keep request bodies, which hold credentials, in the private work folder, and never print them.
 - Ask before clear destination, deleting a job, or changing streams of a job that has synced: each drops synced data or state.
 - Ask before updating a source or destination while a job that uses it is syncing: the update cancels that sync.
-- A skill or tool the task needs is missing (for example `olake-go` for the destination queries, `olake-ui-deploy` when no stack runs): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin; without it, skills come from `npx skills add datazip-inc/ai-skills -g -y --skill <skills>` and tools from their install page. Never leave the install to the user when you can run it.
+- A tool the task needs is missing (for example Docker): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin, or the tool's install page. Never leave that to the user when you can run it.
+- A skill the task needs is missing (for example `olake-destination-iceberg` for the queries): the user installs its plugin with `/plugin install <plugin>`. Tell them once; never install or download a skill yourself.

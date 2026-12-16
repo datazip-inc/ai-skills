@@ -26,8 +26,7 @@ All notable changes to the OLake agent skills. Versions match `version` in
   GitHub. After a no, the agent does not ask again in that session.
 - `skills.sh.json`: `npx skills add` installs every skill, the driver and destination skills included;
   `validate.py` fails on a plugin.json skill it would miss or a draft it would install.
-- `olake_init.sh` writes the same rules as `AGENT_SETUP.md`, and does nothing in a checkout of OLake's own
-  repos.
+- `olake_init.sh` does nothing in a checkout of OLake's own repos.
 - `AGENTS.md` and `CLAUDE.md`, so a cloned repo works without install.
 - Activation eval prompts in `olake-go/evals/activation/`.
 - Tools: `validate.py`, `check_links.py`, `measure_tokens.py`, `gen_matrix.py`, `gen_config_refs.py`.
@@ -40,6 +39,8 @@ All notable changes to the OLake agent skills. Versions match `version` in
   "v1.3.0 or later"); `validate.py` fails on any other mention.
 - `plugin.json` directory fields: `documentationUrl`, `supportUrl`, `privacyPolicyUrl`.
 - Apache-2.0 licence.
+- `olake-go`, `olake-ui` and `olake-helm`: a README, an icon, a display name and the directory fields in
+  `plugin.json`, for a listing in Claude's plugin directory.
 
 ### Changed
 
@@ -48,6 +49,13 @@ All notable changes to the OLake agent skills. Versions match `version` in
 - `upserts-and-deletes.md`: the engine and delete-format matrix comes from `spec
   --available-query-engines` of the running image instead of a table in the skill.
 
+- A missing skill: the agent tells the user which plugin to install, and no longer runs `npx skills add`,
+  pulls a clone or reads skills from GitHub, in the skills and in the block `olake_init.sh` writes. It still
+  installs missing tools after one question.
+- Hook: a prompt about Iceberg or Parquet that does not mention OLake no longer triggers it.
+- `check_update.py` skips a plugin from another marketplace, such as Claude's plugin directory.
+- `install.md` no longer has the agent edit `~/.claude/settings.json` to turn on auto-update.
+- `/olake-poc` asks before it writes the OLake block to the project's `AGENTS.md`.
 - Layout: `olake-go/skills/<group>/<skill>/`; `olake-ui/` and `olake-helm/` are placeholders.
 - Links to the olake repo point to `master`.
 

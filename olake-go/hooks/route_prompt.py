@@ -23,11 +23,8 @@ import tempfile
 import time
 
 OLAKE = re.compile(r"\bolake\b", re.I)
-LAKE = re.compile(r"\b(iceberg|parquet|lakehouse)\b", re.I)
-MOVE = re.compile(r"\b(sync\w*|replicat\w*|ingest\w*|cdc|backfill|pipeline)\b", re.I)
-SOURCE = re.compile(r"\b(postgres\w*|mysql|mongo\w*|mssql|sql server|oracle|db2|kafka|s3)\b", re.I)
 # Lines only OLake logs and outputs hold, so a pasted log counts as OLake without the word.
-OLAKE_LOG = re.compile(r"connectionStatus|olakego/|\b_olake_\w+|Total records read|selected_streams\.json")
+OLAKE_LOG = re.compile(r"olakego/|\b_olake_\w+|Total records read: \d+ \| Total bytes read|selected_streams\.json")
 ERROR = re.compile(
     r"\b(errors?|fail(s|ed|ing|ure)?|fatal|exceptions?|panic|traceback|stack ?trace)\b|\"level\":\"(error|fatal)\"",
     re.I,
@@ -42,8 +39,7 @@ CONFIG = re.compile(
 
 HINT = (
     "This conversation is about OLake. Load the olake-protocol skill with your skill tool first; it routes to the source, "
-    "destination, UI, GitOps and Helm skills. When it names a skill that is not in your skill list, install it yourself "
-    "after one question to the user, as its references/install.md says. For an error or a pasted log, load olake-troubleshoot."
+    "destination, UI, GitOps and Helm skills. For an error or a pasted log, load olake-troubleshoot."
 )
 SETUP_HINT = (
     "This folder holds an OLake setup ({where}). For questions about it (streams, sync modes, destination "
@@ -70,9 +66,7 @@ COMPOSE_RE = re.compile(r"^(docker-)?compose[\w.-]*\.ya?ml$")
 
 
 def matches(prompt: str) -> bool:
-    if OLAKE.search(prompt) or OLAKE_LOG.search(prompt):
-        return True
-    return bool(LAKE.search(prompt) and (MOVE.search(prompt) or SOURCE.search(prompt)))
+    return bool(OLAKE.search(prompt) or OLAKE_LOG.search(prompt))
 
 
 def marker_path(session_id: str, kind: str = "") -> str:

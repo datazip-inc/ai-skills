@@ -11,7 +11,7 @@
     {
       "name": "olake-go",
       "source": "./olake-go",
-      "description": "Run OLake end to end: deploy, connect sources and destinations, sync, verify and troubleshoot."
+      "description": "Replicate databases, Kafka and S3 to Apache Iceberg or Parquet with OLake: connect a source and a destination, sync, verify the data and troubleshoot a failed run."
     },
     {
       "name": "olake-ui",

@@ -29,10 +29,10 @@ When a reconcile runs, what each change does to running syncs and tables, failur
 - Change a managed entity, rotate its credentials, read its status, or force a re-sync.
 - A manifest stays `Pending`, turns `Failed`, or has an `olake-failed-*` pod or container; the user asks about `olake.io` annotations or the `.olake-gitops-state.json` file.
 - Not covered:
-  - installing the stack: `olake-ui-deploy` (this plugin) for docker compose; `olake-helm-deploy` in the `olake-helm` plugin (`/plugin install olake-helm@olake-ai-skills`) for Kubernetes.
+  - installing the stack: `olake-ui-deploy` (this plugin) for docker compose; `olake-helm-deploy` in the `olake-helm` plugin (`/plugin install olake-helm`) for Kubernetes.
   - creating items by hand in the UI or API: `olake-ui-manage` (this plugin).
   - testing OLake code changes: `olake-e2e-test`, in the `olake-dev` plugin.
-  - what a driver's config keys and sync modes mean: the `olake-go` plugin (`/plugin install olake-go@olake-ai-skills`); without it, the `title` and `description` of each key in the spec's JSON schema, and nothing beyond them.
+  - what a driver's config keys and sync modes mean: the `olake-go` plugin (`/plugin install olake-go`); without it, the `title` and `description` of each key in the spec's JSON schema, and nothing beyond them.
 
 ## Inputs to collect
 
@@ -170,4 +170,5 @@ The message of a `Failed` object starts with `non-retryable sync error: `; the t
 - Ask before applying a change to a source, destination, job or streams manifest of a job that has synced or is syncing: it cancels the sync, and a streams change clears tables.
 - Manage an entity in one place: edits in the UI to a managed entity are overwritten (references/behaviours.md).
 - After the first sync of a managed job, hand over as `olake-ui-manage` Verify says: tables, row counts on both sides, the engine and queries.
-- A skill or tool the task needs is missing (for example `olake-ui-deploy` or `olake-helm-deploy` when no stack runs, `kubectl`): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin; without it, skills come from `npx skills add datazip-inc/ai-skills -g -y --skill <skills>` and tools from their install page. Never leave the install to the user when you can run it.
+- A tool the task needs is missing (for example `kubectl`): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin, or the tool's install page. Never leave that to the user when you can run it.
+- A skill the task needs is missing (for example `olake-helm-deploy` when no stack runs on Kubernetes): the user installs its plugin with `/plugin install <plugin>`. Tell them once; never install or download a skill yourself.
