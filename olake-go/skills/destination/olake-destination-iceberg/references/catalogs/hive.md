@@ -48,7 +48,7 @@ Tested with `apache/hive:4.0.0` (embedded Derby) on the POC network. The image s
 docker run -d --name hive-metastore --network olake-poc \
   -e SERVICE_NAME=metastore \
   -e HADOOP_CLASSPATH='/opt/hadoop/share/hadoop/tools/lib/*' \
-  -v "$PWD/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro" \
+  -v "$(pwd)/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro" \
   apache/hive:4.0.0
 ```
 

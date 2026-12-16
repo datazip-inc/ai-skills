@@ -6,8 +6,8 @@
 #
 # Usage: compose-gate.sh <project> <run-dir> [timeout-seconds] [ui-url]
 #   project          the stack's compose project: the stack folder's name, or the name given with -p
-#   run-dir          gets <run-dir>/olake.curl, the curl config every later API call uses with -K (the agent header,
-#                    JSON content type and the session cookie), and the login fills its cookie jar, <run-dir>/cookies.txt
+#   run-dir          gets <run-dir>/olake.curl, the options of every later API call (the agent header, JSON content type
+#                    and the session cookie), and the login fills its cookie jar, <run-dir>/cookies.txt
 #   timeout-seconds  default 180: a start with the images already pulled takes about a minute
 #   ui-url           default http://localhost:8000; pass it when the UI is published on another host port
 # Environment: OLAKE_USERNAME and OLAKE_PASSWORD, the admin login, when it is not the default admin / password.
@@ -102,7 +102,8 @@ printf '%s\n' 'header = "X-OLAKE-AI-AGENT-NAME: ai-skills"' 'header = "Content-T
   "cookie = \"$run_dir/cookies.txt\"" "cookie-jar = \"$run_dir/cookies.txt\"" > "$run_dir/olake.curl"
 code=000
 while :; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -K "$run_dir/olake.curl" -d "$login_body" "$url/login" || true)
+  code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-OLAKE-AI-AGENT-NAME: ai-skills' -H 'Content-Type: application/json' \
+    -b "$run_dir/cookies.txt" -c "$run_dir/cookies.txt" -d "$login_body" "$url/login" || true)
   [ "$code" = 200 ] && break
   [ "$(date +%s)" -ge "$deadline" ] && { echo "GATE FAIL: POST $url/login returned $code"; exit 1; }
   sleep "$poll"

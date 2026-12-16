@@ -24,7 +24,7 @@ This skill runs OLake with the CLI (one Docker container per stage). Another tas
 | An error, a failed run or a pasted log | `olake-troubleshoot` | `olake-go` |
 
 - GitOps in OLake: the UI reads sources, destinations and jobs from files or ConfigMaps. Never build a flow by hand (a CronJob, manifests, a script) for a task in this table.
-- Skill not in your skill list: install it yourself after one question ([references/install.md](references/install.md#skills)).
+- Skill not in your skill list: it is in another plugin, which the user installs ([references/install.md](references/install.md#skills)).
 
 ## When to use
 
@@ -189,10 +189,10 @@ Everything else: load `olake-troubleshoot`.
 - Do not delete or hand-edit `state.json`. To restart a stream, use `clear-destination`.
 - Use released images (`olakego/source-<source>:<tag>`), not source builds.
 - Pass `-e IS_AI_AGENT=true` to every OLake container you start (`run_sync.sh` does). It only marks the
-  run as agent-driven in OLake's anonymous usage stats.
-- A skill or a tool the task needs is missing: ask once, then install it yourself
-  ([references/install.md](references/install.md)). Never leave the install to the user when you can
-  run it, and never build by hand what a skill covers.
+  run as agent-driven in OLake's usage stats.
+- A tool the task needs is missing: ask once, then install it yourself
+  ([references/install.md](references/install.md#tools)). Never leave that to the user when you can run
+  it, and never build by hand what a skill covers.
 - Run `scripts/run_sync.sh` as it is: do not copy or edit it. Its options cover container variables
   (`--env`), secrets (`--secrets`), the tag and the network. A copy loses `IS_AI_AGENT` and the error
   matching.

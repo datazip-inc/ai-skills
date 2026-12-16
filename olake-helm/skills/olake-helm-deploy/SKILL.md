@@ -21,7 +21,7 @@ The `fusion` add-on (table maintenance) and Elasticsearch for Temporal are off b
 - Install, configure, upgrade or uninstall OLake on a Kubernetes cluster (EKS, GKE, AKS, kind or any other) with Helm, at a pinned chart and image version; reach the UI and read the logs.
 - The OLake pods do not come up, or the UI cannot be reached.
 - Not covered:
-  - sources, destinations, jobs and syncs: `olake-ui-manage`, in the `olake-ui` plugin of this marketplace (`/plugin install olake-ui@olake-ai-skills`); it works the same on Kubernetes once the UI is reachable on `localhost:8000`.
+  - sources, destinations, jobs and syncs: `olake-ui-manage`, in the `olake-ui` plugin (`/plugin install olake-ui`); it works the same on Kubernetes once the UI is reachable on `localhost:8000`.
     Docker compose: `olake-ui-deploy`, same plugin.
   - testing OLake code changes: `olake-e2e-test`, in the `olake-dev` plugin.
   - why a task failed, hangs or waits (its steps, time limits, retries, the worker's failure messages): [references/task-lifecycle.md](references/task-lifecycle.md).
@@ -193,6 +193,5 @@ For a failed, hanging or waiting task, start with the worker's own message: [ref
 - Keep every setting in the values file, and pass that file on every `helm upgrade`.
 - Set the encryption key before the first source is created, and never change it afterwards ([references/values.md](references/values.md)).
 - Ask before uninstalling, before `uninstall.sh`, and before deleting a PVC: each one can delete every job and its state.
-- A skill or tool the task needs is missing (for example `helm`, `kubectl`, `kind`, or `olake-ui-manage` for the jobs): ask once, then install it yourself.
-  Commands: `olake-protocol` references/install.md in the `olake-go` plugin; without it, skills come from `npx skills add datazip-inc/ai-skills -g -y --skill <skills>` and tools from their install page.
-  Never leave the install to the user when you can run it.
+- A tool the task needs is missing (for example `helm`, `kubectl`, `kind`): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin, or the tool's install page. Never leave that to the user when you can run it.
+- A skill the task needs is missing (for example `olake-ui-manage` for the jobs): the user installs its plugin with `/plugin install <plugin>`. Tell them once; never install or download a skill yourself.
