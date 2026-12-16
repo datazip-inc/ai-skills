@@ -20,9 +20,9 @@ In Claude Code 2.1.275 or later:
 
 | Command | What it does |
 | --- | --- |
-| `/olake-poc postgres to iceberg` | Sets up a first sync from a source to a destination and checks the data |
-| `/olake-debug <log file>` | Finds why a check, discover or sync failed |
-| `/olake-init` | Adds an OLake section to the project's `AGENTS.md`, so later OLake questions in that folder use these skills |
+| `/olake-go:olake-poc postgres to iceberg` | Sets up a first sync from a source to a destination and checks the data |
+| `/olake-go:olake-debug <log file>` | Finds why a check, discover or sync failed |
+| `/olake-go:olake-init` | Adds an OLake section to the project's `AGENTS.md`, so later OLake questions in that folder use these skills |
 
 ## What you need
 
@@ -45,7 +45,7 @@ In Claude Code 2.1.275 or later:
 
 - Configs, logs, stream lists and sync state, in the folder you choose.
 - Your passwords, in a file next to that folder that only you can read. The configs hold placeholders instead.
-- An OLake section in `AGENTS.md`, `CLAUDE.md` and `.cursor/rules/olake.mdc`, only when you say yes or run `/olake-init`.
+- An OLake section in `AGENTS.md`, `CLAUDE.md` and `.cursor/rules/olake.mdc`, only when you say yes or run `/olake-go:olake-init`.
 - Small marker files in the temp folder and in `~/.cache/olake-skills`, so the hook does not repeat itself.
 
 **Connects to**
@@ -72,7 +72,7 @@ To turn them off, set `TELEMETRY_DISABLED=true` in the shell you start Claude Co
 
 ## When something goes wrong
 
-- Run `/olake-debug` with the log, or ask why the sync failed. Claude matches the log against known OLake errors and their fixes.
+- Run `/olake-go:olake-debug` with the log, or ask why the sync failed. Claude matches the log against known OLake errors and their fixes.
 - `Cannot connect to the Docker daemon`: start Docker.
 - OLake cannot reach a database on your own machine: use `host.docker.internal` as the host, not `localhost`.
 - Documentation: https://olake.io/docs
