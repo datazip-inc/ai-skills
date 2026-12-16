@@ -56,6 +56,8 @@ All notable changes to the OLake agent skills. Versions match `version` in
 - `check_update.py` skips a plugin from another marketplace, such as Claude's plugin directory.
 - `install.md` no longer has the agent edit `~/.claude/settings.json` to turn on auto-update.
 - `/olake-poc` asks before it writes the OLake block to the project's `AGENTS.md`.
+- `install.md` links to Docker's and DuckDB's own Linux install steps, and installs Helm with snap, instead of
+  piping a download into a shell.
 - Layout: `olake-go/skills/<group>/<skill>/`; `olake-ui/` and `olake-helm/` are placeholders.
 - Links to the olake repo point to `master`.
 

@@ -37,11 +37,11 @@ Prefer running a client in a container over installing it when the task needs it
 
 | Tool | Needed for | macOS | Linux (Debian, Ubuntu) |
 | --- | --- | --- | --- |
-| `docker` | every OLake run | `brew install --cask docker`, then `open -a Docker`. The user accepts the license in the window once. | `curl -fsSL https://get.docker.com \| sh` (needs `sudo`), then `sudo usermod -aG docker $USER` |
+| `docker` | every OLake run | `brew install --cask docker`, then `open -a Docker`. The user accepts the license in the window once. | The `apt` steps for the distribution on https://docs.docker.com/engine/install/ (need `sudo`), then `sudo usermod -aG docker $USER` |
 | `python3` | the skill scripts | `brew install python` | `sudo apt-get install -y python3` |
-| `duckdb` | counting Parquet rows | `brew install duckdb` | `curl https://install.duckdb.org \| sh` |
+| `duckdb` | counting Parquet rows | `brew install duckdb` | The Linux command on https://duckdb.org/install |
 | `kubectl` | Kubernetes and Helm | `brew install kubectl` | `sudo snap install kubectl --classic` |
-| `helm` | `olake-helm-deploy` | `brew install helm` | `curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 \| bash` |
+| `helm` | `olake-helm-deploy` | `brew install helm` | `sudo snap install helm --classic` |
 | `kind` | a local Kubernetes cluster | `brew install kind` | `go install sigs.k8s.io/kind@latest`, or the binary from https://kind.sigs.k8s.io/docs/user/quick-start/#installation |
 
 - No Homebrew on macOS: ask, then install it from https://brew.sh (the user types the password).
