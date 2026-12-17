@@ -13,7 +13,7 @@ differently: Iceberg through the catalog or Google credentials, Parquet through 
 Hive on GCS: mount a service-account key and point ADC at it:
 
 ```bash
-docker run --rm -e IS_AI_AGENT=true -v "<CONFIG_DIR>:/mnt/config" -v "<KEY_FILE>:/mnt/gcp/key.json:ro" \
+docker run --rm -e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent> -v "<CONFIG_DIR>:/mnt/config" -v "<KEY_FILE>:/mnt/gcp/key.json:ro" \
   -e GOOGLE_APPLICATION_CREDENTIALS=/mnt/gcp/key.json \
   olakego/source-<source>:<tag> sync ...
 ```

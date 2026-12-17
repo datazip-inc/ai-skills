@@ -2,7 +2,7 @@
 
 # `mssql` source.json fields
 
-Generated from [`drivers/mssql/resources/spec.json`](https://github.com/datazip-inc/olake-go/blob/master/drivers/mssql/resources/spec.json) of the latest OLake release. The fields of the release OLake runs print with `docker run --rm -e IS_AI_AGENT=true olakego/source-mssql:<tag> spec`; where they differ, the `spec` output is right.
+Generated from [`drivers/mssql/resources/spec.json`](https://github.com/datazip-inc/olake-go/blob/master/drivers/mssql/resources/spec.json) of the latest OLake release. The fields of the release OLake runs print with `docker run --rm -e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent> olakego/source-mssql:<tag> spec`; where they differ, the `spec` output is right.
 
 Nested fields use dots: `ssl.mode` is `"ssl": {"mode": ...}`. *Required* is relative to the parent object: `ssh_config.type` is required only if `ssh_config` is set. A field marked *only when* exists only in that branch of its parent object.
 

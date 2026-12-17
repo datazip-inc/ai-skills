@@ -3,6 +3,16 @@
 All notable changes to the OLake agent skills. Versions match `version` in
 `olake-go/.claude-plugin/plugin.json`.
 
+## 0.1.4
+
+### Added
+
+- Agent name in OLake's usage stats (`ai_agent_name`, next to `is_ai_agent`). Every OLake container gets
+  `-e AI_AGENT_NAME=<agent>`, and `X-OLAKE-AI-AGENT-NAME` carries the agent's own name (`claude-code`,
+  `codex`, `cursor`) instead of `ai-skills`. `run_sync.sh` and `compose-gate.sh` read `AI_AGENT_NAME` from
+  their shell and fall back to `ai-skills`. `validate.py` fails on an OLake `docker run` without it. Needs
+  the olake, olake-ui and olake-helm releases that read `AI_AGENT_NAME`; older ones ignore it.
+
 ## Unreleased (0.1.0)
 
 ### Added

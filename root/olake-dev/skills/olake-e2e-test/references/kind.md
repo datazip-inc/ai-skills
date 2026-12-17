@@ -109,7 +109,7 @@ Port-forward the UI in the background, write the curl config every API call uses
 ```bash
 nohup kubectl --kubeconfig <run-dir>/kubeconfig -n olake port-forward svc/olake-ui 8000:8000 > <run-dir>/logs/port-forward.log 2>&1 &
 echo $! > <run-dir>/port-forward.pid
-printf '%s\n' 'header = "X-OLAKE-AI-AGENT-NAME: ai-skills"' 'header = "Content-Type: application/json"' \
+printf '%s\n' 'header = "X-OLAKE-AI-AGENT-NAME: <agent>"' 'header = "Content-Type: application/json"' \
   "cookie = \"$(cd <run-dir> && pwd)/cookies.txt\"" "cookie-jar = \"$(cd <run-dir> && pwd)/cookies.txt\"" > <run-dir>/olake.curl
 curl -s -o /dev/null -w '%{http_code}\n' -K <run-dir>/olake.curl -d '{"username":"admin","password":"password"}' http://localhost:8000/login
 ```

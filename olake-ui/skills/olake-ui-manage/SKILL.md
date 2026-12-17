@@ -59,12 +59,12 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
 
    ```bash
    mkdir -p ~/olake/api && chmod 700 ~/olake/api && cd ~/olake/api
-   printf '%s\n' 'header = "X-OLAKE-AI-AGENT-NAME: ai-skills"' 'header = "Content-Type: application/json"' \
+   printf '%s\n' 'header = "X-OLAKE-AI-AGENT-NAME: <agent>"' 'header = "Content-Type: application/json"' \
      "cookie = \"$PWD/cookies.txt\"" "cookie-jar = \"$PWD/cookies.txt\"" > olake.curl
    curl -s -K ~/olake/api/olake.curl -d '{"username":"admin","password":"password"}' http://localhost:8000/login
    ```
 
-   `olake.curl` holds the session cookie, the JSON content type and the `X-OLAKE-AI-AGENT-NAME` header, which marks the calls as made by an AI agent in OLake's usage stats; `scripts/api-op.py` reads it too.
+   `olake.curl` holds the session cookie, the JSON content type and the `X-OLAKE-AI-AGENT-NAME` header, which marks the calls as made by an AI agent in OLake's usage stats; `scripts/api-op.py` reads it too. Write your own short name in lower case for `<agent>` (`claude-code`, `codex`, `cursor`): OLake reports it as `ai_agent_name`.
    `<api>` below is `http://localhost:8000/api/v1/project/123`; pass `-K ~/olake/api/olake.curl` on every `curl`, and add no headers of your own.
    Start every command with `cd ~/olake/api &&`: the shell may not stay in that folder between commands, and the request and result files belong in it.
 2. Pick the driver versions: `curl -s -K ~/olake/api/olake.curl '<api>/sources/versions?type=<source-type>'`, and the same under `destinations`.

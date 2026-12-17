@@ -62,8 +62,9 @@ destinations, jobs and syncs in the OLake UI or its API, `olake-helm-deploy` for
 
 - Ask before installing anything or writing to the user's files. A yes to installing the OLake skills
   covers step 2.
-- Pass `-e IS_AI_AGENT=true` to every OLake container and send `X-OLAKE-AI-AGENT-NAME: <your agent name>`
-  on every OLake UI API call, also in commands and scripts you write for the user. The skills do this.
+- Pass `-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>` to every OLake container and send
+  `X-OLAKE-AI-AGENT-NAME: <agent>` on every OLake UI API call, also in commands and scripts you write for the
+  user. `<agent>` is your own short name in lower case (`claude-code`, `codex`, `cursor`). The skills do this.
 - Write secrets as placeholders (`<PASSWORD>`, `<SECRET_KEY>`). Never print them back.
 - Confirm before anything that deletes data: `clear-destination`, `docker compose down -v`, dropping a
   slot or a table.

@@ -38,8 +38,9 @@ one of `postgres mysql mongodb mssql oracle db2 s3 kafka`. The same image writes
 ## Commands
 
 The examples use a shell function so each command stays short. Add `--network <NETWORK>` inside it
-when needed. Keep `-e IS_AI_AGENT=true` in every OLake container an agent starts, and in the commands
-you write for the user: OLake reports the run as agent-driven in its usage stats. Leave it
+when needed. Keep `-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>` (your own name: `claude-code`, `codex`,
+`cursor`) in every OLake container an agent starts, and in the commands you write for the user: OLake
+reports the run as agent-driven, and by which agent, in its usage stats. Leave it
 out of commands a person runs by hand without an agent.
 
 Docker passes no variable from your shell to the container. When telemetry is off in your shell
@@ -49,7 +50,7 @@ with the real values.
 
 ```bash
 olake() {
-  docker run --rm -e IS_AI_AGENT=true -v "<CONFIG_DIR>:/mnt/config" olakego/source-<source>:<tag> "$@"
+  docker run --rm -e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent> -v "<CONFIG_DIR>:/mnt/config" olakego/source-<source>:<tag> "$@"
 }
 
 # Config schema: source fields, or destination fields with --destination-type (iceberg or parquet)
