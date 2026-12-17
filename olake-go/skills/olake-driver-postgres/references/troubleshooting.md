@@ -70,5 +70,5 @@ object, `42501` permission, `53xxx` resources, `55006`/`55P03`/`40001`/`40P01` c
 clears it), `08xxx`/`57P01`/`57P03` network or server restart. `42601`, `42883` and other OLake-generated
 SQL errors are OLake bugs: collect the log and report them.
 
-Not listed: collect the log ([`olake-troubleshoot`](../../../olake-troubleshoot/SKILL.md)) and ask on the
+Not listed: collect the log ([`olake-troubleshoot`](../../olake-troubleshoot/SKILL.md)) and ask on the
 [OLake Slack](https://olake.io/slack).

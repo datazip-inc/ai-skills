@@ -10,21 +10,21 @@ and use the connector and writer pages on https://olake.io/docs.
 
 | Source | Sync modes | Skill |
 | --- | --- | --- |
-| Db2 | `full_refresh`, `incremental` | [`olake-driver-db2`](../../drivers/olake-driver-db2/SKILL.md) |
-| Kafka | `strict_cdc` only | [`olake-driver-kafka`](../../drivers/olake-driver-kafka/SKILL.md) |
-| MongoDB | `full_refresh`, `incremental`, `cdc`, `strict_cdc` | [`olake-driver-mongodb`](../../drivers/olake-driver-mongodb/SKILL.md) |
-| SQL Server | `full_refresh`, `incremental`, `cdc`, `strict_cdc` | [`olake-driver-mssql`](../../drivers/olake-driver-mssql/SKILL.md) |
-| MySQL | `full_refresh`, `incremental`, `cdc`, `strict_cdc` | [`olake-driver-mysql`](../../drivers/olake-driver-mysql/SKILL.md) |
-| Oracle | `full_refresh`, `incremental` | [`olake-driver-oracle`](../../drivers/olake-driver-oracle/SKILL.md) |
-| Postgres | `full_refresh`, `incremental`, `cdc`, `strict_cdc` | [`olake-driver-postgres`](../../drivers/olake-driver-postgres/SKILL.md) |
-| S3 | `full_refresh`, `incremental` | [`olake-driver-s3`](../../drivers/olake-driver-s3/SKILL.md) |
+| Db2 | `full_refresh`, `incremental` | [`olake-driver-db2`](../../olake-driver-db2/SKILL.md) |
+| Kafka | `strict_cdc` only | [`olake-driver-kafka`](../../olake-driver-kafka/SKILL.md) |
+| MongoDB | `full_refresh`, `incremental`, `cdc`, `strict_cdc` | [`olake-driver-mongodb`](../../olake-driver-mongodb/SKILL.md) |
+| SQL Server | `full_refresh`, `incremental`, `cdc`, `strict_cdc` | [`olake-driver-mssql`](../../olake-driver-mssql/SKILL.md) |
+| MySQL | `full_refresh`, `incremental`, `cdc`, `strict_cdc` | [`olake-driver-mysql`](../../olake-driver-mysql/SKILL.md) |
+| Oracle | `full_refresh`, `incremental` | [`olake-driver-oracle`](../../olake-driver-oracle/SKILL.md) |
+| Postgres | `full_refresh`, `incremental`, `cdc`, `strict_cdc` | [`olake-driver-postgres`](../../olake-driver-postgres/SKILL.md) |
+| S3 | `full_refresh`, `incremental` | [`olake-driver-s3`](../../olake-driver-s3/SKILL.md) |
 
 ## Destinations
 
 | Destination | Catalogs | Storage | Skill |
 | --- | --- | --- | --- |
-| Iceberg | [biglake](../../destination/olake-destination-iceberg/references/catalogs/biglake.md), [glue](../../destination/olake-destination-iceberg/references/catalogs/glue.md), [hive](../../destination/olake-destination-iceberg/references/catalogs/hive.md), [horizon](../../destination/olake-destination-iceberg/references/catalogs/horizon.md), [jdbc](../../destination/olake-destination-iceberg/references/catalogs/jdbc.md), [lakekeeper](../../destination/olake-destination-iceberg/references/catalogs/lakekeeper.md), [nessie](../../destination/olake-destination-iceberg/references/catalogs/nessie.md), [polaris](../../destination/olake-destination-iceberg/references/catalogs/polaris.md), [rest](../../destination/olake-destination-iceberg/references/catalogs/rest.md), [s3-tables](../../destination/olake-destination-iceberg/references/catalogs/s3-tables.md), [unity](../../destination/olake-destination-iceberg/references/catalogs/unity.md) | [azure](../../destination/olake-destination-abstract/references/storage/azure.md#iceberg), [gcs](../../destination/olake-destination-abstract/references/storage/gcs.md#iceberg), [minio](../../destination/olake-destination-abstract/references/storage/minio.md#iceberg), [s3](../../destination/olake-destination-abstract/references/storage/s3.md#iceberg) | [`olake-destination-iceberg`](../../destination/olake-destination-iceberg/SKILL.md) |
-| Parquet | none | [azure](../../destination/olake-destination-abstract/references/storage/azure.md#parquet), [gcs](../../destination/olake-destination-abstract/references/storage/gcs.md#parquet), [local](../../destination/olake-destination-abstract/references/storage/local.md#parquet), [minio](../../destination/olake-destination-abstract/references/storage/minio.md#parquet), [s3](../../destination/olake-destination-abstract/references/storage/s3.md#parquet) | [`olake-destination-parquet`](../../destination/olake-destination-parquet/SKILL.md) |
+| Iceberg | [biglake](../../olake-destination-iceberg/references/catalogs/biglake.md), [glue](../../olake-destination-iceberg/references/catalogs/glue.md), [hive](../../olake-destination-iceberg/references/catalogs/hive.md), [horizon](../../olake-destination-iceberg/references/catalogs/horizon.md), [jdbc](../../olake-destination-iceberg/references/catalogs/jdbc.md), [lakekeeper](../../olake-destination-iceberg/references/catalogs/lakekeeper.md), [nessie](../../olake-destination-iceberg/references/catalogs/nessie.md), [polaris](../../olake-destination-iceberg/references/catalogs/polaris.md), [rest](../../olake-destination-iceberg/references/catalogs/rest.md), [s3-tables](../../olake-destination-iceberg/references/catalogs/s3-tables.md), [unity](../../olake-destination-iceberg/references/catalogs/unity.md) | [azure](../../olake-destination-abstract/references/storage/azure.md#iceberg), [gcs](../../olake-destination-abstract/references/storage/gcs.md#iceberg), [minio](../../olake-destination-abstract/references/storage/minio.md#iceberg), [s3](../../olake-destination-abstract/references/storage/s3.md#iceberg) | [`olake-destination-iceberg`](../../olake-destination-iceberg/SKILL.md) |
+| Parquet | none | [azure](../../olake-destination-abstract/references/storage/azure.md#parquet), [gcs](../../olake-destination-abstract/references/storage/gcs.md#parquet), [local](../../olake-destination-abstract/references/storage/local.md#parquet), [minio](../../olake-destination-abstract/references/storage/minio.md#parquet), [s3](../../olake-destination-abstract/references/storage/s3.md#parquet) | [`olake-destination-parquet`](../../olake-destination-parquet/SKILL.md) |
 
 ## Run modes and deployment
 

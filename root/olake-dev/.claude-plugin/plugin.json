@@ -1,7 +1,11 @@
 {
   "name": "olake-dev",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "For developers: build olake, olake-ui and olake-helm from chosen branches, deploy them together and test a feature or change end to end.",
+  "author": {
+    "name": "Datazip",
+    "url": "https://github.com/datazip-inc"
+  },
   "skills": [
     "./skills/olake-e2e-test"
   ],

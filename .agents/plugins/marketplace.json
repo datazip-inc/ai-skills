@@ -1,0 +1,56 @@
+{
+  "name": "olake-ai-skills",
+  "interface": {
+    "displayName": "OLake"
+  },
+  "plugins": [
+    {
+      "name": "olake-go",
+      "source": {
+        "source": "local",
+        "path": "./olake-go"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Data & Analytics"
+    },
+    {
+      "name": "olake-ui",
+      "source": {
+        "source": "local",
+        "path": "./olake-ui"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Data & Analytics"
+    },
+    {
+      "name": "olake-helm",
+      "source": {
+        "source": "local",
+        "path": "./olake-helm"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Data & Analytics"
+    },
+    {
+      "name": "olake-dev",
+      "source": {
+        "source": "local",
+        "path": "./root/olake-dev"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

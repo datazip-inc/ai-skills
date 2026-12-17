@@ -1,7 +1,7 @@
 {
   "name": "olake-go",
   "displayName": "OLake",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "Replicate databases, Kafka and S3 to Apache Iceberg or Parquet with OLake: connect a source and a destination, sync, verify the data and troubleshoot a failed run.",
   "author": {
     "name": "Datazip",
@@ -15,18 +15,18 @@
   "privacyPolicyUrl": "https://olake.io/privacy-policy",
   "skills": [
     "./skills/olake-protocol",
-    "./skills/drivers/olake-driver-abstract",
-    "./skills/drivers/olake-driver-postgres",
-    "./skills/drivers/olake-driver-mysql",
-    "./skills/drivers/olake-driver-mongodb",
-    "./skills/drivers/olake-driver-mssql",
-    "./skills/drivers/olake-driver-oracle",
-    "./skills/drivers/olake-driver-db2",
-    "./skills/drivers/olake-driver-s3",
-    "./skills/drivers/olake-driver-kafka",
-    "./skills/destination/olake-destination-abstract",
-    "./skills/destination/olake-destination-iceberg",
-    "./skills/destination/olake-destination-parquet",
+    "./skills/olake-driver-abstract",
+    "./skills/olake-driver-postgres",
+    "./skills/olake-driver-mysql",
+    "./skills/olake-driver-mongodb",
+    "./skills/olake-driver-mssql",
+    "./skills/olake-driver-oracle",
+    "./skills/olake-driver-db2",
+    "./skills/olake-driver-s3",
+    "./skills/olake-driver-kafka",
+    "./skills/olake-destination-abstract",
+    "./skills/olake-destination-iceberg",
+    "./skills/olake-destination-parquet",
     "./skills/olake-troubleshoot"
   ]
 }
