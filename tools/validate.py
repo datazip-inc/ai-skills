@@ -23,6 +23,10 @@ Every `docker run` that names an olakego/source- image on its line, or sits in a
 outside a comment, passes `-e IS_AI_AGENT=true`.
 Every plugin.json has a MAJOR.MINOR.PATCH `version`, and marketplace.json sets none. With --base <ref>
 (CI passes the PR's base branch), a plugin whose files changed since <ref> must have a higher version.
+Codex: every plugin has a .codex-plugin/plugin.json with the same name (its folder) and version as its
+Claude manifest, the interface fields the plugin directory needs, ./ paths that exist and default prompts
+within its limits; .agents/plugins/marketplace.json lists the same plugins as the Claude marketplace, each
+with policy and category; and no skill description has < or > (Codex rejects them).
 Exits 1 on any error.
 """
 
@@ -100,6 +104,8 @@ def check_skill(path, data, text):
         error(path, "missing description")
     elif len(desc) > MAX_DESC:
         error(path, f"description is {len(desc)} chars, max {MAX_DESC}; keep what it does and its triggers")
+    elif "<" in desc or ">" in desc:
+        error(path, "description has < or >; Codex rejects the skill, write 'my database' and not '<database>'")
 
     meta = data.get("metadata") or {}
     if not isinstance(meta, dict):
@@ -217,6 +223,105 @@ def check_marketplace():
         else:
             error(manifest, f"plugin '{plugin.get('name')}' source '{source}' has no .claude-plugin/plugin.json")
     return listed
+
+
+CODEX_INTERFACE_REQUIRED = ["displayName", "shortDescription", "longDescription", "developerName", "category",
+                            "websiteURL", "supportURL", "privacyPolicyURL", "composerIcon", "logo"]
+# Lengths the Codex plugin directory accepts.
+CODEX_MAX = {"displayName": 30, "shortDescription": 30, "longDescription": 4000, "developerName": 80}
+CODEX_POLICY = {"installation": {"NOT_AVAILABLE", "AVAILABLE", "INSTALLED_BY_DEFAULT"},
+                "authentication": {"ON_INSTALL", "ON_USE"}}
+
+
+def check_codex_plugin(plugin_dir):
+    """The Codex manifest matches the Claude one and has what the Codex plugin directory checks."""
+    manifest = plugin_dir / ".codex-plugin" / "plugin.json"
+    if not manifest.is_file():
+        error(plugin_dir / ".claude-plugin" / "plugin.json", "no .codex-plugin/plugin.json next to it, so Codex cannot install the plugin")
+        return
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        claude = json.loads((plugin_dir / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        error(manifest, f"cannot read: {exc}")
+        return
+    if data.get("name") != plugin_dir.name:
+        error(manifest, f"name {data.get('name')!r} must match the folder '{plugin_dir.name}'")
+    if data.get("name") != claude.get("name"):
+        error(manifest, f"name {data.get('name')!r} differs from .claude-plugin/plugin.json {claude.get('name')!r}")
+    if data.get("version") != claude.get("version"):
+        error(manifest, f"version {data.get('version')!r} must equal .claude-plugin/plugin.json {claude.get('version')!r}")
+    for key in ("description", "author"):
+        if not data.get(key):
+            error(manifest, f"missing \"{key}\"")
+    if data.get("skills") != "./skills/":
+        error(manifest, '"skills" must be "./skills/": Codex finds skills only at skills/<name>/SKILL.md')
+    nested = sorted(p for p in (plugin_dir / "skills").glob("*/*/**/SKILL.md"))
+    for path in nested:
+        error(path, "skill is nested below skills/<name>/; Codex does not find it")
+    interface = data.get("interface")
+    if not isinstance(interface, dict):
+        error(manifest, 'missing "interface"')
+        return
+    for key in CODEX_INTERFACE_REQUIRED:
+        if not interface.get(key):
+            error(manifest, f'missing "interface.{key}"')
+    for key, limit in CODEX_MAX.items():
+        if len(str(interface.get(key, ""))) > limit:
+            error(manifest, f'"interface.{key}" is longer than {limit} chars')
+    if not isinstance(interface.get("capabilities", []), list):
+        error(manifest, '"interface.capabilities" must be a list (use [] for none)')
+    prompts = interface.get("defaultPrompt", [])
+    if len(prompts) > 3:
+        error(manifest, '"interface.defaultPrompt" has more than 3 prompts; Codex ignores the rest')
+    for prompt in prompts:
+        if len(prompt) > 128:
+            error(manifest, f"default prompt is longer than 128 chars: {prompt[:40]}...")
+    for key, value in [("composerIcon", interface.get("composerIcon")), ("logo", interface.get("logo"))] + [
+            ("screenshots", s) for s in interface.get("screenshots", [])]:
+        if not isinstance(value, str):
+            continue
+        if not value.startswith("./"):
+            error(manifest, f'"interface.{key}" path {value!r} must start with ./')
+        elif not (plugin_dir / value).is_file():
+            error(manifest, f'"interface.{key}" file {value} does not exist')
+
+
+def check_codex_marketplace(claude_dirs):
+    """.agents/plugins/marketplace.json lists the plugins of .claude-plugin/marketplace.json."""
+    manifest = ROOT / ".agents" / "plugins" / "marketplace.json"
+    if not manifest.is_file():
+        if claude_dirs:
+            error(manifest, "missing: Codex needs it to add this repo as a marketplace")
+        return
+    try:
+        plugins = json.loads(manifest.read_text(encoding="utf-8")).get("plugins", [])
+    except json.JSONDecodeError as exc:
+        error(manifest, f"invalid JSON: {exc}")
+        return
+    listed = set()
+    for plugin in plugins:
+        name = plugin.get("name")
+        source = plugin.get("source") or {}
+        path = source.get("path") if isinstance(source, dict) else source
+        if not isinstance(path, str) or not path.startswith("./"):
+            error(manifest, f"plugin '{name}': source path {path!r} must start with ./")
+            continue
+        target = (ROOT / path).resolve()
+        if not (target / ".codex-plugin" / "plugin.json").is_file():
+            error(manifest, f"plugin '{name}': {path} has no .codex-plugin/plugin.json")
+        elif target.name != name:
+            error(manifest, f"plugin '{name}': name must match the folder of {path}")
+        listed.add(target)
+        policy = plugin.get("policy") or {}
+        for key, allowed in CODEX_POLICY.items():
+            if policy.get(key) not in allowed:
+                error(manifest, f"plugin '{name}': policy.{key} must be one of {sorted(allowed)}")
+        if not plugin.get("category"):
+            error(manifest, f"plugin '{name}': missing category")
+    for plugin_dir in claude_dirs:
+        if plugin_dir not in listed:
+            error(manifest, f"plugin {plugin_dir.relative_to(ROOT)} is in .claude-plugin/marketplace.json but not here")
 
 
 def check_olake_links():
@@ -338,6 +443,10 @@ def main():
     for path, parent in parents:
         if parent not in names:
             error(path, f"metadata.parent '{parent}' is not an existing skill")
+
+    for plugin_dir in plugin_dirs:
+        check_codex_plugin(plugin_dir)
+    check_codex_marketplace(marketplace_dirs)
 
     check_olake_links()
     check_releases(plugin_dirs)

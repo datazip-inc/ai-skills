@@ -138,42 +138,43 @@ Developer tooling, which is not a product, lives under `root/`.
 
 `olake-dev` has optional settings for the local paths of the three code repos. They are only needed to test local, unpushed changes; pushed branches are fetched automatically.
 
-Every plugin holds its skills under `skills/`, next to its `.claude-plugin/` and any `commands/`, `hooks/` or shared `references/`.
-`olake-go/` groups them further as `skills/<group>/<skill-name>/`; the other plugins use `skills/<skill-name>/`.
+Every plugin holds its skills in `skills/<skill-name>/`, next to its `.claude-plugin/` and `.codex-plugin/` manifests,
+its `assets/` icon and any `commands/`, `hooks/` or shared `references/`.
 
 Skills in `olake-go/`:
 
 | Folder | Skill | What it does |
 | --- | --- | --- |
 | `olake-go/skills/olake-protocol/` | `olake-protocol` | Base skill: spec, check, discover, sync, clear and verify for any source and destination |
-| `olake-go/skills/drivers/olake-driver-abstract/` | `olake-driver-abstract` | Shared source behaviour: sync modes, backfill, CDC, incremental, prerequisites |
-| `olake-go/skills/drivers/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
-| `olake-go/skills/drivers/olake-driver-mysql/` | `olake-driver-mysql` | MySQL source |
-| `olake-go/skills/drivers/olake-driver-mongodb/` | `olake-driver-mongodb` | MongoDB source |
-| `olake-go/skills/drivers/olake-driver-mssql/` | `olake-driver-mssql` | SQL Server source |
-| `olake-go/skills/drivers/olake-driver-oracle/` | `olake-driver-oracle` | Oracle source |
-| `olake-go/skills/drivers/olake-driver-db2/` | `olake-driver-db2` | DB2 source |
-| `olake-go/skills/drivers/olake-driver-s3/` | `olake-driver-s3` | S3 source |
-| `olake-go/skills/drivers/olake-driver-kafka/` | `olake-driver-kafka` | Kafka source |
-| `olake-go/skills/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
-| `olake-go/skills/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
-| `olake-go/skills/destination/olake-destination-parquet/` | `olake-destination-parquet` | Parquet destination: local or object storage, partition folders |
+| `olake-go/skills/olake-driver-abstract/` | `olake-driver-abstract` | Shared source behaviour: sync modes, backfill, CDC, incremental, prerequisites |
+| `olake-go/skills/olake-driver-postgres/` | `olake-driver-postgres` | Postgres source |
+| `olake-go/skills/olake-driver-mysql/` | `olake-driver-mysql` | MySQL source |
+| `olake-go/skills/olake-driver-mongodb/` | `olake-driver-mongodb` | MongoDB source |
+| `olake-go/skills/olake-driver-mssql/` | `olake-driver-mssql` | SQL Server source |
+| `olake-go/skills/olake-driver-oracle/` | `olake-driver-oracle` | Oracle source |
+| `olake-go/skills/olake-driver-db2/` | `olake-driver-db2` | DB2 source |
+| `olake-go/skills/olake-driver-s3/` | `olake-driver-s3` | S3 source |
+| `olake-go/skills/olake-driver-kafka/` | `olake-driver-kafka` | Kafka source |
+| `olake-go/skills/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
+| `olake-go/skills/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
+| `olake-go/skills/olake-destination-parquet/` | `olake-destination-parquet` | Parquet destination: local or object storage, partition folders |
 | `olake-go/skills/olake-troubleshoot/` | `olake-troubleshoot` | Logs, stage triage, error to fix |
 
-`olake-go/skills/features/` holds cross-cutting feature skills, and `olake-go/skills/experimental/` holds skills for features
-that are on `staging` and not yet released.
+Every skill folder sits directly under its plugin's `skills/` folder (`<plugin>/skills/<skill-name>/`), with no
+group folders in between: Codex rejects nested skills. Mark a skill for a feature that is on `staging` and not yet
+released with `status: experimental` in its frontmatter.
 
 ## Contributing
 
-1. Copy `template/SKILL.md.tmpl` to the plugin's skill folder: `olake-go/skills/<group>/<skill-name>/SKILL.md`
-   in `olake-go`, `<plugin>/skills/<skill-name>/SKILL.md` in the other plugins. The folder name must match
+1. Copy `template/SKILL.md.tmpl` to `<plugin>/skills/<skill-name>/SKILL.md`. The folder name must match
    `name` in the frontmatter.
-2. Add the skill path to `<plugin>/.claude-plugin/plugin.json`. A new plugin also needs an entry in
+2. Add the skill path to `<plugin>/.claude-plugin/plugin.json`. Codex installs every folder in `skills/` (its manifest names
+   the whole `./skills/` folder), so a draft skill ships to Codex users as soon as it is merged. A new plugin also needs an entry in
    `.claude-plugin/marketplace.json`: the checks only see plugins listed there.
    In `olake-go`, drafts (`TODO` in `description`) stay out of `plugin.json`, so they do not ship; after adding a
    skill there, run `python tools/gen_matrix.py` to add it to
    `olake-go/skills/olake-protocol/references/compatibility-matrix.md`; never edit that file by hand.
-3. Bump `version` in `<plugin>/.claude-plugin/plugin.json` in every PR that changes anything under that plugin's folder: a new skill, a fixed line, a script.
+3. Bump `version` in `<plugin>/.claude-plugin/plugin.json`, and to the same value in `<plugin>/.codex-plugin/plugin.json`, in every PR that changes anything under that plugin's folder: a new skill, a fixed line, a script.
    Claude Code updates a plugin only when its version changes, so without a bump users keep the old files.
    Patch (`0.2.0` to `0.2.1`) for fixes, minor (`0.2.1` to `0.3.0`) for new skills or behaviour.
    Set it in `plugin.json` only, never in `marketplace.json`.

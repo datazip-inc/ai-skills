@@ -1,0 +1,30 @@
+{
+  "name": "olake-dev",
+  "version": "0.1.2",
+  "description": "For developers: build olake, olake-ui and olake-helm from chosen branches, deploy them together and test a feature or change end to end.",
+  "author": {
+    "name": "Datazip",
+    "url": "https://github.com/datazip-inc"
+  },
+  "homepage": "https://olake.io",
+  "repository": "https://github.com/datazip-inc/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": ["olake", "e2e-testing", "developer-tools", "cdc", "iceberg"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "OLake Dev",
+    "shortDescription": "Build and e2e test OLake",
+    "longDescription": "For OLake developers: build olake, olake-ui and olake-helm from chosen branches or local clones, deploy them together, and test a feature or change end to end with real syncs.",
+    "developerName": "Datazip",
+    "category": "Developer Tools",
+    "capabilities": [],
+    "websiteURL": "https://olake.io/docs",
+    "supportURL": "https://github.com/datazip-inc/ai-skills/issues",
+    "privacyPolicyURL": "https://olake.io/privacy-policy",
+    "defaultPrompt": [
+      "Build OLake from my branch and test it end to end"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

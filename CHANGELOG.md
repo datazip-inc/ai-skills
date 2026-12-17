@@ -3,6 +3,36 @@
 All notable changes to the OLake agent skills. Versions match `version` in
 `olake-go/.claude-plugin/plugin.json`.
 
+## 0.2.0
+
+### Added
+
+- Codex plugins: `.codex-plugin/plugin.json` and `assets/icon.png` in `olake-go`, `olake-ui`, `olake-helm`
+  and `root/olake-dev`, so each plugin can be submitted to the Codex plugin directory.
+- `.agents/plugins/marketplace.json`, so Codex can add this repo with
+  `codex plugin marketplace add datazip-inc/ai-skills`.
+- `tools/validate.py` checks the Codex manifests and marketplace. Each plugin needs a
+  `.codex-plugin/plugin.json` whose name and version match its Claude manifest. It must have the interface
+  fields the directory needs, existing `./` asset paths and at most 3 default prompts. A skill description
+  must not contain `<` or `>`.
+
+### Fixed
+
+- `olake-protocol`: the description no longer has `<database>`. Codex's skill validator rejects angle brackets.
+- `olake-dev`: `.claude-plugin/plugin.json` sets `author` (`claude plugin validate` warned).
+
+### Changed
+
+- `olake-go`: driver and destination skills moved from `skills/drivers/<skill>/` and
+  `skills/destination/<skill>/` to `skills/<skill>/` (Codex rejects nested skills). Skill names are
+  unchanged. The empty `skills/features/` and `skills/experimental/` folders are gone; mark an unreleased
+  skill with `status: experimental` instead.
+
+### Removed
+
+- `skills.sh.json`: `npx skills add` finds every skill in a plugin's `skills/` folder now that none is
+  nested.
+
 ## Unreleased (0.1.0)
 
 ### Added

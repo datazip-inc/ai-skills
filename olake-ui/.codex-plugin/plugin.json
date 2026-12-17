@@ -1,0 +1,31 @@
+{
+  "name": "olake-ui",
+  "version": "0.1.2",
+  "description": "Run and use the OLake UI: set it up with docker compose, create sources, destinations and jobs in the UI or through the API, and manage them with GitOps.",
+  "author": {
+    "name": "Datazip",
+    "url": "https://github.com/datazip-inc"
+  },
+  "homepage": "https://olake.io",
+  "repository": "https://github.com/datazip-inc/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": ["olake", "olake-ui", "cdc", "data-ingestion", "iceberg", "docker-compose", "gitops"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "OLake UI",
+    "shortDescription": "Run and manage the OLake UI",
+    "longDescription": "Set up the OLake UI with docker compose, then create sources, destinations and jobs in the UI or through its API, run and watch syncs, and manage the whole setup with GitOps.",
+    "developerName": "Datazip",
+    "category": "Data & Analytics",
+    "capabilities": [],
+    "websiteURL": "https://olake.io/docs/install/olake-ui/",
+    "supportURL": "https://github.com/datazip-inc/ai-skills/issues",
+    "privacyPolicyURL": "https://olake.io/privacy-policy",
+    "defaultPrompt": [
+      "Set up the OLake UI locally with docker compose",
+      "Create a Postgres to Iceberg job in the OLake UI"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

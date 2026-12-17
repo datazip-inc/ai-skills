@@ -1,7 +1,7 @@
 {
   "name": "olake-helm",
   "displayName": "OLake Helm",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Run OLake on Kubernetes with the olake Helm chart: install, configure task storage, encryption, access, external databases, registries, job placement and GitOps, upgrade, read logs and uninstall.",
   "author": {
     "name": "Datazip",

@@ -1,0 +1,31 @@
+{
+  "name": "olake-helm",
+  "version": "0.1.2",
+  "description": "Run OLake on Kubernetes with the olake Helm chart: install, configure task storage, encryption, access, external databases, registries, job placement and GitOps, upgrade, read logs and uninstall.",
+  "author": {
+    "name": "Datazip",
+    "url": "https://github.com/datazip-inc"
+  },
+  "homepage": "https://olake.io",
+  "repository": "https://github.com/datazip-inc/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": ["olake", "kubernetes", "helm", "cdc", "data-ingestion", "iceberg"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "OLake Helm",
+    "shortDescription": "Run OLake on Kubernetes",
+    "longDescription": "Install OLake on Kubernetes with the olake Helm chart. Configure task storage, encryption, access, external databases, registries, job placement and GitOps, then upgrade, read logs and uninstall.",
+    "developerName": "Datazip",
+    "category": "Data & Analytics",
+    "capabilities": [],
+    "websiteURL": "https://olake.io/docs/install/kubernetes/",
+    "supportURL": "https://github.com/datazip-inc/ai-skills/issues",
+    "privacyPolicyURL": "https://olake.io/privacy-policy",
+    "defaultPrompt": [
+      "Install OLake on my Kubernetes cluster with Helm",
+      "Upgrade my OLake Helm release"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

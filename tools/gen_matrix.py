@@ -3,8 +3,8 @@
 
 Nothing is read from the olake repo: the matrix lists what these skills cover, so it grows as skills
 are added. Per skill it reads:
-  - driver skills (olake-go/skills/drivers/olake-driver-<name>/): the "Sync modes:" line of SKILL.md
-  - destination skills (olake-go/skills/destination/olake-destination-<name>/): references/catalogs/*.md,
+  - driver skills (olake-go/skills/olake-driver-<name>/): the "Sync modes:" line of SKILL.md
+  - destination skills (olake-go/skills/olake-destination-<name>/): references/catalogs/*.md,
     and the files in olake-destination-abstract/references/storage/ with a "## <Destination>" section
   - deploy skills (olake-go/skills/deploy/*/, and the skills of the olake-ui and olake-helm plugins)
   - run modes: the "Run mode" row of olake-protocol/SKILL.md
@@ -27,7 +27,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = "olake-go/skills/olake-protocol/references/compatibility-matrix.md"
-STORAGE_DIR = "olake-go/skills/destination/olake-destination-abstract/references/storage"
+STORAGE_DIR = "olake-go/skills/olake-destination-abstract/references/storage"
 # Plugins whose skills run OLake another way than the CLI. Named, not linked: a user may install
 # olake-go without them, and a link across plugins would then point to nothing.
 OTHER_PLUGINS = ["olake-ui", "olake-helm"]
@@ -57,18 +57,18 @@ class Tree:
             ).stdout
         return (ROOT / path).read_text()
 
-    def skills(self, group):
-        """Return (skill dir, frontmatter, body) for every non-draft skill under olake-go/skills/<group>/."""
+    def skills(self, prefix):
+        """Return (skill dir, frontmatter, body) for every non-draft skill at olake-go/skills/<prefix>*/."""
         found = []
         for path in sorted(self.files):
             parts = path.split("/")
-            if len(parts) != 5 or parts[2] != group or parts[4] != "SKILL.md":
+            if len(parts) != 4 or not parts[2].startswith(prefix) or parts[3] != "SKILL.md":
                 continue
             _, front, body = self.read(path).split("---", 2)
             meta = yaml.safe_load(front)
             if str(meta.get("description", "")).startswith("TODO"):
                 continue
-            found.append(("/".join(parts[:4]), meta, body))
+            found.append(("/".join(parts[:3]), meta, body))
         return found
 
     def plugin_skills(self, plugins):
@@ -144,12 +144,12 @@ def storage(tree, destination):
 def render(tree):
     sources = [
         f"| {title(body, 'source')} | {sync_modes(d, body)} | {link(d, meta['name'])} |"
-        for d, meta, body in tree.skills("drivers")
+        for d, meta, body in tree.skills("olake-driver-")
         if not meta["name"].endswith("-abstract")
     ]
     destinations = [
         f"| {title(body, 'destination')} | {catalogs(tree, d)} | {storage(tree, title(body, 'destination'))} | {link(d, meta['name'])} |"
-        for d, meta, body in tree.skills("destination")
+        for d, meta, body in tree.skills("olake-destination-")
         if not meta["name"].endswith("-abstract")
     ]
     run_mode_skills = [link(d, meta["name"]) for d, meta, _ in tree.skills("deploy")] + [

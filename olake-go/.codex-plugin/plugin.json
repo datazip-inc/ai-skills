@@ -1,0 +1,32 @@
+{
+  "name": "olake-go",
+  "version": "0.2.0",
+  "description": "Run OLake end to end: deploy, connect sources and destinations, sync, verify and troubleshoot.",
+  "author": {
+    "name": "Datazip",
+    "url": "https://github.com/datazip-inc"
+  },
+  "homepage": "https://olake.io",
+  "repository": "https://github.com/datazip-inc/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": ["olake", "cdc", "data-ingestion", "iceberg", "parquet", "postgres", "mysql", "mongodb", "kafka"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "OLake",
+    "shortDescription": "Replicate databases to Iceberg",
+    "longDescription": "Run OLake end to end with Docker: pick a source (Postgres, MySQL, MongoDB, SQL Server, Oracle, Db2, S3 or Kafka), configure an Apache Iceberg or Parquet destination, run full refresh, incremental or CDC syncs, verify the rows and troubleshoot failed runs from their logs.",
+    "developerName": "Datazip",
+    "category": "Data & Analytics",
+    "capabilities": [],
+    "websiteURL": "https://olake.io/docs",
+    "supportURL": "https://github.com/datazip-inc/ai-skills/issues",
+    "privacyPolicyURL": "https://olake.io/privacy-policy",
+    "defaultPrompt": [
+      "Replicate my Postgres database to Iceberg with OLake",
+      "Set up an OLake CDC sync from MySQL to Parquet",
+      "Why did my OLake sync fail? Here is the log"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

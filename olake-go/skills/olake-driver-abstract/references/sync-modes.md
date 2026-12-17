@@ -62,7 +62,7 @@ Tuning:
    MongoDB resume token).
 2. Backfill every stream that has not finished its backfill (`strict_cdc` skips this).
 3. Read the change log from the saved position. Inserts, updates and deletes are written with
-   `_op_type` `c`/`i`, `u` and `d` ([`olake-destination-abstract`](../../../destination/olake-destination-abstract/references/columns.md)).
+   `_op_type` `c`/`i`, `u` and `d` ([`olake-destination-abstract`](../../olake-destination-abstract/references/columns.md)).
 4. Save the new position in `state.json`.
 
 Each sync reads the log up to the position current at start, then exits. Schedule reruns (cron or

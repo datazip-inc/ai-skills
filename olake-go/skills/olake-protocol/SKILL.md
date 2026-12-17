@@ -1,6 +1,6 @@
 ---
 name: olake-protocol
-description: "Use for any OLake task; start here. Set up and run a sync from any source to Iceberg or Parquet: check, discover, pick streams, sync, verify, rerun with state, clear. Use for a POC, 'replicate my <database> to Iceberg', the OLake CLI, streams files, state.json or sync flags."
+description: "Use for any OLake task; start here. Set up and run a sync from any source to Iceberg or Parquet: check, discover, pick streams, sync, verify, rerun with state, clear. Use for a POC, 'replicate my database to Iceberg', the OLake CLI, streams files, state.json or sync flags."
 metadata:
   status: experimental
 ---
