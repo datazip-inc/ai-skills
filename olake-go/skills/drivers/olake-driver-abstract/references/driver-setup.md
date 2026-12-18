@@ -17,7 +17,7 @@ pages on olake.io for the `source.json` fields, source prerequisites and cloud v
 Get the exact `source.json` fields from the image itself:
 
 ```bash
-docker run --rm -e IS_AI_AGENT=true olakego/source-<source>:<tag> spec
+docker run --rm -e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent> olakego/source-<source>:<tag> spec
 ```
 
 `spec` prints the JSON schema of `source.json`: required fields, types, defaults. Build `source.json`

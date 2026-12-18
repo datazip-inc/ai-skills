@@ -18,6 +18,8 @@
 #   --state            pass --state state.json to sync (rerun of incremental or cdc streams)
 #   --env KEY=VALUE    set a variable in the OLake container (repeatable). TELEMETRY_DISABLED is passed
 #                      on from this shell without it. IS_AI_AGENT=true is always set and cannot change.
+#                      AI_AGENT_NAME comes from this shell (your agent: claude-code, codex, cursor), default
+#                      ai-skills, and cannot be set with --env.
 #   --secrets <file>   KEY=VALUE lines that fill ${KEY} placeholders in source.json and destination.json.
 #                      The value is everything after the first =, as is; one pair of outer quotes is
 #                      removed. No escapes, no multi-line values. Keep the file outside CONFIG_DIR.
@@ -57,8 +59,8 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 ]] || { echo "--only needs namespace.stream[,...]"; exit 2; }
       ONLY=$2; ONLY_SET=1; shift 2 ;;
     --env)
-      [[ ${2:-} == [A-Za-z_]*=* && ${2%%=*} != IS_AI_AGENT ]] \
-        || { echo "--env needs KEY=VALUE; IS_AI_AGENT cannot change"; exit 2; }
+      [[ ${2:-} == [A-Za-z_]*=* && ${2%%=*} != IS_AI_AGENT && ${2%%=*} != AI_AGENT_NAME ]] \
+        || { echo "--env needs KEY=VALUE; IS_AI_AGENT cannot change, set AI_AGENT_NAME in the shell"; exit 2; }
       ENV_ARGS+=(-e "$2"); shift 2 ;;
     --secrets)
       SECRETS=$(cd "$(dirname "${2:-}")" 2>/dev/null && pwd)/$(basename "${2:-}")
@@ -77,8 +79,10 @@ fi
 
 if [[ -z $TAG ]]; then TAG=$("$(dirname "$0")/olake_tag.sh") || exit 2; fi
 IMAGE=olakego/source-$SOURCE:$TAG
-# IS_AI_AGENT=true: OLake reports the run as agent-driven (is_ai_agent) in its usage stats.
-RUN=(docker run --rm -e IS_AI_AGENT=true ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} -v "$DIR:/mnt/config")
+# IS_AI_AGENT=true: OLake reports the run as agent-driven (is_ai_agent) in its usage stats, and
+# AI_AGENT_NAME as ai_agent_name. Only [A-Za-z0-9._-] is kept; OLake lower-cases it.
+AGENT_NAME=$(printf '%s' "${AI_AGENT_NAME:-}" | tr -cd 'A-Za-z0-9._-')
+RUN=(docker run --rm -e IS_AI_AGENT=true -e "AI_AGENT_NAME=${AGENT_NAME:-ai-skills}" ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} -v "$DIR:/mnt/config")
 [[ -n $NETWORK ]] && RUN+=(--network "$NETWORK")
 
 # A config can hold ${NAME} placeholders for secrets. They are filled into a private copy (mode 600)

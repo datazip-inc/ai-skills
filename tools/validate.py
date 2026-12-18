@@ -20,7 +20,7 @@ only says from which release a feature or behaviour applies: "from v1.0.0", "v1.
 Every curl call to the OLake UI API in a skill (its Markdown or scripts) sends the X-OLAKE-AI-AGENT-NAME header,
 directly or through a `-K` curl config, so OLake counts the work as agent-driven.
 Every `docker run` that names an olakego/source- image on its line, or sits in a shell script that names one
-outside a comment, passes `-e IS_AI_AGENT=true`.
+outside a comment, passes `-e IS_AI_AGENT=true` and `AI_AGENT_NAME`.
 Every plugin.json has a MAJOR.MINOR.PATCH `version`, and marketplace.json sets none. With --base <ref>
 (CI passes the PR's base branch), a plugin whose files changed since <ref> must have a higher version.
 Exits 1 on any error.
@@ -257,8 +257,9 @@ def check_agent_header(plugin_dirs):
             for line in lines:
                 if UI_API_CALL_RE.search(line) and not AGENT_HEADER_RE.search(line):
                     error(path, f"curl to the OLake UI API without -K <olake.curl> or X-OLAKE-AI-AGENT-NAME: {line.strip()[:120]}")
-                if DOCKER_RUN_RE.search(line) and (script_names_olake_image or OLAKE_IMAGE in line) and "IS_AI_AGENT=true" not in line:
-                    error(path, f"OLake container without -e IS_AI_AGENT=true: {line.strip()[:120]}")
+                if DOCKER_RUN_RE.search(line) and (script_names_olake_image or OLAKE_IMAGE in line) and (
+                        "IS_AI_AGENT=true" not in line or "AI_AGENT_NAME=" not in line):
+                    error(path, f"OLake container without -e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>: {line.strip()[:120]}")
 
 
 def semver(text):

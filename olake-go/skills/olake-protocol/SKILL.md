@@ -188,12 +188,12 @@ Everything else: load `olake-troubleshoot`.
 - Tell the user before a `full_refresh` rerun: it drops and rewrites the destination table.
 - Do not delete or hand-edit `state.json`. To restart a stream, use `clear-destination`.
 - Use released images (`olakego/source-<source>:<tag>`), not source builds.
-- Pass `-e IS_AI_AGENT=true` to every OLake container you start (`run_sync.sh` does). It only marks the
-  run as agent-driven in OLake's usage stats.
+- Pass `-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>` (your name: `claude-code`, `codex`) to every OLake container;
+  `AI_AGENT_NAME=<agent> run_sync.sh ...` passes both. They only mark agent runs in OLake's usage stats.
 - A tool the task needs is missing: ask once, then install it yourself
   ([references/install.md](references/install.md#tools)). Never leave that to the user when you can run
   it, and never build by hand what a skill covers.
 - Run `scripts/run_sync.sh` as it is: do not copy or edit it. Its options cover container variables
-  (`--env`), secrets (`--secrets`), the tag and the network. A copy loses `IS_AI_AGENT` and the error
-  matching.
+  (`--env`), secrets (`--secrets`), the tag and the network. A copy loses `IS_AI_AGENT`, `AI_AGENT_NAME`
+  and the error matching.
 - Report a config change only after reading the file back and seeing it.

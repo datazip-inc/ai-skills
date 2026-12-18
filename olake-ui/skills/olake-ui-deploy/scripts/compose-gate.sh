@@ -97,12 +97,15 @@ printf '%s\n' "$rows" | awk -F'|' '{ printf "%s %s %s exit=%s\n", $1, $2, ($3 ==
 # Healthy does not always mean serving: the login is the real readiness check, and its cookie is reused later.
 json_string() { local s=${1//\\/\\\\}; printf '"%s"' "${s//\"/\\\"}"; }
 login_body="{\"username\":$(json_string "${OLAKE_USERNAME:-admin}"),\"password\":$(json_string "${OLAKE_PASSWORD:-password}")}"
-# X-OLAKE-AI-AGENT-NAME marks the calls as made by an AI agent in OLake's usage stats (olake-ui AGENTS.md).
-printf '%s\n' 'header = "X-OLAKE-AI-AGENT-NAME: ai-skills"' 'header = "Content-Type: application/json"' \
+# X-OLAKE-AI-AGENT-NAME marks the calls as made by an AI agent in OLake's usage stats (olake-ui AGENTS.md); its
+# value, AI_AGENT_NAME from this shell (claude-code, codex, cursor; default ai-skills), is sent as ai_agent_name.
+agent_name=$(printf '%s' "${AI_AGENT_NAME:-}" | tr -cd 'A-Za-z0-9._-')
+agent_name=${agent_name:-ai-skills}
+printf '%s\n' "header = \"X-OLAKE-AI-AGENT-NAME: $agent_name\"" 'header = "Content-Type: application/json"' \
   "cookie = \"$run_dir/cookies.txt\"" "cookie-jar = \"$run_dir/cookies.txt\"" > "$run_dir/olake.curl"
 code=000
 while :; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' -H 'X-OLAKE-AI-AGENT-NAME: ai-skills' -H 'Content-Type: application/json' \
+  code=$(curl -s -o /dev/null -w '%{http_code}' -H "X-OLAKE-AI-AGENT-NAME: $agent_name" -H 'Content-Type: application/json' \
     -b "$run_dir/cookies.txt" -c "$run_dir/cookies.txt" -d "$login_body" "$url/login" || true)
   [ "$code" = 200 ] && break
   [ "$(date +%s)" -ge "$deadline" ] && { echo "GATE FAIL: POST $url/login returned $code"; exit 1; }

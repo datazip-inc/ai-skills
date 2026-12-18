@@ -56,8 +56,9 @@ log, load \`olake-troubleshoot\`. For a source or a destination, load its \`olak
 A skill the task needs is not installed, and no skills clone is named below: tell the user once that
 https://github.com/datazip-inc/ai-skills#install shows how to install it, and answer what you can without
 it. Do not install it or fetch its files yourself.
-Pass \`-e IS_AI_AGENT=true\` to every OLake container and send \`X-OLAKE-AI-AGENT-NAME: <your agent name>\`
-on every OLake UI API call, also in commands and scripts you write for the user.
+Pass \`-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>\` to every OLake container and send
+\`X-OLAKE-AI-AGENT-NAME: <agent>\` on every OLake UI API call, also in commands and scripts you write for the
+user. \`<agent>\` is your own short name in lower case (\`claude-code\`, \`codex\`, \`cursor\`).
 Never print passwords or keys from the config files."
 SETUP=""
 [[ -n $RUN_MODE ]] && SETUP+=$'\n'"- Run mode: \`$RUN_MODE\`"
