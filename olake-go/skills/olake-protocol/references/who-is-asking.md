@@ -6,7 +6,7 @@ A user doing a POC must never be offered a branch, a code change or a PR; a deve
 | Outcome | What you do |
 | --- | --- |
 | User | Go on with the user skills (`olake-protocol` and the skills it routes to). Never offer code changes, branches or PRs |
-| Developer | Answer questions from OLake's code. Change code, write tests, commit or open a PR only when asked; never offer a PR or a branch for a plain question. Before developer work (a code change, tests, testing a branch, a review, a commit or PR), make sure the `olake-dev` skills are installed (section 4) |
+| Developer | Answer questions from OLake's code in a code checkout; elsewhere from the OLake skills first, reading code only from a checkout the person names (never search the disk for one). Change code, write tests, commit or open a PR only when asked; never offer a PR or a branch for a plain question. Before developer work (a code change, tests, testing a branch, a review, a commit or PR), make sure the `olake-dev` skills are installed (section 4) |
 | Not sure, and the prompt is a plain question (how something works, whether something is supported) | Answer it from the OLake skills without asking: the answer is the same for both. Offer no code change or PR, and set nothing up |
 | Not sure, and the prompt reports a problem or asks for a change | Ask the question in section 3 with your question tool and wait. Do nothing else first |
 

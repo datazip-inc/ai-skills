@@ -123,7 +123,9 @@ CHECKOUT_HINT = (
     + WHO
 )
 DEV_OUTCOME = (
-    "Who is asking: a developer of OLake ({reason}). Answer questions from OLake's code; change code, write tests, "
+    "Who is asking: a developer of OLake ({reason}). In a checkout of OLake's code, answer questions from the code; "
+    "elsewhere, answer from the OLake skills first, and read OLake's code only from a checkout the person names, never "
+    "searching the disk for one. Change code, write tests, "
     "commit or open a PR only when asked, and never offer a PR or a branch for a plain question. Do not load the user "
     "skills (olake-protocol, olake-troubleshoot) for this."
 )
