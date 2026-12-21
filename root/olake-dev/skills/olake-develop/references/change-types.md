@@ -71,7 +71,7 @@ Any change to rows, values, types, schema or state that an existing job would se
 | Repo | Files and symbols |
 | --- | --- |
 | olake | Gate the new behaviour on `constants.LoadedStateVersion` (`constants/state_version.go`); add an entry to `constants/state-versions.json` (owned by `@datazip-inc/state-version-owners`); compatibility rules in `tests/testutils/compatibility/` (`compatibility_rules.json`, `RULES.md`); `constants/state_version_test.go`; every writer the change reaches (arrow writer, legacy writer, Java `SchemaConvertor`, parquet) |
-| olake-ui, olake-helm | None: neither reads state versions |
+| olake-ui, olake-helm | None for the data itself. But both read files a sync writes: when the change alters their shape, those readers change too: `stats.json` (olake-ui `server/internal/services/etl/metrics.go`), `state.json` (olake-helm `worker/database/job.go` saves it after each sync), the result line (olake-helm `ExtractJSONAndMarshal` in `worker/utils/utils.go`), the log format (row 11). See [contracts.md](contracts.md) |
 | olake-docs | Type mapping pages (`shared/config/<D>ToIcebergDatatypes.mdx`), feature pages, the release notes entry |
 | ai-skills | Type mapping references of the driver skill; an agent-note in olake for a user-visible limitation |
 

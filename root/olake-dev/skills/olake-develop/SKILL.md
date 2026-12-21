@@ -48,8 +48,9 @@ Run `git -C <path> fetch -q origin` for every repo first, and read code at `orig
    | A known cause, "patch X" | patch | 3, 4, 5 |
    | New behaviour: an option, a flag, a driver, an endpoint, a screen, a chart value | feature | 3, 4, 5 |
 
-3. Ask for every source the request does not include, with your question tool, one question per source and all in one call: PRD or design doc, GitHub issue, ticket, Slack message, and for a bug the user's versions and how they run OLake.
+3. Ask for every source the request does not include, with your question tool: PRD or design doc, GitHub issue, ticket, Slack message, and for a bug the user's versions and how they run OLake.
    Each question offers "None", and the free-text answer takes a paste, a path or a link.
+   The tool takes up to four questions per call: put up to four in each call, and use another call for the rest.
    No question tool: ask the same questions as your whole reply, and stop.
 
 ## 2. Trace a bug to the code
