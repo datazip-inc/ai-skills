@@ -155,6 +155,7 @@ Writer errors (Java, gRPC, permissions): `olake-destination-abstract`.
 
 ## Rules
 
+- Run `scripts/verify_iceberg.py` yourself; never tell the user to run it. A user who checks by hand gets the catalog or query-engine command instead.
 - The local stack is for a POC only: fixed keys, a public network name, no TLS.
 - `docker compose down -v` deletes the catalog and every synced table: confirm with the user first.
 - Never print the user's keys or tokens; use placeholders.

@@ -183,16 +183,16 @@ Everything else: load `olake-troubleshoot`.
 
 - Write secrets as `${NAME}` placeholders in the configs, with the values in `<CONFIG_DIR>.secrets.env` (step 1).
   Show `<PASSWORD>`-style placeholders to the user. Never print, log or echo a secret.
-- Confirm with the user before `clear-destination`: it deletes destination data and state. Run it with
+- Confirm with the user before `clear-destination`: it deletes destination data and state. Then run it yourself:
   `scripts/run_sync.sh <source> <CONFIG_DIR> --stages clear-destination [--only <ns.stream>,...]`.
+- `scripts/` are your tools: run them yourself, never tell the user to run one (except `secrets.sh`, as step 6 says). A user who runs a step by hand gets the plain `docker run ... olakego/source-<source>:<tag> <command>` from [references/cli.md](references/cli.md): their folder, the real tag, real secret values.
 - Tell the user before a `full_refresh` rerun: it drops and rewrites the destination table.
 - Do not delete or hand-edit `state.json`. To restart a stream, use `clear-destination`.
 - Use released images (`olakego/source-<source>:<tag>`), not source builds.
 - Pass `-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>` (your name: `claude-code`, `codex`) to every OLake container;
   `AI_AGENT_NAME=<agent> run_sync.sh ...` passes both. They only mark agent runs in OLake's usage stats.
-- A tool the task needs is missing: ask once, then install it yourself
-  ([references/install.md](references/install.md#tools)). Never leave that to the user when you can run
-  it, and never build by hand what a skill covers.
+- A tool the task needs is missing: ask once, then install it yourself ([references/install.md](references/install.md#tools)).
+  Never leave that to the user when you can run it, and never build by hand what a skill covers.
 - Run `scripts/run_sync.sh` as it is: do not copy or edit it. Its options cover container variables
   (`--env`), secrets (`--secrets`), the tag and the network. A copy loses `IS_AI_AGENT`, `AI_AGENT_NAME`
   and the error matching.
