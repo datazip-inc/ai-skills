@@ -17,9 +17,11 @@ Tell them once which plugin it is, why the task needs it, and what to run:
 | `olake-go` | `olake-protocol`, `olake-troubleshoot`, every `olake-driver-*` and `olake-destination-*` |
 | `olake-ui` | `olake-ui-deploy`, `olake-ui-manage`, `olake-ui-gitops` |
 | `olake-helm` | `olake-helm-deploy` |
+| `olake-dev` | `olake-e2e-test`: for developers changing OLake's own code only |
 
 Then wait, load the skill with your skill tool and go on with the task.
 Never install a skill yourself, and never read one from GitHub instead.
+The one exception is `olake-dev` for a developer: you install it after the person agrees, as [who-is-asking.md](who-is-asking.md#4-a-developer-without-the-olake-dev-plugin) says.
 If they would rather not install it, go on without it, say what that leaves out, and do not ask again in this session.
 
 ## Tools

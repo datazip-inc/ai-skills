@@ -5,6 +5,8 @@ Iceberg or Parquet, then verify and troubleshoot the run.
 
 ## For any OLake task
 
+0. First decide whether the person uses OLake or changes OLake's own code: [`who-is-asking.md`](olake-go/skills/olake-protocol/references/who-is-asking.md).
+   When unsure, ask with your question tool and wait; never offer a user a code change or a PR.
 1. Start from the skill for the task:
    - Run OLake with the CLI or Docker (a POC, a sync, a deploy): [`olake-protocol`](olake-go/skills/olake-protocol/SKILL.md).
      It routes to the right source, destination and deploy skill and runs every step with `olake-go/skills/olake-protocol/scripts/run_sync.sh`.

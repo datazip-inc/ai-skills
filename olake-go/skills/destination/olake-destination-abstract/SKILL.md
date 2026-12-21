@@ -8,6 +8,8 @@ metadata:
 
 # OLake destinations: how data is written
 
+Step 0: decide whether the person uses OLake (their own setup or data) or changes OLake's code (code paths, a PR, a code checkout). If neither shows and the prompt reports a problem or asks for a change, do not answer yet: ask "Using OLake" or "Changing OLake's code" with your question tool and wait (no tool: ask only that and stop); a plain question just gets its answer. Never offer a user a code change or a PR; a developer needs the `olake-dev` skills before code work. Rule: `references/who-is-asking.md` of the `olake-protocol` skill (`olake-go` plugin).
+
 What both writers (`iceberg`, `parquet`) do the same way, and the per-stream settings that control it.
 The run itself is in `olake-protocol`.
 

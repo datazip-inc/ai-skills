@@ -11,6 +11,9 @@ metadata:
 Every OLake skill has a Common errors table. `scripts/triage_logs.py` reads all of them and prints
 only the rows that match the log, so the whole log never has to be read into the conversation.
 
+Before anything else, decide whether the person runs OLake or changes OLake's own code: `references/who-is-asking.md` of the `olake-protocol` skill.
+A developer chasing a bug in OLake's code goes to the `olake-dev` skills (not in the skill list: before a code change, ask first whether to install the `olake-dev` plugin); when unsure, ask with your question tool and wait.
+
 ## When to use
 
 - A `check`, `discover` or `sync` fails, a job in the UI fails, or the user pastes an error.
