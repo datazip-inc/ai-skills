@@ -67,7 +67,7 @@ An agent with no question tool asks the same question as its whole reply and end
 
 ## 4. A developer without the olake-dev plugin
 
-The developer skills (`olake-e2e-test`, and `olake-develop` when it ships) are in the `olake-dev` plugin.
+The developer skills (`olake-develop` to plan and make a code change, `olake-e2e-test` to test it on the full stack) are in the `olake-dev` plugin.
 A developer's plain question needs none of them: answer it from the code, with no install question.
 Before developer work (a code change, tests, testing a branch, a review, a commit or PR), and the skills are not in your skill list: ask with your question tool, and wait:
 

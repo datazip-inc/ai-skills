@@ -1,0 +1,2 @@
+{"level":"info","time":"2026-12-16T10:00:01Z","message":"Ruuning OLake sync with version v1.2.7"}
+{"level":"error","time":"2026-12-16T10:00:09Z","message":"Iceberg[50051] ERROR org.apache.iceberg.exceptions.NoSuchTableException: Table does not exist: olake_db.orders"}
