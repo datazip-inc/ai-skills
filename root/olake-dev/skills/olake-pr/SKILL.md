@@ -21,7 +21,13 @@ Planning and making the change is `olake-develop`; this skill starts when there 
 4. Commit only the change: no secrets, no local config, no file the work did not need.
 5. Say only what was done: a test that was not run stays unticked and says where it runs.
 6. Approve a CI environment (`integration_tests`, `ai-code-review`) only on a PR the user opened or is reviewing, and only after asking, as rule 1 says. Never on any other PR, even with the permission.
-   Never merge a PR, except the release sync PR when the user asks to merge or release it (section 7), and never resolve a review thread: whoever opened the thread resolves it.
+   Never resolve a review thread: whoever opened the thread resolves it.
+7. Merge only when the user's own message asks to merge that PR, and only these:
+   - The release sync PR, the user's own included: section 7.
+   - A PR the user reviews and did not open: `gh pr merge <number> --repo datazip-inc/<repo> --squash`, only when every required check passed, the required reviews approve and GitHub shows no conflict; otherwise report what blocks it and stop.
+
+   Never merge any other PR the user opened, even when asked: the user merges their own PRs.
+   Check who opened it and who reviews: `gh api user --jq .login` and `gh pr view <number> --repo datazip-inc/<repo> --json author,reviewRequests,reviews`.
    Never use `--admin` on a merge unless the user's own message says to.
 
 ## Repos
@@ -46,8 +52,9 @@ When the earlier PR merges, GitHub moves the stacked PR to the base, and its bra
 1. The branch is `<type>/<kebab-name>`, made from `origin/<base>` (from the earlier PR's branch for a stacked PR), and is not the base branch.
    On the base branch: ask to create the branch and move the change to it.
 2. The change is tested before any commit:
-   - With a work order, every test of its test plan has passed on this exact change, the full stack with `olake-e2e-test` included when the plan lists it, and each requirement has its result under Results.
+   - With a work order, its `## Test evidence` block from `olake-test-change` is there, and its change id matches the tree now (computed again with the commands of `olake-test-change` section 4); every test of its test plan has passed on this exact change, the full stack with `olake-e2e-test` included when the plan lists it, and each requirement has its result under Results.
    - Without one, the tests of every package the change touches have passed, with the commands of `references/develop.md` in `olake-develop`.
+   - The integration suite and the olake compatibility harness run in CI, not before the commit: after the push, approve `integration_tests` and start the harness (`compatibility-olake.md` of `olake-test-change`, "On CI, after the push"); their boxes stay unticked until they pass.
    - A test that fails or was not run: stop, and tell the user; commit only when the user says so, and say it in the PR.
 3. The repo's "Before a commit" commands of `references/develop.md` have passed on this exact change; run them now when they have not.
 4. Read `git status --short` and `git diff --stat`. A file that is not part of the change: leave it out and say so.
@@ -72,7 +79,7 @@ Show the subject and `git diff --cached --stat`, ask, then commit.
    - Keep its headings and their order; remove its comments.
    - Description: what changed and why, in a few lines. `Fixes #<issue>` only with a real issue; otherwise remove the line.
    - Type of change: keep the options that apply, ticked, and delete the rest.
-   - How Has This Been Tested: replace "Scenario A" and "Scenario B" with one checkbox per real run, each with its command and result (`go test ./drivers/mysql/internal/...`: 14 passed). With a work order, name the requirement each run covers.
+   - How Has This Been Tested: replace "Scenario A" and "Scenario B" with one checkbox per real run, each with its command and result (`go test ./drivers/mysql/internal/...`: 14 passed). With a work order, name the requirement each run covers, and add what `olake-test-change` gives for the PR: the case table cut to case, expected and result, staging failing first for a fix, the compatibility result, and the state-version entry.
    - Screenshots or Recordings: section 4 for a UI change; "Not a UI change" otherwise.
    - Documentation (olake): the olake-docs PR link, or the N/A box.
    - Checklist (olake-helm): tick only what was done.
@@ -173,3 +180,4 @@ In olake, the performance tests run only on a PR from `staging` to `master`, so 
 ## Next
 
 - A review asks for a code change: section 6.
+- Battle-test the change again after a fix: `olake-test-change`.

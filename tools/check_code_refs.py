@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that the code paths the olake-develop references name still exist in the OLake repos.
 
-The references (change-types.md, contracts.md, develop.md, docs-map.md) list files in olake-go, olake-ui, olake-helm
+The references of olake-develop and olake-test-change list files in olake-go, olake-ui, olake-helm
 and olake-docs by path. A refactor that moves or renames a file leaves a row pointing at nothing; this
 finds those rows. Every `code span` that looks like a path is looked up in the repos' base branches
 (staging; master for olake-docs) and in this repo. A path given relative to a subfolder (for example
@@ -22,8 +22,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REFS = ROOT / "root/olake-dev/skills/olake-develop/references"
-FILES = ["change-types.md", "contracts.md", "develop.md", "docs-map.md"]
+SKILLS = ROOT / "root/olake-dev/skills"
+FILES = [f"olake-develop/references/{name}" for name in ("change-types.md", "contracts.md", "develop.md", "docs-map.md")] + [
+    f"olake-test-change/references/{name}" for name in ("battle-script.md", "compatibility-olake.md", "compatibility-ui.md")]
 REPOS = {"olake-go": "staging", "olake-ui": "staging", "olake-helm": "staging", "olake-docs": "master"}
 CODE_RE = re.compile(r"`([^`\s]+)`")
 PATH_RE = re.compile(r"^[\w.-]+(/[\w.-]*)+/?$")
@@ -76,10 +77,10 @@ def main() -> int:
                 trees.append(tree(clone(name, base, Path(tmp)), "HEAD"))
     missing = []
     for name in FILES:
-        for n, line in enumerate((REFS / name).read_text(encoding="utf-8").splitlines(), 1):
+        for n, line in enumerate((SKILLS / name).read_text(encoding="utf-8").splitlines(), 1):
             for span in CODE_RE.findall(line):
                 if PATH_RE.match(span) and not SKIP_RE.search(span) and not found(span, trees):
-                    missing.append(f"{REFS.relative_to(ROOT) / name}:{n}: {span}")
+                    missing.append(f"{SKILLS.relative_to(ROOT) / name}:{n}: {span}")
     for m in missing:
         print(m)
     print(f"{len(missing)} path(s) not found" if missing else "OK: every path in the references exists")
