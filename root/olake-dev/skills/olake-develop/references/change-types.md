@@ -167,5 +167,6 @@ Log text is matched downstream, so a change to a message, a level or the log for
 ## Every change
 
 - A user-visible limitation or by-design behaviour: an agent-note in that repo's `agent-notes/` (format: `agent-notes/example.md`).
+- Docs inside each changed repo (`README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `api-contract.md`, `worker/README.md` and any other `.md`): search for the changed name with `git grep -n -F '<changed name>' origin/<base> -- '*.md'` and update every section it finds.
 - A change any ai-skills skill describes: that skill, found with `git -C <ai-skills> grep -n -F '<name of the field, flag or message>'`.
 - A behaviour change users should know about: the olake-docs release notes for the next version (`release/ingestion/`).
