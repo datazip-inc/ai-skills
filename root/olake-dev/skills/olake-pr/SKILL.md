@@ -1,0 +1,150 @@
+---
+name: olake-pr
+description: "For OLake's own developers: commit a code change and open or update its pull request in olake, olake-ui, olake-helm, olake-docs or ai-skills, with the repo's title rule, its PR template and screenshots for UI changes. Use for 'commit this', 'raise the PR', 'update the PR description'."
+metadata:
+  status: experimental
+  verified: "2026-12-22, olake staging, olake-ui staging, olake-helm staging, olake-docs master"
+---
+
+# Commit and open an OLake PR
+
+Commits a finished change and opens its pull request the way each OLake repo expects, then keeps the PR true to its latest commit.
+Only for someone changing OLake's code: a user goes to `olake-protocol`, and when it is unclear which, follow `references/who-is-asking.md` of the `olake-protocol` skill (`olake-go` plugin).
+Planning and making the change is `olake-develop`; this skill starts when there is a change to commit.
+
+## Rules
+
+1. Ask before each commit, each push, each PR and each change on GitHub, with your question tool ("Approve" or "Change"), showing exactly what will be written; no question tool: ask that as your whole reply, and stop.
+   One approval covers one action.
+2. The user is the only author: no `Co-Authored-By`, no "Generated with" line, no mention of an agent or a tool, in a commit, a PR or a comment.
+3. Never amend, squash, rebase, reset or force-push without asking. Never commit to the base branch.
+4. Commit only the change: no secrets, no local config, no file the work did not need.
+5. Say only what was done: a test that was not run stays unticked and says where it runs.
+6. Approve a CI environment (`integration_tests`, `ai-code-review`) only on a PR the user opened or is reviewing, and only after asking, as rule 1 says. Never on any other PR, even with the permission.
+   Never merge a PR, and never resolve a review thread: whoever opened the thread resolves it.
+
+## Repos
+
+| Repo | GitHub | PRs go to | PR template | Title checked by CI |
+| --- | --- | --- | --- | --- |
+| olake | `datazip-inc/olake-go` | `staging` | yes | yes |
+| olake-ui | `datazip-inc/olake-ui` | `staging` | yes | yes |
+| olake-helm | `datazip-inc/olake-helm` | `staging` | yes | no |
+| olake-docs | `datazip-inc/olake-docs` | `master` | no | no |
+| ai-skills | `datazip-inc/ai-skills` | `master` | no | no |
+
+A PR into `master` of olake, olake-ui or olake-helm is a release and is never opened here.
+PRs are squash-merged: the PR title becomes the commit on the base branch.
+
+A stacked PR, one that builds on another open PR, goes to that PR's branch instead of the table's base:
+its branch is made from the earlier PR's branch, and its description starts with `Stacked on #<number>: merge that first.`
+When the earlier PR merges, GitHub moves the stacked PR to the base, and its branch may be rebased on it: run `git fetch` and work from the branch on GitHub before the next commit.
+
+## 1. Before the commit
+
+1. The branch is `<type>/<kebab-name>`, made from `origin/<base>` (from the earlier PR's branch for a stacked PR), and is not the base branch.
+   On the base branch: ask to create the branch and move the change to it.
+2. The change is tested before any commit:
+   - With a work order, every test of its test plan has passed on this exact change, the full stack with `olake-e2e-test` included when the plan lists it, and each requirement has its result under Results.
+   - Without one, the tests of every package the change touches have passed, with the commands of `references/develop.md` in `olake-develop`.
+   - A test that fails or was not run: stop, and tell the user; commit only when the user says so, and say it in the PR.
+3. The repo's "Before a commit" commands of `references/develop.md` have passed on this exact change; run them now when they have not.
+4. Read `git status --short` and `git diff --stat`. A file that is not part of the change: leave it out and say so.
+5. With a work order (`~/.olake-dev/work/<id>/work-order.md`): every file of this repo in its impact map is in the diff, or the work order says why not.
+
+## 2. Commit
+
+One line: `<type>(<scope>): <subject>`.
+
+- `<type>`: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `build`, `ci`, `perf` or `revert`. The commit hook of olake and olake-ui rejects anything else.
+- `<scope>`: optional, the area changed, as the repo's history uses it (`mysql`, `cdc`, `kafka`, `parquet`, `telemetry`, `jobs`, `helm`, `worker`). Check with `git log origin/<base> --format=%s -20`.
+- `<subject>`: lower case, imperative, what the change does for the user of the code, no full stop.
+- A breaking change: `<type>(<scope>)!: <subject>`.
+
+One commit per logical change. Add a body only when the subject cannot carry the reason.
+Show the subject and `git diff --cached --stat`, ask, then commit.
+
+## 3. Push and open the PR
+
+1. Title: the conventional-commit line of the whole change.
+2. Description: read the repo's template every time, `git show origin/<base>:.github/pull_request_template.md`, and fill it:
+   - Keep its headings and their order; remove its comments.
+   - Description: what changed and why, in a few lines. `Fixes #<issue>` only with a real issue; otherwise remove the line.
+   - Type of change: keep the options that apply, ticked, and delete the rest.
+   - How Has This Been Tested: replace "Scenario A" and "Scenario B" with one checkbox per real run, each with its command and result (`go test ./drivers/mysql/internal/...`: 14 passed). With a work order, name the requirement each run covers.
+   - Screenshots or Recordings: section 4 for a UI change; "Not a UI change" otherwise.
+   - Documentation (olake): the olake-docs PR link, or the N/A box.
+   - Checklist (olake-helm): tick only what was done.
+   - Related PR's: the PRs of the same change in the other repos, and the order to merge them.
+   - A repo without a template (olake-docs, ai-skills): three sections, Problem, Changes, Testing.
+3. Write the description to a file in the work folder, show the title, the description and `git log origin/<base>..HEAD --oneline`, and ask.
+4. On approval:
+
+   ```bash
+   git push -u origin <branch>
+   gh pr create --repo datazip-inc/<repo> --base <base, or the earlier PR's branch> --head <branch> --title "<title>" --body-file <file>
+   ```
+
+   olake-helm asks for a draft first: add `--draft`, and mark it ready when the user says so.
+5. A change across repos: once every PR is open, add the others' links and the merge order to each description.
+6. Tell the user the PR links and what waits: the CLA when its check asks, and the integration tests of olake, olake-ui and olake-helm, which run only after someone approves the `integration_tests` environment.
+   Offer to approve it, as rule 6 allows. On a yes:
+
+   ```bash
+   gh run list --repo datazip-inc/<repo> --branch <branch> --status waiting --json databaseId,name   # the waiting run
+   gh api repos/datazip-inc/<repo>/actions/runs/<run id>/pending_deployments --jq '.[] | "\(.environment.id) \(.environment.name)"'
+   gh api -X POST repos/datazip-inc/<repo>/actions/runs/<run id>/pending_deployments \
+     -F 'environment_ids[]=<environment id>' -f state=approved -f comment="Approved for <branch>"
+   ```
+   With a work order, record each PR link under Progress.
+
+## 4. UI changes
+
+A change to any screen of the OLake UI carries proof in the PR, under "Screenshots or Recordings":
+
+- A screenshot of each changed screen, in the state that shows the change; for a changed screen, the same view before and after. A recording when the change is a flow or an interaction.
+- While a test stack is still running: its address (`http://localhost:8000` on docker compose), the login, and the numbered steps a reviewer follows to see the change. Say that the stack is local and until when it stays up.
+
+Take them yourself from the running stack, with a browser tool you have, or with Playwright in `ui/` (the login steps are in `ui/tests/setup/auth.setup.ts`).
+No stack is running: start one with `olake-e2e-test` first.
+Save them in the work folder, named after the screen.
+
+`gh` cannot upload a picture into a PR description: attaching one needs a browser tool, which opens the PR page and adds the picture there.
+Without one, ask with your question tool whether to set one up ("Set up a browser tool" or "Skip screenshots"); no question tool: ask that as your whole reply, and stop.
+
+- Set up: name the browser tool your agent supports (in Claude Code, the Claude in Chrome extension or the Claude desktop app's built-in browser), wait until the user says it is ready, then attach the pictures.
+- Skip: leave the pictures out, keep the stack address and steps, and write "Screenshots not attached" in the section.
+
+A screen that olake-docs shows as a picture also gets the new picture in the olake-docs PR.
+
+## 5. Keep the PR current
+
+A PR's description must match its latest commit.
+A later commit goes through section 1 first, tests included.
+After every later commit on a PR branch, before the push:
+
+1. Read the description again: `gh pr view <number> --repo datazip-inc/<repo> --json body --jq .body`.
+2. Update what the commit made stale: what changed, how it was tested and with what result, the screenshots of screens it changed, the related PRs and the merge order.
+3. Check the other places that state facts about the change: the olake-docs PR, the repo's own docs, and the work order.
+4. Show the commit and the updated description together, ask, then push and run `gh pr edit <number> --repo datazip-inc/<repo> --body-file <file>`.
+
+Check: the title matches `<type>(<scope>): <subject>`; every template heading is still there; every ticked box has a result; no line names an agent; a UI change has its pictures, or says "Screenshots not attached".
+
+## 6. Review comments
+
+One commit per review comment, so each thread points at exactly the change that answers it.
+
+1. List the open threads: `gh api graphql -f query='query{repository(owner:"datazip-inc",name:"<repo>"){pullRequest(number:<number>){reviewThreads(first:100){nodes{id isResolved comments(first:1){nodes{databaseId path line body}}}}}}}'`.
+2. For each unresolved thread, check the comment against the code. Not valid: draft a reply that says why, with the code that shows it, and change nothing.
+3. Valid: make the fix with `olake-develop`, then commit only that fix, through section 1, with a subject that says what changed (`fix(mysql): close the binlog reader on cancel`).
+4. Show each commit with the reply drafted for its thread, ask, then push and update the description (section 5).
+5. Reply on the thread, naming the commit, and leave the thread open: whoever opened it resolves it.
+
+   ```bash
+   gh api repos/datazip-inc/<repo>/pulls/<number>/comments/<comment databaseId>/replies \
+     -f body="Fixed in <full commit sha>: <one line on what changed>."
+   ```
+
+## Next
+
+- A review asks for a code change: section 6.

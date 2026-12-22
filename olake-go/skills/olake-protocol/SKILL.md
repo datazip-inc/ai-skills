@@ -22,7 +22,7 @@ This skill runs OLake with the CLI (one Docker container per stage). Another tas
 | Sources, destinations and jobs as code: GitOps, file mode on compose, ConfigMaps on Kubernetes, Argo CD | `olake-ui-gitops` | `olake-ui` |
 | OLake on Kubernetes with the Helm chart | `olake-helm-deploy` | `olake-helm` |
 | An error, a failed run or a pasted log | `olake-troubleshoot` | `olake-go` |
-| Changing OLake's own code (olake, olake-ui, olake-helm): a fix, feature, test or PR; developers only | `olake-develop`, `olake-e2e-test` | `olake-dev` |
+| Changing OLake's own code (olake, olake-ui, olake-helm): a fix, feature, test or PR; developers only | `olake-develop`, `olake-e2e-test`, `olake-pr` | `olake-dev` |
 
 - GitOps in OLake: the UI reads sources, destinations and jobs from files or ConfigMaps. Never build a flow by hand (a CronJob, manifests, a script) for a task in this table.
 - Skill not in your skill list: it is in another plugin, which the user installs ([references/install.md](references/install.md#skills)).

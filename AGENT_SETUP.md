@@ -56,7 +56,8 @@ Load the skill for the user's task and follow it: `olake-protocol` to run OLake 
 `olake-ui-deploy` to install the OLake UI with docker compose, `olake-ui-manage` for sources,
 destinations, jobs and syncs in the OLake UI or its API, `olake-ui-gitops` for sources, destinations
 and jobs as code, `olake-helm-deploy` for Kubernetes, `olake-develop` to start a change to OLake's own
-code, and `olake-e2e-test` to test a change to OLake's own repos. For an error or a pasted log, load
+code, `olake-e2e-test` to test a change to OLake's own repos, and `olake-pr` to commit a change and open
+its pull request. For an error or a pasted log, load
 `olake-troubleshoot`.
 
 ## Rules
