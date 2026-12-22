@@ -1,0 +1,2 @@
+{"level":"info","time":"2026-12-16T14:55:05Z","message":"Ruuning OLake sync with version v1.2.7"}
+{"level":"fatal","time":"2026-12-16T14:55:09Z","message":"failed to run sync: failed to verify publication existence: ERROR: permission denied for table pg_publication (SQLSTATE 42501)"}

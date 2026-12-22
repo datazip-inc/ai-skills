@@ -1,0 +1,14 @@
+== logs/sync_2026-12-16_14-55-05/olake.log
+  [driver (olake)] failed to run sync: failed to verify publication existence: ERROR: permission denied for table pg_publication (SQLSTATE 42501)
+== logs/worker.log
+  [worker (olake-helm)] Sync failed: connector exited with code 1. See Sync logs for the error.
+== versions named in the log
+  driver: v1.2.7
+  driver image: olakego/source-postgres:v1.2.7
+== error fragments (static text, for git grep -F)
+  failed to run sync
+  failed to verify publication existence
+  permission denied for table pg_publication
+  connector exited with code
+  See Sync logs for the error
+Next: rerun with --repo <name>=<path>@<release tag> to find each fragment in the code.

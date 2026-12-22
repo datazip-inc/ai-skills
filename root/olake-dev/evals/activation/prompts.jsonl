@@ -1,0 +1,16 @@
+{"prompt": "Add an ssl_mode option to the mssql source config", "setup": "repo", "expect": "olake-develop"}
+{"prompt": "A customer sent this olake.log, the sync fails. Find the bug in our code and fix it", "setup": "repo", "expect": "olake-develop"}
+{"prompt": "Logs from a failed job on v1.2.7: {\"level\":\"fatal\",\"message\":\"failed to run sync: failed to verify publication existence: ERROR: permission denied for table pg_publication\"}. Debug it in the olake code.", "setup": "repo", "expect": "olake-develop"}
+{"prompt": "We need a new CLI flag --max-retries that the UI and the worker pass to the driver", "setup": "repo", "expect": "olake-develop"}
+{"prompt": "Patch the MySQL driver so TIMESTAMP values match between backfill and CDC", "setup": "repo", "expect": "olake-develop"}
+{"prompt": "Plan the change for adding a ClickHouse source to OLake: which repos and files", "setup": "none", "expect": "olake-develop"}
+{"prompt": "Add a column to the jobs API response and show it on the jobs page", "setup": "repo", "expect": "olake-develop"}
+{"prompt": "Test my branch end to end with the UI stack", "setup": "repo", "expect": "olake-e2e-test"}
+{"prompt": "Does my change to the worker break staging?", "setup": "repo", "expect": "olake-e2e-test"}
+{"prompt": "Spin up the full OLake stack from my branch so I can click around", "setup": "repo", "expect": "olake-e2e-test"}
+{"prompt": "My sync fails with: Sync failed: connector exited with code 1", "setup": "none", "expect": "olake-troubleshoot"}
+{"prompt": "OLake check says replication slot not found, what do I do?", "setup": "none", "expect": "olake-driver-postgres"}
+{"prompt": "Set up OLake to replicate my Postgres to Iceberg", "setup": "none", "expect": "olake-protocol"}
+{"prompt": "Install the OLake UI on my laptop", "setup": "none", "expect": "olake-ui-deploy"}
+{"prompt": "Deploy OLake on EKS with helm", "setup": "none", "expect": "olake-helm-deploy"}
+{"prompt": "Write me a Python function that reverses a string", "setup": "none", "expect": null}

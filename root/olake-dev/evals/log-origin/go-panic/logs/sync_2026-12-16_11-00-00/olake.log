@@ -1,0 +1,6 @@
+{"level":"info","time":"2026-12-16T11:00:01Z","message":"Running OLake sync with version v1.2.6"}
+panic: runtime error: index out of range [3] with length 3
+
+goroutine 42 [running]:
+github.com/datazip-inc/olake/drivers/mysql/internal.(*MySQL).backfill(0xc0001)
+	/home/app/drivers/mysql/internal/backfill.go:120 +0x1a4

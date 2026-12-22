@@ -44,6 +44,7 @@ Then use the skill for the task and follow it:
 - Create sources, destinations and jobs, or run and follow syncs, in the OLake UI or its API: `olake-ui/skills/olake-ui-manage/`.
 - Manage sources, destinations and jobs as code with GitOps (file mode on docker compose, ConfigMaps on Kubernetes): `olake-ui/skills/olake-ui-gitops/`.
 - Deploy OLake on Kubernetes with the Helm chart: `olake-helm/skills/olake-helm-deploy/`.
+- Start a change to OLake's code (a feature, a bug from a log, a patch) and map every repo and file it touches: `root/olake-dev/skills/olake-develop/`.
 - Test an OLake code change across the olake, olake-ui and olake-helm repos: `root/olake-dev/skills/olake-e2e-test/`.
 
 For an error, a failed run or a pasted log, from the CLI or the UI, load `olake-go/skills/olake-troubleshoot/`.
@@ -132,7 +133,7 @@ Developer tooling, which is not a product, lives under `root/`.
 | Plugin | For | Contents |
 | --- | --- | --- |
 | `olake-go/` | Users | Run OLake: drivers, destinations, deploy, troubleshoot. Mirrors the [olake repo](https://github.com/datazip-inc/olake) layout |
-| `root/olake-dev/` | Developers | `olake-e2e-test`: build olake, olake-ui and olake-helm from chosen branches, deploy them together and test a change end to end |
+| `root/olake-dev/` | Developers | `olake-develop`: turn a feature request, bug or log into a work order with the requirements and every repo, file, test and doc to change. `olake-e2e-test`: build olake, olake-ui and olake-helm from chosen branches, deploy them together and test a change end to end |
 | `olake-ui/` | Users and developers | `olake-ui-deploy`: run the OLake UI stack with docker compose (install, settings, upgrade, tear down). `olake-ui-manage`: create sources, destinations and jobs, sync and read run logs, in the UI or through the API. `olake-ui-gitops`: manage them as code with GitOps, in file mode on docker compose or with ConfigMaps on Kubernetes |
 | `olake-helm/` | Users and developers | `olake-helm-deploy`: run OLake on Kubernetes with the Helm chart (install, values for storage, encryption, access, external databases, registry, job placement and GitOps, upgrade, uninstall). Also how the worker runs a task: steps, time limits, retries, failure messages (`references/task-lifecycle.md`) |
 
@@ -185,6 +186,7 @@ that are on `staging` and not yet released.
    python tools/validate.py --base origin/master
    python tools/gen_matrix.py --check
    python tools/check_links.py
+   python tools/check_code_refs.py   # olake-dev only: the code paths in the olake-develop references still exist
    ```
 
 The skills keep no OLake version. They always run the latest release, like other agent skills:
