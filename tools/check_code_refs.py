@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that the code paths the olake-develop references name still exist in the OLake repos.
 
-The references (change-types.md, contracts.md, docs-map.md) list files in olake-go, olake-ui, olake-helm
+The references (change-types.md, contracts.md, develop.md, docs-map.md) list files in olake-go, olake-ui, olake-helm
 and olake-docs by path. A refactor that moves or renames a file leaves a row pointing at nothing; this
 finds those rows. Every `code span` that looks like a path is looked up in the repos' base branches
 (staging; master for olake-docs) and in this repo. A path given relative to a subfolder (for example
@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REFS = ROOT / "root/olake-dev/skills/olake-develop/references"
-FILES = ["change-types.md", "contracts.md", "docs-map.md"]
+FILES = ["change-types.md", "contracts.md", "develop.md", "docs-map.md"]
 REPOS = {"olake-go": "staging", "olake-ui": "staging", "olake-helm": "staging", "olake-docs": "master"}
 CODE_RE = re.compile(r"`([^`\s]+)`")
 PATH_RE = re.compile(r"^[\w.-]+(/[\w.-]*)+/?$")
