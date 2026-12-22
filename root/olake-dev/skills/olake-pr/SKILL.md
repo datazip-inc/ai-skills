@@ -15,13 +15,14 @@ Planning and making the change is `olake-develop`; this skill starts when there 
 ## Rules
 
 1. Ask before each commit, each push, each PR and each change on GitHub, with your question tool ("Approve" or "Change"), showing exactly what will be written; no question tool: ask that as your whole reply, and stop.
-   One approval covers one action. Two exceptions: a release sync PR the user asked for is opened, and its performance tests started, without asking again (section 7), and a performance run is approved once as a whole (section 8).
+   One approval covers one action. Two exceptions: a release sync PR the user asked for is opened, merged and released as far as the request says, and its performance tests started, without asking again (section 7), and a performance run is approved once as a whole (section 8).
 2. The user is the only author: no `Co-Authored-By`, no "Generated with" line, no mention of an agent or a tool, in a commit, a PR or a comment.
 3. Never amend, squash, rebase, reset or force-push without asking. Never commit to the base branch.
 4. Commit only the change: no secrets, no local config, no file the work did not need.
 5. Say only what was done: a test that was not run stays unticked and says where it runs.
 6. Approve a CI environment (`integration_tests`, `ai-code-review`) only on a PR the user opened or is reviewing, and only after asking, as rule 1 says. Never on any other PR, even with the permission.
-   Never merge a PR, and never resolve a review thread: whoever opened the thread resolves it.
+   Never merge a PR, except the release sync PR when the user asks to merge or release it (section 7), and never resolve a review thread: whoever opened the thread resolves it.
+   Never use `--admin` on a merge unless the user's own message says to.
 
 ## Repos
 
@@ -34,7 +35,7 @@ Planning and making the change is `olake-develop`; this skill starts when there 
 | ai-skills | `datazip-inc/ai-skills` | `master` | no | no |
 
 A PR into `master` of olake, olake-ui or olake-helm is only the release sync from `staging` (section 7), opened when the user asks for one.
-PRs are squash-merged: the PR title becomes the commit on the base branch.
+PRs are squash-merged: the PR title becomes the commit on the base branch. The release sync PR is the exception: `master` allows merge commits only.
 
 A stacked PR, one that builds on another open PR, goes to that PR's branch instead of the table's base:
 its branch is made from the earlier PR's branch, and its description starts with `Stacked on #<number>: merge that first.`
@@ -148,24 +149,10 @@ One commit per review comment, so each thread points at exactly the change that 
 ## 7. Release sync: staging to master
 
 The same for olake, olake-ui and olake-helm, opened only when the user asks for one.
-
-1. The version comes from the user: never guess it, and ask for it when the request has none. The last release is `git describe --tags --abbrev=0 origin/master`.
-2. Head `staging`, base `master`, no new branch and no commit.
-3. Title: `chore: sync staging -> master v<X.Y.Z>`.
-4. Description, simple and without the template:
-
-   ```
-   Sync staging to master for v<X.Y.Z>.
-
-   Commits since <last release tag>:
-
-   <one line per commit: git log --no-merges --format='- %s' origin/master..origin/staging>
-   ```
-
-5. The user's request to raise it ("raise the sync PR", "release PR", "staging to master") is the approval: open it without asking again, `gh pr create --repo datazip-inc/<repo> --base master --head staging --title "<title>" --body-file <file>`, and show the PR link with its title and description.
-6. In olake, start the performance tests: approve the PR's waiting `Performance Testing` environment with the commands of section 3, without asking again (rule 6 allows it on the user's own PR).
-   Follow them and the compatibility tests against older releases with `gh run watch <run id> --repo datazip-inc/olake-go --exit-status`.
-   A failed performance job: retry and report as section 8, steps 5 and 7, say. Any other failure: report it with its job link.
+The steps from the sync PR to a published release, with their commands, are in `references/release.md`: read it before the first one.
+A request goes as far as it names: raise the PR, merge it, or release it.
+Title `chore: sync staging -> master v<X.Y.Z>`; the version comes from the user, never guessed.
+In olake, a failed performance job is retried and reported as section 8, steps 5 and 7, say.
 
 ## 8. Performance test run (olake)
 
