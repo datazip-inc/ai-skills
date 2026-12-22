@@ -70,6 +70,7 @@ Which test a change needs (the repo's `REVIEW.md`):
 | A new or changed type mapping | The integration test data in `tests/<driver>/testdata/` |
 | A new state version | Compatibility coverage in `tests/testutils/compatibility/` |
 | The Java writer | A test under `destination/iceberg/olake-iceberg-java-writer/src/test/java/` |
+| A change that can slow a sync (a per-record path, concurrency, batching, chunk sizes, caches, or a claimed gain) | A performance run on CI, as section 8 of the `olake-pr` skill says |
 
 Functional tests are ordinary test functions that connect through `utils/testutils/testhandler`: each test gets its own database, dropped when it ends.
 They never skip: with the container missing, the test fails and names the `make` target to start it.

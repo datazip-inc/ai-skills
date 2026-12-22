@@ -15,7 +15,7 @@ Planning and making the change is `olake-develop`; this skill starts when there 
 ## Rules
 
 1. Ask before each commit, each push, each PR and each change on GitHub, with your question tool ("Approve" or "Change"), showing exactly what will be written; no question tool: ask that as your whole reply, and stop.
-   One approval covers one action.
+   One approval covers one action. Two exceptions: a release sync PR the user asked for is opened, and its performance tests started, without asking again (section 7), and a performance run is approved once as a whole (section 8).
 2. The user is the only author: no `Co-Authored-By`, no "Generated with" line, no mention of an agent or a tool, in a commit, a PR or a comment.
 3. Never amend, squash, rebase, reset or force-push without asking. Never commit to the base branch.
 4. Commit only the change: no secrets, no local config, no file the work did not need.
@@ -33,7 +33,7 @@ Planning and making the change is `olake-develop`; this skill starts when there 
 | olake-docs | `datazip-inc/olake-docs` | `master` | no | no |
 | ai-skills | `datazip-inc/ai-skills` | `master` | no | no |
 
-A PR into `master` of olake, olake-ui or olake-helm is a release and is never opened here.
+A PR into `master` of olake, olake-ui or olake-helm is only the release sync from `staging` (section 7), opened when the user asks for one.
 PRs are squash-merged: the PR title becomes the commit on the base branch.
 
 A stacked PR, one that builds on another open PR, goes to that PR's branch instead of the table's base:
@@ -144,6 +144,44 @@ One commit per review comment, so each thread points at exactly the change that 
    gh api repos/datazip-inc/<repo>/pulls/<number>/comments/<comment databaseId>/replies \
      -f body="Fixed in <full commit sha>: <one line on what changed>."
    ```
+
+## 7. Release sync: staging to master
+
+The same for olake, olake-ui and olake-helm, opened only when the user asks for one.
+
+1. The version comes from the user: never guess it, and ask for it when the request has none. The last release is `git describe --tags --abbrev=0 origin/master`.
+2. Head `staging`, base `master`, no new branch and no commit.
+3. Title: `chore: sync staging -> master v<X.Y.Z>`.
+4. Description, simple and without the template:
+
+   ```
+   Sync staging to master for v<X.Y.Z>.
+
+   Commits since <last release tag>:
+
+   <one line per commit: git log --no-merges --format='- %s' origin/master..origin/staging>
+   ```
+
+5. The user's request to raise it ("raise the sync PR", "release PR", "staging to master") is the approval: open it without asking again, `gh pr create --repo datazip-inc/<repo> --base master --head staging --title "<title>" --body-file <file>`, and show the PR link with its title and description.
+6. In olake, start the performance tests: approve the PR's waiting `Performance Testing` environment with the commands of section 3, without asking again (rule 6 allows it on the user's own PR).
+   Follow them and the compatibility tests against older releases with `gh run watch <run id> --repo datazip-inc/olake-go --exit-status`.
+   A failed performance job: retry and report as section 8, steps 5 and 7, say. Any other failure: report it with its job link.
+
+## 8. Performance test run (olake)
+
+A change that can slow a sync (a per-record path, concurrency, batching, chunk sizes, caches, or a claimed gain) gets a performance run before its PR is ready.
+In olake, the performance tests run only on a PR from `staging` to `master`, so the run uses a temporary PR:
+
+1. Ask once, for the whole run: the branch, its push, the draft PR, approving its CI environments, and closing the PR and deleting the branch when the run passes.
+2. Make the branch `perf-test/<change branch>` from the change branch.
+   In `.github/workflows/tests.yml`, set the `performance-tests` job's `if:` to `github.event_name == 'pull_request'`, and commit only that: `ci: run the performance tests on this branch`.
+3. Open a draft PR into `staging`: title `test: performance run for <change branch> (DO NOT MERGE)`, description `DO NOT MERGE: runs the performance tests for <change PR or branch>; closed when they pass.`
+4. Approve its waiting environments, `integration_tests` and then `Performance Testing`, with the commands of section 3.
+5. Follow the run: `gh run watch <run id> --repo datazip-inc/olake-go --exit-status`. Only the `Performance Test` jobs (mysql, postgres) decide the result.
+   A run passes when each phase reaches 90% of the average RPS of the last runs on `staging`; the job log shows each RPS.
+6. Pass: comment the RPS per driver and phase on the change's PR, close the draft PR, and delete its branch.
+7. Fail: when the change cannot slow the path that failed (it does not touch it), treat it as noise and rerun the failed jobs once, `gh run rerun <run id> --failed --repo datazip-inc/olake-go`.
+   Report both runs to the user. Otherwise, or when the rerun fails too, report the RPS against the threshold with the job link, and leave the draft PR open for the user.
 
 ## Next
 
