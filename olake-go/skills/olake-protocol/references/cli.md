@@ -11,8 +11,8 @@ one of `postgres mysql mongodb mssql oracle db2 s3 kafka`. The same image writes
 
 - Tags: [OLake releases](https://github.com/datazip-inc/olake-go/releases) or the
   [`olakego` images on Docker Hub](https://hub.docker.com/u/olakego).
-- Use the latest release; do not hardcode one. `run_sync.sh` does this by default; for a command run by
-  hand:
+- Use the latest release; do not hardcode one. `run_sync.sh` does this by default. For a command you give
+  the user to run by hand, run this yourself and put the tag it prints in the command:
 
   ```bash
   olake-go/skills/olake-protocol/scripts/olake_tag.sh
@@ -79,7 +79,8 @@ olake sync --config /mnt/config/source.json --destination /mnt/config/destinatio
   --state /mnt/config/state.json
 
 # Delete destination data and state for the selected streams (destructive: confirm first).
-# Run it through run_sync.sh --stages clear-destination [--only <ns.stream>], which fills the secrets.
+# You run it through run_sync.sh --stages clear-destination [--only <ns.stream>], which fills the secrets;
+# this plain command is for a user who runs it by hand.
 olake clear-destination --destination /mnt/config/destination.json \
   --available-streams /mnt/config/available_streams.json \
   --selected-streams /mnt/config/selected_streams.json \

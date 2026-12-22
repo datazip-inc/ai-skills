@@ -75,6 +75,7 @@ only the rows that match the log, so the whole log never has to be read into the
 
 ## Rules
 
+- Run `scripts/triage_logs.py` yourself; never tell the user to run it. A user who wants to check a log by hand gets the `grep` for its error lines instead.
 - Never read a whole log into the conversation. Use the script, or `grep` and `tail` for one stage.
 - Logs and configs can hold passwords: never print them; ask the user to redact pasted logs.
 - A fix that drops a replication slot, clears state or clears the destination needs the user's

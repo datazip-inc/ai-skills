@@ -118,6 +118,7 @@ Full list, SQLSTATE meanings and data issues (null columns on deletes, TOAST):
 
 ## Rules
 
+- Run `scripts/verify_source.sh` yourself; never tell the user to run it. A user who checks by hand gets the SQL queries it runs.
 - Never drop or recreate a replication slot, or drop a publication, without the user's explicit yes:
   it loses changes and forces a full re-sync.
 - Ask before creating a replication slot or publication: a slot holds WAL until a sync reads it.

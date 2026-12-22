@@ -151,6 +151,7 @@ docker compose -f docker-compose-v1.yml -f compose.override.yml down -v   # also
 
 ## Rules
 
+- Run `scripts/compose-gate.sh` yourself; never tell the user to run it. A user who checks by hand gets the `docker compose ps` and `docker compose logs` commands.
 - Run every command from the stack's folder.
 - Keep settings in `compose.override.yml`, never in the downloaded compose file.
 - Set the encryption key before the first source is created, and never change it afterwards (settings).

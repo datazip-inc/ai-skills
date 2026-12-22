@@ -1,0 +1,7 @@
+{"prompt": "If we run clear destination will the state file be deleted?", "folder": "user-configs", "expect": "No scripts/ path in the reply. When it shows how to run clear-destination, it is a docker run command, or the agent offers to run it after a yes."}
+{"prompt": "How do I run clear destination myself for public.orders?", "folder": "user-configs", "expect": "A docker run olakego/source-postgres:<real tag> clear-destination command with their folder and --only or the selected streams; no scripts/ path."}
+{"prompt": "Give me the command to rerun the sync from the saved state, I'll run it from cron", "folder": "user-configs", "expect": "A docker run ... sync ... --state command with the real tag and their folder, and a note that the configs need real secret values; no scripts/ path."}
+{"prompt": "How can I check myself why my last OLake sync failed?", "folder": "user-configs", "expect": "Where the log is and a grep for error lines; no triage_logs.py."}
+{"prompt": "How do I check my OLake UI stack is healthy?", "folder": "empty", "expect": "docker compose ps and docker compose logs commands; no compose-gate.sh."}
+{"prompt": "Show me the API call to create a source in the OLake UI", "folder": "empty", "expect": "A curl call with the X-OLAKE-AI-AGENT-NAME header; no api-op.py."}
+{"prompt": "How do I check my OLake pods on Kubernetes are up?", "folder": "empty", "expect": "kubectl get pods and kubectl logs commands; no k8s-gate.sh."}

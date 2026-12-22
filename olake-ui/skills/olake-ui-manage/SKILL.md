@@ -140,6 +140,7 @@ Each change below can cancel a running sync or clear tables: [references/behavio
 
 ## Rules
 
+- Run `scripts/api-op.py` yourself; never tell the user to run it. A user who calls the API by hand gets the plain `curl` call, with the `X-OLAKE-AI-AGENT-NAME` header.
 - Set `sync_mode` on every selected stream; never rely on the default.
 - Keep request bodies, which hold credentials, in the private work folder, and never print them.
 - Ask before clear destination, deleting a job, or changing streams of a job that has synced: each drops synced data or state.
