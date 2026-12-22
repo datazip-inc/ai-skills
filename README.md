@@ -46,6 +46,7 @@ Then use the skill for the task and follow it:
 - Deploy OLake on Kubernetes with the Helm chart: `olake-helm/skills/olake-helm-deploy/`.
 - Start a change to OLake's code (a feature, a bug from a log, a patch) and map every repo and file it touches: `root/olake-dev/skills/olake-develop/`.
 - Test an OLake code change across the olake, olake-ui and olake-helm repos: `root/olake-dev/skills/olake-e2e-test/`.
+- Battle-test an OLake code change and check backward compatibility before its PR: `root/olake-dev/skills/olake-test-change/`.
 - Commit an OLake code change and open or update its pull request: `root/olake-dev/skills/olake-pr/`.
 
 For an error, a failed run or a pasted log, from the CLI or the UI, load `olake-go/skills/olake-troubleshoot/`.
@@ -134,7 +135,7 @@ Developer tooling, which is not a product, lives under `root/`.
 | Plugin | For | Contents |
 | --- | --- | --- |
 | `olake-go/` | Users | Run OLake: drivers, destinations, deploy, troubleshoot. Mirrors the [olake repo](https://github.com/datazip-inc/olake) layout |
-| `root/olake-dev/` | Developers | `olake-develop`: turn a feature request, bug or log into a work order with the requirements and every repo, file, test and doc to change, then make the change with tests in each repo's style. `olake-pr`: commit the change and open or update its PR with the repo's title rule, template and UI screenshots. `olake-e2e-test`: build olake, olake-ui and olake-helm from chosen branches, deploy them together and test a change end to end |
+| `root/olake-dev/` | Developers | `olake-develop`: turn a feature request, bug or log into a work order with the requirements and every repo, file, test and doc to change, then make the change with tests in each repo's style. `olake-test-change`: battle-test the change with a repeatable edge-case script and check backward compatibility. `olake-pr`: commit the change and open or update its PR with the repo's title rule, template and UI screenshots. `olake-e2e-test`: build olake, olake-ui and olake-helm from chosen branches, deploy them together and test a change end to end |
 | `olake-ui/` | Users and developers | `olake-ui-deploy`: run the OLake UI stack with docker compose (install, settings, upgrade, tear down). `olake-ui-manage`: create sources, destinations and jobs, sync and read run logs, in the UI or through the API. `olake-ui-gitops`: manage them as code with GitOps, in file mode on docker compose or with ConfigMaps on Kubernetes |
 | `olake-helm/` | Users and developers | `olake-helm-deploy`: run OLake on Kubernetes with the Helm chart (install, values for storage, encryption, access, external databases, registry, job placement and GitOps, upgrade, uninstall). Also how the worker runs a task: steps, time limits, retries, failure messages (`references/task-lifecycle.md`) |
 

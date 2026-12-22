@@ -79,13 +79,12 @@ Each driver has a helper package `drivers/<driver>/internal/<driver>test`; desti
 ```bash
 make testutils.all.start                                   # the containers unit and functional tests reach; tests never start them
 go test -v -count=1 ./drivers/postgres/internal/... -run 'TestPostgresGetOrSplitChunks'
-make test.integration.<driver>                             # the integration suite: builds the driver, starts its stacks
-make test.sync.<driver>                                    # one part: also test.discover.<driver>, test.2pc.<driver>
-make test.compatibility.<driver>                           # after a state version
+make test.build.all                                        # compiles every driver's test binary, integration and compatibility tests included
 (cd destination/iceberg/olake-iceberg-java-writer && mvn -B --no-transfer-progress test)
 ```
 
 Db2 tests need the IBM driver's environment: run them through `make`, not a bare `go test`.
+The integration suite (`make test.integration.<driver>`) and the compatibility harness (`make test.compatibility.<driver>`) run in CI, not locally: write their cases, compile them with `make test.build.all`, and read their result on the PR.
 
 A config field change: run `${CLAUDE_SKILL_DIR}/scripts/impact-check.py --olake <worktree> --docs <olake-docs worktree>`.
 It compares the change with `origin/staging` and names each field that is in `config.go` but not in `spec.json`, the UI schema (`utils/spec/uischema.go`) or the docs page, or the other way round.
