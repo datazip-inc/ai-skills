@@ -8,6 +8,8 @@ metadata:
 
 # S3 source
 
+Step 0: decide whether the person uses OLake (their own setup or data) or changes OLake's code (code paths, a PR, a code checkout). If neither shows and the prompt reports a problem or asks for a change, do not answer yet: ask "Using OLake" or "Changing OLake's code" with your question tool and wait (no tool: ask only that and stop); a plain question just gets its answer. Never offer a user a code change or a PR; a developer needs the `olake-dev` skills before code work. Rule: `references/who-is-asking.md` of the `olake-protocol` skill (`olake-go` plugin).
+
 Image: `olakego/source-s3:<tag>`. Sync modes: `full_refresh`, `incremental` (new or changed files,
 by last modified time). The run (`check`, `discover`, `sync`) is in `olake-protocol`.
 

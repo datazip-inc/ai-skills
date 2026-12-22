@@ -8,6 +8,8 @@ metadata:
 
 # Run OLake UI with docker compose
 
+Step 0: decide whether the person uses OLake (their own setup or data) or changes OLake's code (code paths, a PR, a code checkout). If neither shows and the prompt reports a problem or asks for a change, do not answer yet: ask "Using OLake" or "Changing OLake's code" with your question tool and wait (no tool: ask only that and stop); a plain question just gets its answer. Never offer a user a code change or a PR; a developer needs the `olake-dev` skills before code work. Rule: `references/who-is-asking.md` of the `olake-protocol` skill (`olake-go` plugin).
+
 `${CLAUDE_SKILL_DIR}` in this skill and its references is this skill's folder; outside Claude Code, use the folder this SKILL.md is in.
 
 The stack is olake-ui's `docker-compose-v1.yml`:

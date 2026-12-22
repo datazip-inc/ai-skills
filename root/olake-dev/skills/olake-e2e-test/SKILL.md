@@ -1,6 +1,6 @@
 ---
 name: olake-e2e-test
-description: "Tests an OLake change end to end across olake, olake-ui and olake-helm, or sets up the full stack from chosen branches. Use for 'test if X works', 'check X with my current changes', 'spin up OLake from my branch' or 'does this break staging'. Not for POCs or customer setups: use olake-protocol."
+description: "For OLake's own developers: tests a code change end to end across olake, olake-ui and olake-helm, or sets up the full stack from chosen branches. Use for 'test my branch', 'check X with my current changes', 'does this break staging'. Not for running OLake or a POC: use olake-protocol."
 metadata:
   status: experimental
   verified: "2026-11-17, staging olake 753a6008, olake-ui e55bfae3, olake-helm 879d839"
@@ -11,6 +11,7 @@ metadata:
 Builds the changed repos from the user's branches, deploys them with docker compose or on Kubernetes, creates a source, destination and job, runs check, discover and sync, verifies the data with Spark and reports expected against actual, or hands the running stack to the user for manual testing.
 Also use it for 'set up OLake from staging so I can test', 'spin up the full OLake stack from my branch', 'does this change break staging', or what a change in one OLake repo affects in the others.
 Work through the steps in order without waiting for approval, and pass each check before moving on.
+Only for someone changing OLake's code: when unsure, ask with your question tool whether they use OLake or change its code, and wait (`references/who-is-asking.md` of the `olake-protocol` skill, `olake-go` plugin); running released OLake or a POC is `olake-protocol`.
 
 ## Rules for every test
 
@@ -193,7 +194,3 @@ Each is 290 to 1,260 lines: list its headings with `grep -n '^#' <file>` and rea
 - `<olake>/destination/iceberg/README.md`: when the change touches the writer, its environment variables or debug mode.
 - `<olake-ui>/api-contract.md`: the section of the API call being made.
 - `<olake-helm>/helm/olake/README.md` and `<olake-helm>/worker/README.md`: when the stack runs on Kubernetes.
-
-## Next
-
-- Run released OLake for a POC: `olake-protocol`.

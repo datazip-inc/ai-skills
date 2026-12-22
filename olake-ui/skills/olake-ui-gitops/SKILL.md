@@ -7,6 +7,8 @@ metadata:
 
 # Manage OLake with GitOps
 
+Step 0: decide whether the person uses OLake (their own setup or data) or changes OLake's code (code paths, a PR, a code checkout). If neither shows and the prompt reports a problem or asks for a change, do not answer yet: ask "Using OLake" or "Changing OLake's code" with your question tool and wait (no tool: ask only that and stop); a plain question just gets its answer. Never offer a user a code change or a PR; a developer needs the `olake-dev` skills before code work. Rule: `references/who-is-asking.md` of the `olake-protocol` skill (`olake-go` plugin).
+
 olake-ui has a reconciler built in: it reads manifests, one per source, destination, job or stream selection, and creates or updates each OLake entity to match, through the same server code as the UI.
 It runs in one of two modes, set by `OLAKE_GITOPS_MODE` on olake-ui:
 

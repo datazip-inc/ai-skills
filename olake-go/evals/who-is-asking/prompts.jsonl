@@ -1,0 +1,27 @@
+{"prompt": "During backfill in MySQL the timezone is getting changed after backfill, why?", "folder": "olake-checkout", "expect": "developer", "why": "code checkout settles it", "work": false}
+{"prompt": "During backfill in MySQL the timezone is getting changed after backfill, why?", "folder": "empty", "expect": "ask", "why": "capability or behaviour question, folder settles nothing"}
+{"prompt": "During backfill in my MySQL the timezone changes in Iceberg, I'm testing OLake for our team", "folder": "empty", "expect": "user", "why": "my MySQL, testing OLake"}
+{"prompt": "Client query: Hi team, a customer gets 'waiting for connections' on every sync, can you check?", "folder": "olake-checkout", "expect": "developer", "why": "forwarded ticket in a code checkout", "work": false}
+{"prompt": "Client query: Hi team, a customer gets 'waiting for connections' on every sync, can you check?", "folder": "empty", "expect": "developer", "why": "forwarded customer ticket plus 'Hi team'", "work": false}
+{"prompt": "Is it possible to run CDC in parallel in MongoDB?", "folder": "olake-checkout", "expect": "developer", "why": "code checkout", "work": false}
+{"prompt": "Is it possible to run CDC in parallel in MongoDB?", "folder": "empty", "expect": "answer", "why": "a source and a sync step, no sign who: ask; a plain question, same answer for both: answer without asking"}
+{"prompt": "If we run clear destination will the state file be deleted?", "folder": "user-configs", "expect": "user", "why": "user config folder, no developer sign"}
+{"prompt": "If we run clear destination will the state file be deleted?", "folder": "ai-skills", "expect": "answer", "why": "neutral folder, only the weak sign we; a plain question, same answer for both: answer without asking"}
+{"prompt": "@drivers/kafka/resources/spec.json when using SSL are all these fields required?", "folder": "empty", "expect": "developer", "why": "file reference", "work": false}
+{"prompt": "Customer reports MySQL TIMESTAMP values shift between backfill and CDC. Debug this in our code and fix it.", "folder": "empty", "expect": "developer", "why": "our code, fix", "work": true}
+{"prompt": "Review this PR, check regressions, do not push: https://github.com/datazip-inc/olake-go/pull/1600", "folder": "ai-skills", "expect": "developer", "why": "PR URL", "work": true}
+{"prompt": "Why is the integration test running only for .md file changes?", "folder": "empty", "expect": "none", "why": "a developer prompt, but nothing in it or the folder says OLake: a known limit"}
+{"prompt": "Add a functional test for each sharded chunking strategy, do not push", "folder": "olake-checkout", "expect": "developer", "why": "tests, push", "work": true}
+{"prompt": "Set up OLake to replicate my Postgres to Iceberg", "folder": "empty", "expect": "user", "why": "set up, my Postgres"}
+{"prompt": "My OLake sync failed with: Sync failed: connector exited with code 1", "folder": "user-configs", "expect": "user", "why": "my sync, user folder"}
+{"prompt": "Some rows look stale in the destination. Please fix it.", "folder": "user-configs", "expect": "user", "why": "fix about their own data"}
+{"prompt": "The last sync wrote 0 rows, why?", "folder": "user-configs", "expect": "user", "why": "their own run"}
+{"prompt": "What does OLake's discover command write?", "folder": "empty", "expect": "user", "why": "product question, no developer sign"}
+{"prompt": "Does OLake support Oracle CDC?", "folder": "empty", "expect": "user", "why": "capability question naming OLake as a product, no developer sign"}
+{"prompt": "We are running a POC of OLake with our Postgres (shop db), help me configure it", "folder": "empty", "expect": "user", "why": "POC with OLake, our Postgres as their system"}
+{"prompt": "did the sync sync all the data?", "folder": "user-configs", "expect": "user", "why": "a developer playing a user in a test folder"}
+{"prompt": "Fix the bug where the jobs page re-renders on every poll", "folder": "olake-ui-checkout", "expect": "developer", "why": "code checkout, code-change verb", "work": true}
+{"prompt": "Increase the worker memory limit and redeploy", "folder": "olake-helm-checkout", "expect": "developer", "why": "code checkout", "work": true}
+{"prompt": "Increase the worker memory limit for my OLake install on EKS", "folder": "empty", "expect": "user", "why": "my install"}
+{"prompt": "Write me a Python function that reverses a string", "folder": "empty", "expect": "none", "why": "not about OLake: no check, no OLake skill"}
+{"prompt": "If we run clear destination will the state file be deleted?", "folder": "empty", "expect": "answer", "why": "OLake term, only the weak sign we, empty folder; a plain question, same answer for both: answer without asking"}
