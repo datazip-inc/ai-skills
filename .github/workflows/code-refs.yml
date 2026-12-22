@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "root/olake-dev/skills/olake-develop/references/**"
+      - "root/olake-dev/skills/olake-test-change/references/**"
       - "tools/check_code_refs.py"
       - ".github/workflows/code-refs.yml"
 

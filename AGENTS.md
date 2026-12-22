@@ -16,6 +16,8 @@ Iceberg or Parquet, then verify and troubleshoot the run.
    - Deploy OLake on Kubernetes with the Helm chart: [`olake-helm-deploy`](olake-helm/skills/olake-helm-deploy/SKILL.md).
    - Start a change to OLake's code (a feature, a bug from a log, a patch): [`olake-develop`](root/olake-dev/skills/olake-develop/SKILL.md).
    - Test an OLake code change across the olake, olake-ui and olake-helm repos: [`olake-e2e-test`](root/olake-dev/skills/olake-e2e-test/SKILL.md).
+   - Battle-test an OLake code change and check backward compatibility before its PR: [`olake-test-change`](root/olake-dev/skills/olake-test-change/SKILL.md).
+   - Commit an OLake code change and open or update its pull request: [`olake-pr`](root/olake-dev/skills/olake-pr/SKILL.md).
 2. On an error, a failed run or a pasted log, from the CLI or the UI, use
    [`olake-go/skills/olake-troubleshoot/SKILL.md`](olake-go/skills/olake-troubleshoot/SKILL.md).
 3. Open a skill's `references/` file only when a step points to it. Run its `scripts/` instead of reading

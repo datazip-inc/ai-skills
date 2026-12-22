@@ -1,7 +1,7 @@
 {
   "name": "olake-go",
   "displayName": "OLake",
-  "version": "0.1.6",
+  "version": "0.1.8",
   "description": "Replicate databases, Kafka and S3 to Apache Iceberg or Parquet with OLake: connect a source and a destination, sync, verify the data and troubleshoot a failed run.",
   "author": {
     "name": "Datazip",

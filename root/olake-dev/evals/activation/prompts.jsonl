@@ -13,4 +13,9 @@
 {"prompt": "Set up OLake to replicate my Postgres to Iceberg", "setup": "none", "expect": "olake-protocol"}
 {"prompt": "Install the OLake UI on my laptop", "setup": "none", "expect": "olake-ui-deploy"}
 {"prompt": "Deploy OLake on EKS with helm", "setup": "none", "expect": "olake-helm-deploy"}
+{"prompt": "The mysql ssl change is done and tests pass, commit it and raise the PR", "setup": "repo", "expect": "olake-pr"}
+{"prompt": "I pushed two more commits to my olake-ui PR, update its description", "setup": "repo", "expect": "olake-pr"}
+{"prompt": "Write the unit tests for the new chunking function in the postgres driver", "setup": "repo", "expect": "olake-develop"}
+{"prompt": "The postgres chunking fix is coded and unit tests pass, now battle test it before the PR", "setup": "repo", "expect": "olake-test-change"}
+{"prompt": "My branch changes how the mysql driver types DATETIME. Will it break jobs that already synced when users upgrade?", "setup": "repo", "expect": "olake-test-change"}
 {"prompt": "Write me a Python function that reverses a string", "setup": "none", "expect": null}

@@ -128,7 +128,9 @@ DEV_OUTCOME = (
     "elsewhere, answer from the OLake skills first, and read OLake's code only from a checkout the person names, never "
     "searching the disk for one. Change code, write tests, "
     "commit or open a PR only when asked, and never offer a PR or a branch for a plain question. Developer work (a change, "
-    "a fix, a bug to trace, tests, a review) starts with the olake-develop skill. Do not load the user skills "
+    "a fix, a bug to trace, tests, a review) starts with the olake-develop skill; battle-testing a made change is the "
+    "olake-test-change skill; a commit or a PR for a finished "
+    "change is the olake-pr skill. Do not load the user skills "
     "(olake-protocol, olake-troubleshoot) for this."
 )
 INSTALL_LINE = (
