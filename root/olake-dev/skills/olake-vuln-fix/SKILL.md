@@ -14,12 +14,24 @@ A bump whose breaking change reaches the sync path, a stored model or a user's c
 
 ## Rules
 
-1. Keep it small: one PR per request, the smallest version that fixes each finding, no other changes. Findings in the same repo and ecosystem can share a PR; its title names every ID.
+1. Keep it small: one PR per request, no other changes. Findings in the same repo and ecosystem can share a PR; its title names every ID.
+   The version to pick is the highest release that clears the finding and changes nothing OLake relies on (section 4).
 2. Run only the cheap checks of `references/pins.md`. Never run the integration suites, Docker-in-Docker, Playwright or olake's `make test.unit`: CI runs them.
-3. An ignore entry (`.trivyignore`, `.govulnignore`) only when no fixed version exists or the code is not reachable, with the reason and the date on the line above it. Remove an ignore entry the bump makes stale.
-   A Dependabot alert with no fix is dismissed with its reason only after the user approves (`olake-pr` rule 1).
+3. No safe fix (no release fixes it, the fixed release breaks something OLake uses, or no bump reaches a shaded copy): stop before changing anything, report each reason with its evidence and link, and let the user decide.
+   Never add an ignore entry (`.trivyignore`, `.govulnignore`), dismiss an alert or add a workaround on your own; when the user chooses one, write the reason and the date on the line above it. Remove an ignore entry the bump makes stale.
 4. Never switch branches or edit the user's checkouts: work in a git worktree from `origin/<base>`, as `olake-develop` section 6 says.
 5. Set `TELEMETRY_DISABLED=true` on every OLake run and container.
+
+## 0. Check for an existing fix
+
+Before anything else, search the repo's open PRs and its PRs merged into the base for each ID (GO-, CVE-, GHSA-) and the package name; Dependabot's PRs count too.
+
+```bash
+gh pr list --repo datazip-inc/<repo> --state open --search "<ID or package>"
+gh pr list --repo datazip-inc/<repo> --state merged --base <base> --search "<ID or package>"
+```
+
+A PR that moves the package to a fixed release, or names the finding as its fix, is an existing fix: stop, and give the user its link, state and author. A PR that only mentions the red check does not count.
 
 ## 1. Read the finding
 
@@ -45,9 +57,9 @@ A Go standard library finding (`net/http@go1.26.11`) means a Go version bump.
 | Transitive, and its parent's range already allows the fixed version | Refresh the lock only (`npm update <pkg>`, `pnpm update <pkg>`, `go get <module>@<version>`) |
 | Transitive dependency | Bump the parent that pulls it when a fixed parent exists; otherwise an override (pnpm, npm) or a pin (Go `go.mod`, Maven `dependencyManagement`). With several parents, handle each: bump those that have a fixed release, and let the override cover the rest |
 | The fix is a major version outside every parent's range | An override that forces the major; section 4 then checks it against each parent (module format, removed APIs) |
-| Copy shaded inside a jar | Bump the jar that shades it; when no version of it ships the fix, an ignore entry with the reason (rule 3) |
+| Copy shaded inside a jar | Bump the jar that shades it; when no version of it ships the fix, stop (rule 3) |
 | OS package in an image | Upgrade the package or the base image in the `Dockerfile` |
-| No fixed version anywhere | An ignore entry with the reason, and tell the user |
+| No fixed version anywhere | Stop (rule 3) |
 
 Find the parent of a transitive package with `go mod why -m <module>`, `pnpm why <pkg>`, `npm explain <pkg>` or `mvn dependency:tree -Dincludes=<group>:<artifact>`.
 Check whether a newer parent has the fix with `npm view <parent> dependencies`, `go list -m -versions <module>` or the parent's release notes.
@@ -65,7 +77,15 @@ Then search for any pin left behind: `git grep -n '<old version>'`.
    For a transitive package, check its parents instead: how they call it, and what OLake uses from those parents.
 4. For each change, say whether OLake's code reaches it, with the `file:line` that does or the reason it does not.
 
-Write the result as a short table for the PR: change in the release notes, used by OLake (`file:line` or "not used"), and what was done.
+Write the result as a short table for the PR: change in the release notes, with the link it came from; used by OLake (`file:line` or "not used"); and what was done.
+
+Pick the version:
+
+1. Check the fixed release first. When it breaks something OLake uses, stop (rule 3).
+2. Then the latest stable release of the same major version. When it passes, pick it.
+3. Otherwise pick the highest release between the two that passes, checking the one halfway each time.
+
+When the package sits on a hot path (decoding, type conversion, the writers, batching), offer the user a differential test before picking: in a scratch copy, call each function OLake uses with inputs from its real call sites, save the results on the current version, and compare them on the new one. The test is never committed.
 A reachable breaking change is fixed in the same PR when it is small; otherwise stop and tell the user (see the top of this skill).
 
 ## 5. Verify
