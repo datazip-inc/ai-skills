@@ -81,7 +81,7 @@ Show the subject and `git diff --cached --stat`, ask, then commit.
 1. Title: the conventional-commit line of the whole change.
 2. Description: read the repo's template every time, `git show origin/<base>:.github/pull_request_template.md`, and fill it:
    - Keep its headings and their order; remove its comments.
-   - Description: what changed and why, in a few lines. `Fixes #<issue>` only with a real issue; otherwise remove the line.
+   - Description: what the PR does and why, in a few plain lines, plus an example only when it makes the change clearer (a config, a command, an output). Never a list of changed files or of edits per file: the diff shows those. `Fixes #<issue>` only with a real issue; otherwise remove the line.
    - Jira ticket, for a datazip developer (`git config user.email` ends in `@datazip.io`): a line `Ticket: OL-<number>` under Description (under Problem in a repo without a template), with a key for each ticket the change is for.
      Jira and olake-jira-bot link the PR to each one, and the Jira Ticket Check of olake and olake-ui fails a datazip developer's PR that names none.
      There is no need to name extra tickets, ones the change is not for. A developer can add more keys by hand when they need them; keep those keys.
@@ -94,7 +94,7 @@ Show the subject and `git diff --cached --stat`, ask, then commit.
    - Documentation (olake): the olake-docs PR link, or the N/A box.
    - Checklist (olake-helm): tick only what was done.
    - Related PR's: the PRs of the same change in the other repos, and the order to merge them.
-   - A repo without a template (olake-docs, ai-skills): three sections, Problem, Changes, Testing.
+   - A repo without a template (olake-docs, ai-skills): two sections, Description and Testing, written the same way.
 3. Write the description to a file in the work folder, show the title, the description and `git log origin/<base>..HEAD --oneline`, and ask.
 4. On approval:
 
