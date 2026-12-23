@@ -38,6 +38,10 @@ Read the work order's test plan; it says which rows apply and why.
 
 A row the test plan says does not apply is skipped; a row it forgot is added to the work order and shown to the user.
 
+Review mode, for `olake-review`: the review's requirements stand in for the work order, the build is the PR's head (`refs/review/pr-<n>`) and the base build is the PR's base branch.
+A failing case counts when it fails twice; for a fix, its cases must fail on the base build.
+There is no fault loop, no two-green rule and no Test evidence block; the results go in the review's `review.md`.
+
 ## 1. Case table
 
 When the battle script applies, its case table is part of the work order and was approved with it (`olake-develop` step 5).

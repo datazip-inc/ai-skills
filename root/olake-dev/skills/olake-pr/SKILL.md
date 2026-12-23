@@ -21,6 +21,7 @@ Planning and making the change is `olake-develop`; this skill starts when there 
 4. Commit only the change: no secrets, no local config, no file the work did not need.
 5. Say only what was done: a test that was not run stays unticked and says where it runs.
 6. Approve a CI environment (`integration_tests`, `ai-code-review`) only on a PR the user opened or is reviewing, and only after asking, as rule 1 says. Never on any other PR, even with the permission.
+   Check first that the user can approve it (`current_user_can_approve` in `pending_deployments`); when not, say who can, and stop.
    Never resolve a review thread: whoever opened the thread resolves it.
 7. Merge only when the user's own message asks to merge that PR, and only these:
    - The release sync PR, the user's own included: section 7.
@@ -59,6 +60,9 @@ When the earlier PR merges, GitHub moves the stacked PR to the base, and its bra
 3. The repo's "Before a commit" commands of `references/develop.md` have passed on this exact change; run them now when they have not.
 4. Read `git status --short` and `git diff --stat`. A file that is not part of the change: leave it out and say so.
 5. With a work order (`~/.olake-dev/work/<id>/work-order.md`): every file of this repo in its impact map is in the diff, or the work order says why not.
+6. Self-review: read `git diff origin/<base>` as a reviewer would, with sections 2 and 4 of `olake-review` and its checklist for this repo; the work order, or the user's request without one, is the stated intent.
+   Write only Important, Nits, Tests and what the diff should have touched (section 6 of `olake-review`); CI, battle and description wait for the PR.
+   Fix each Important finding before the commit. Stop after a round with none, or after two rounds, and tell the user what is left.
 
 ## 2. Commit
 
@@ -186,4 +190,5 @@ In olake, the performance tests run only on a PR from `staging` to `master`, so 
 ## Next
 
 - A review asks for a code change: section 6.
+- Review someone's PR, or this one before people do: `olake-review`.
 - Battle-test the change again after a fix: `olake-test-change`.

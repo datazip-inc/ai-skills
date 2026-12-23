@@ -130,7 +130,7 @@ DEV_OUTCOME = (
     "commit or open a PR only when asked, and never offer a PR or a branch for a plain question. Developer work (a change, "
     "a fix, a bug to trace, tests, a review) starts with the olake-develop skill; battle-testing a made change is the "
     "olake-test-change skill; a commit or a PR for a finished "
-    "change is the olake-pr skill. Never run the big test suites CI runs on the PR (integration, compatibility, "
+    "change is the olake-pr skill; reviewing a pull request is the olake-review skill. Never run the big test suites CI runs on the PR (integration, compatibility, "
     "full-stack Docker-in-Docker, performance) unless the user asks for it: read their results on the PR. Do not load the user skills "
     "(olake-protocol, olake-troubleshoot) for this."
 )

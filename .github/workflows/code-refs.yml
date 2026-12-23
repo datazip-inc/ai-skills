@@ -10,6 +10,7 @@ on:
     paths:
       - "root/olake-dev/skills/olake-develop/references/**"
       - "root/olake-dev/skills/olake-test-change/references/**"
+      - "root/olake-dev/skills/olake-review/references/**"
       - "tools/check_code_refs.py"
       - ".github/workflows/code-refs.yml"
 
