@@ -78,6 +78,11 @@ Show the subject and `git diff --cached --stat`, ask, then commit.
 2. Description: read the repo's template every time, `git show origin/<base>:.github/pull_request_template.md`, and fill it:
    - Keep its headings and their order; remove its comments.
    - Description: what changed and why, in a few lines. `Fixes #<issue>` only with a real issue; otherwise remove the line.
+   - Jira ticket, for a datazip developer (`git config user.email` ends in `@datazip.io`): a line `Ticket: OL-<number>` under Description (under Problem in a repo without a template), with a key for each ticket the change is for.
+     Jira and olake-jira-bot link the PR to each one, and the Jira Ticket Check of olake and olake-ui fails a datazip developer's PR that names none.
+     - Find the tickets in Jira, which every datazip developer connects to their agent: each Story, Bug or Adoption issue of the OLake GO space (`OL`) that the change works on, from the request, the work order, the branch and the GitHub issue it fixes. Name each one relevant enough to link, and ask when unsure.
+     - When none is, name the current quarter's Ad hoc epic, the epic titled `Ad hoc Q<quarter> <year>`, Q1 being January to March. In Q1 2027 that is `project = OL AND type = Epic AND summary ~ "\"Ad hoc Q1 2027\""`.
+     - Jira not connected: ask the developer to connect it or to give the key, with your question tool; no question tool: ask that as your whole reply, and stop.
    - Type of change: keep the options that apply, ticked, and delete the rest.
    - How Has This Been Tested: replace "Scenario A" and "Scenario B" with one checkbox per real run, each with its command and result (`go test ./drivers/mysql/internal/...`: 14 passed). With a work order, name the requirement each run covers, and add what `olake-test-change` gives for the PR: the case table cut to case, expected and result, staging failing first for a fix, the compatibility result, and the state-version entry.
    - Screenshots or Recordings: section 4 for a UI change; "Not a UI change" otherwise.
@@ -136,7 +141,7 @@ After every later commit on a PR branch, before the push:
 3. Check the other places that state facts about the change: the olake-docs PR, the repo's own docs, and the work order.
 4. Show the commit and the updated description together, ask, then push and run `gh pr edit <number> --repo datazip-inc/<repo> --body-file <file>`.
 
-Check: the title matches `<type>(<scope>): <subject>`; every template heading is still there; every ticked box has a result; no line names an agent; a UI change has its pictures, or says "Screenshots not attached".
+Check: the title matches `<type>(<scope>): <subject>`; every template heading is still there; a datazip developer's PR names its Jira ticket; every ticked box has a result; no line names an agent; a UI change has its pictures, or says "Screenshots not attached".
 
 ## 6. Review comments
 
