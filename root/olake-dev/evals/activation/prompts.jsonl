@@ -22,3 +22,6 @@
 {"prompt": "Review https://github.com/datazip-inc/olake-go/pull/1608", "setup": "repo", "expect": "olake-review"}
 {"prompt": "Check my PR before people review it: https://github.com/datazip-inc/olake-ui/pull/599", "setup": "repo", "expect": "olake-review"}
 {"prompt": "https://github.com/datazip-inc/olake-helm/pull/314 is this safe to merge? review it", "setup": "repo", "expect": "olake-review"}
+{"prompt": "security-ci is failing on olake-ui with GO-2026-7052 in golang.org/x/net, fix it", "setup": "repo", "expect": "olake-vuln-fix"}
+{"prompt": "Bump Go to 1.26.13 across the olake repos", "setup": "repo", "expect": "olake-vuln-fix"}
+{"prompt": "Dependabot flagged a high CVE in jackson-databind in the iceberg java writer, can you fix it?", "setup": "repo", "expect": "olake-vuln-fix"}

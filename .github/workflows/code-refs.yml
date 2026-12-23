@@ -11,6 +11,7 @@ on:
       - "root/olake-dev/skills/olake-develop/references/**"
       - "root/olake-dev/skills/olake-test-change/references/**"
       - "root/olake-dev/skills/olake-review/references/**"
+      - "root/olake-dev/skills/olake-vuln-fix/references/**"
       - "tools/check_code_refs.py"
       - ".github/workflows/code-refs.yml"
 

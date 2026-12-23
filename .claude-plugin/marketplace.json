@@ -26,7 +26,7 @@
     {
       "name": "olake-dev",
       "source": "./root/olake-dev",
-      "description": "For developers of olake, olake-ui and olake-helm: turn a feature request, bug or log into a work order with every repo and file to change, make the change with tests in each repo's style, battle-test it and check backward compatibility, build the repos from chosen branches and test the change end to end, then commit it, open its PRs and review PRs."
+      "description": "For developers of olake, olake-ui and olake-helm: turn a feature request, bug or log into a work order with every repo and file to change, make the change with tests in each repo's style, battle-test it and check backward compatibility, build the repos from chosen branches and test the change end to end, then commit it, open its PRs, review PRs, and fix security findings and dependency upgrades."
     }
   ]
 }
