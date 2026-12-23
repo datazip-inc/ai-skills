@@ -53,7 +53,7 @@ Cover each one the change can reach; past PRs broke on every one of these:
 . "${CLAUDE_SKILL_DIR}/scripts/battle-lib.sh"   # outside Claude Code: the path of this skill's scripts/ folder
 
 battle_init "<work order id>"                    # reads the knobs, makes runs/$RUN_ID/
-BIN=$(battle_build olake "$BRANCH_REF" postgres) # image olakego/source-postgres:battle-<sha>, cached by commit
+BIN=$(battle_build olake "$BRANCH_REF" postgres) # image olakego/source-postgres:battle-<id>, cached by change id or commit
 
 case_C01() {                                     # R1: <action>
   run_cmd sync-1 docker run --rm -e TELEMETRY_DISABLED=true ... "$BIN" sync ...
@@ -63,12 +63,12 @@ case_C01() {                                     # R1: <action>
 battle_run "$@"                                  # runs the cases in $CASES (default: all), writes results.tsv and summary.txt
 ```
 
-Knobs, all optional: `BRANCH_REF`, `STAGING_REF` (default `origin/staging`), `OLD_REF` (the latest release), `CASES`, `RUN_ID`, `SKIP_INFRA=1` (stacks already up), `CLEANUP=1`.
+Knobs, all optional: `BRANCH_REF` (default `WORKTREE`, the checkout's files with uncommitted edits), `STAGING_REF` (default `origin/staging`), `OLD_REF` (the latest release), `CASES`, `RUN_ID`, `SKIP_INFRA=1` (stacks already up), `CLEANUP=1`.
 `battle_run` exits 1 only when an asserted check fails on a build that is not staging.
 
 ## Per repo
 
-- **olake:** the built image (`battle_build olake <ref> <driver>` runs `make docker.<driver>.build IMAGE_TAG=<label>` in an archive of the ref), the make stacks (`make olake.<driver>.start olake.destination.all.start`), and Spark for the result: `docker exec spark-iceberg spark-sql -e "<query>"` on the catalog `olake_iceberg`.
+- **olake:** the built image (`battle_build olake <ref> <driver>` runs `make docker.<driver>.build IMAGE_TAG=<label>` in a copy of the working tree, or an archive of a ref), the make stacks (`make olake.<driver>.start olake.destination.all.start`), and Spark for the result: `docker exec spark-iceberg spark-sql -e "<query>"` on the catalog `olake_iceberg`.
 - **olake-ui:** the REST API of the stack `olake-e2e-test` deployed, with its `scripts/api-op.py` and the run directory's `olake.curl`; assert the API responses, job status and logs, and the destination tables.
 - **worker:** the same API, plus worker faults: kill the worker container mid-sync, restart Temporal, interrupt and resume; assert job status, logs, saved state and the destination tables.
 
@@ -89,3 +89,10 @@ Proves the script catches what it claims to.
 - Postgres CDC tables need `REPLICA IDENTITY FULL`; drop the replication slots a case creates, since the test Postgres allows 10.
 - Sort lists before comparing them.
 - Check Spark's exit status: a failed read looks like an empty table.
+- CDC applies only `filter_config`; the legacy `filter` string applies to the backfill only.
+- Two CDC jobs on one Postgres source share its replication slot and race on it: give a second job incremental mode.
+- Two OLake UI stacks on one machine share the `olake-network` network and reach each other's services: give each stack its own network and container names.
+- Start a long run with `nohup` and follow its output file: a background task dies with the session.
+- bash 3.2 skips an EXIT trap when a piped function returns: end `main` with an explicit `exit`.
+- `docker exec -i` inside a `while read` loop reads the rest of the loop's input: feed the loop on fd 3.
+- Check that an image exists after `make docker.<driver>.build`, or every run fails within seconds with "pull access denied".

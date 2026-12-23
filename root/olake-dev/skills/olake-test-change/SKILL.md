@@ -50,7 +50,7 @@ Without one, write it now in `~/.olake-dev/work/<id>/battle/cases.md`, as `battl
 ## 2. Build the script
 
 1. In `~/.olake-dev/work/<id>/battle/`, write `battle.sh`. It sources [scripts/battle-lib.sh](scripts/battle-lib.sh) and holds only the cases.
-2. It builds the branch, `origin/staging` and, for an upgrade case, the latest release, each from `git archive` and cached by commit.
+2. It builds the branch from its files as they are now, uncommitted edits included (`BRANCH_REF=WORKTREE`, the default), and `origin/staging` and, for an upgrade case, the latest release from `git archive`; each build is cached by its change id or commit.
 3. Run it on the branch. A case that cannot run (missing stack, wrong setup) is fixed in the script before any result counts.
 
 ## 3. Run until battle-tested

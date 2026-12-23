@@ -8,7 +8,7 @@
 #   battle_run
 #
 # Knobs (environment, all optional):
-#   BRANCH_REF   ref under test, default HEAD of REPO_DIR
+#   BRANCH_REF   ref under test, default WORKTREE: the files of REPO_DIR as they are now, uncommitted edits included
 #   STAGING_REF  default origin/staging
 #   OLD_REF      latest release, for upgrade cases
 #   BUILD_REF    the ref this run tests (BRANCH_REF, STAGING_REF or a fault label); "staging" failures never fail the run
@@ -16,7 +16,7 @@
 #   RUN_ID       default a timestamp
 #   SKIP_INFRA   1: stacks are already up
 #   CLEANUP      1: run battle_cleanup (define it in battle.sh) at the end
-#   REPO_DIR     the repo checkout builds archive from (read only: git archive and git rev-parse)
+#   REPO_DIR     the repo checkout builds read from (read only: git archive, git ls-files, git rev-parse)
 #
 # Exits 1 only when an asserted check fails on a build that is not staging.
 
@@ -28,7 +28,7 @@ battle_init() {
   WORK_ID=${1:-battle}
   RUN_ID=${RUN_ID:-$(date +%Y%m%d-%H%M%S)}
   STAGING_REF=${STAGING_REF:-origin/staging}
-  BRANCH_REF=${BRANCH_REF:-HEAD}
+  BRANCH_REF=${BRANCH_REF:-WORKTREE}
   BUILD_REF=${BUILD_REF:-$BRANCH_REF}
   RUN_DIR="$BATTLE_DIR/runs/$RUN_ID"
   mkdir -p "$RUN_DIR/logs" "$BATTLE_DIR/builds"
@@ -57,18 +57,34 @@ check() {
   return 0
 }
 
-# battle_build olake <ref> <driver>: builds olakego/source-<driver>:battle-<sha> from an archive of <ref>, once
-# per commit, and prints the image name. Other repos: build with olake-e2e-test and pass the image in.
+# change_id: a hash of the working tree of REPO_DIR, uncommitted edits and new untracked files included.
+change_id() {
+  { git -C "$REPO_DIR" rev-parse HEAD; git -C "$REPO_DIR" diff HEAD
+    git -C "$REPO_DIR" ls-files --others --exclude-standard -z | (cd "$REPO_DIR" && xargs -0 cat 2>/dev/null); } \
+    | shasum | cut -c1-12
+}
+
+# battle_build olake <ref> <driver>: builds olakego/source-<driver>:battle-<id> and prints the image name.
+# <ref> WORKTREE copies the files of REPO_DIR as they are now (tracked and new, not ignored) and names the image
+# after change_id, so every edit gets a new build; any other ref is built from git archive, once per commit.
+# Other repos: build with olake-e2e-test and pass the image in.
 battle_build() {
-  local repo=$1 ref=$2 driver=${3:-} sha dir image
-  sha=$(git -C "${REPO_DIR:?set REPO_DIR to the olake checkout}" rev-parse --short=12 "$ref") || return 1
-  image="olakego/source-$driver:battle-$sha"
+  local repo=$1 ref=$2 driver=${3:-} id dir image
+  : "${REPO_DIR:?set REPO_DIR to the olake checkout}"
+  if [ "$ref" = WORKTREE ]; then id="wt-$(change_id)"; else id=$(git -C "$REPO_DIR" rev-parse --short=12 "$ref") || return 1; fi
+  image="olakego/source-$driver:battle-$id"
   if docker image inspect "$image" > /dev/null 2>&1; then echo "$image"; return 0; fi
-  dir="$BATTLE_DIR/builds/$repo-$sha"
+  dir="$BATTLE_DIR/builds/$repo-$id"
   if [ ! -d "$dir" ]; then
-    mkdir -p "$dir" && git -C "$REPO_DIR" archive "$ref" | tar -x -C "$dir" || return 1
+    mkdir -p "$dir" || return 1
+    if [ "$ref" = WORKTREE ]; then
+      (cd "$REPO_DIR" && git ls-files -co --exclude-standard -z | xargs -0 tar -cf - 2>/dev/null) | tar -x -C "$dir" || return 1
+    else
+      git -C "$REPO_DIR" archive "$ref" | tar -x -C "$dir" || return 1
+    fi
   fi
-  run_cmd "build-$driver-$sha" make -C "$dir" "docker.$driver.build" "IMAGE_TAG=battle-$sha" || return 1
+  run_cmd "build-$driver-$id" make -C "$dir" "docker.$driver.build" "IMAGE_TAG=battle-$id" || return 1
+  docker image inspect "$image" > /dev/null 2>&1 || { echo "build did not produce $image" >&2; return 1; }
   echo "$image"
 }
 

@@ -95,7 +95,12 @@ It can differ from the user's version.
 Only when the user asked to release.
 The request is the approval.
 
-`gh release edit v<X.Y.Z> --repo datazip-inc/<repo> --draft=false --latest`
+`gh release edit v<X.Y.Z> --repo datazip-inc/<repo> --tag v<X.Y.Z> --draft=false --latest`
+
+- Every edit of a draft passes the tag again (`--tag`, or `tag_name` through the API): without it GitHub renames the draft's tag to `untagged-<hash>`, and publishing then builds images under that tag.
+- olake-helm releases two things: the chart (`olake-<Chart.yaml version>`), which `release-helm.yml` publishes by itself on the merge to `master` and marks as latest, and the worker (`v<X.Y.Z>`).
+  Wait for that run to finish (`gh run list --repo datazip-inc/olake-helm --workflow release-helm.yml --commit <merge commit>`), then publish the worker, so the worker release ends as latest.
+  A chart change merged without a `Chart.yaml` version bump publishes no chart.
 
 ## 8. Follow the release workflow
 
