@@ -21,6 +21,7 @@ Two kinds of tests, kept apart:
 
 1. Expected values come from the work order's requirements, the seed data or a build without the change, never from the changed code.
    A case the requirements do not cover is a new requirement: add it to the work order and show it to the user.
+   A requirement that changes after the cases are written goes through `olake-develop` step 5.4 first; then the cases follow it.
 2. The battle script drives only what a user drives: the built image or binary, the UI API, the source and the destination. It imports nothing from the change.
 3. Testing needs no approval. Never switch branches, stash or edit tracked files in the user's checkouts: builds come from git worktrees or `git archive`.
 4. Set `TELEMETRY_DISABLED=true`, `IS_AI_AGENT=true` and `AI_AGENT_NAME=<your agent name>` on every OLake run and container.

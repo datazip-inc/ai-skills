@@ -139,7 +139,7 @@ A screen that olake-docs shows as a picture also gets the new picture in the ola
 ## 5. Keep the PR current
 
 A PR's description must match its latest commit.
-A later commit goes through section 1 first, tests included.
+A later commit goes through section 1 first, tests included. A commit made for a changed requirement also follows `olake-develop` step 5.4.
 After every later commit on a PR branch, before the push:
 
 1. Read the description again: `gh pr view <number> --repo datazip-inc/<repo> --json body --jq .body`.
