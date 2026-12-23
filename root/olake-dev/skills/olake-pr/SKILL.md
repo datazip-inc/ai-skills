@@ -80,7 +80,7 @@ Show the subject and `git diff --cached --stat`, ask, then commit.
    - Description: what changed and why, in a few lines. `Fixes #<issue>` only with a real issue; otherwise remove the line.
    - Jira ticket, for a datazip developer (`git config user.email` ends in `@datazip.io`): a line `Ticket: OL-<number>` under Description (under Problem in a repo without a template), with a key for each ticket the change is for.
      Jira and olake-jira-bot link the PR to each one, and the Jira Ticket Check of olake and olake-ui fails a datazip developer's PR that names none.
-     They link every OL key anywhere in the description, so name any other ticket without its key, such as "the ticket of olake-go#1640".
+     There is no need to name extra tickets, ones the change is not for. A developer can add more keys by hand when they need them; keep those keys.
      - Find the tickets in Jira, which every datazip developer connects to their agent: each Story, Bug or Adoption issue of the OLake GO space (`OL`) that the change works on, from the request, the work order, the branch and the GitHub issue it fixes. Name each one relevant enough to link, and ask when unsure.
      - When none is, name the current quarter's Ad hoc epic, the epic titled `Ad hoc Q<quarter> <year>`, Q1 being January to March. In Q1 2027 that is `project = OL AND type = Epic AND summary ~ "\"Ad hoc Q1 2027\""`.
      - Jira not connected: ask the developer to connect it or to give the key, with your question tool; no question tool: ask that as your whole reply, and stop.
