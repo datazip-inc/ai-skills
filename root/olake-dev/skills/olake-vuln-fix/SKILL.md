@@ -20,7 +20,7 @@ A bump that breaks something OLake uses is never fixed silently: tell the user a
 3. No safe fix (no release fixes it, no bump reaches a shaded copy, or the user says no to the code change the fixed release needs): stop before changing anything, report each reason with its evidence and link, and let the user decide.
    Never add an ignore entry (`.trivyignore`, `.govulnignore`), dismiss an alert or add a workaround on your own; when the user chooses one, write the reason and the date on the line above it. Remove an ignore entry the bump makes stale.
 4. Never switch branches or edit the user's checkouts: work in a git worktree from `origin/<base>`, as `olake-develop` section 6 says.
-5. Set `IS_AI_AGENT=true` and `AI_AGENT_NAME=<your agent name>` on every OLake run and container, and leave telemetry on: test runs count too, and these two tell them apart. Only the user turns telemetry off (`TELEMETRY_DISABLED=true`).
+5. Set `TELEMETRY_DISABLED=true` on every OLake run and container.
 
 ## 0. Check for an existing fix
 

@@ -21,7 +21,7 @@
 # Exits 1 only when an asserted check fails on a build that is not staging.
 
 set -u
-export IS_AI_AGENT=true AI_AGENT_NAME="${AI_AGENT_NAME:-agent}"   # telemetry stays on: only the user turns it off
+export TELEMETRY_DISABLED=true IS_AI_AGENT=true AI_AGENT_NAME="${AI_AGENT_NAME:-agent}"
 
 battle_init() {
   BATTLE_DIR=$(cd "$(dirname "$0")" && pwd)

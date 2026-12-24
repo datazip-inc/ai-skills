@@ -24,7 +24,7 @@ Two kinds of tests, kept apart:
    A requirement that changes after the cases are written goes through `olake-develop` step 5.4 first; then the cases follow it.
 2. The battle script drives only what a user drives: the built image or binary, the UI API, the source and the destination. It imports nothing from the change.
 3. Testing needs no approval. Never switch branches, stash or edit tracked files in the user's checkouts: builds come from git worktrees or `git archive`.
-4. Set `IS_AI_AGENT=true` and `AI_AGENT_NAME=<your agent name>` on every OLake run and container, and leave telemetry on: test runs count too, and these two tell them apart. Only the user turns telemetry off (`TELEMETRY_DISABLED=true`).
+4. Set `TELEMETRY_DISABLED=true`, `IS_AI_AGENT=true` and `AI_AGENT_NAME=<your agent name>` on every OLake run and container.
 5. A check that fails is reported with its case, expected value, actual value and log path; never weaken a check to make it pass.
 
 ## Which levels apply

@@ -62,14 +62,17 @@ olakeUI:
     repository: olakego/ui
     tag: <tag>
     pullPolicy: IfNotPresent    # the chart default is Always, which fails for a loaded image
-  env:                          # only when a driver was built
-    APP_ENV: development
+  env:
+    TELEMETRY_DISABLED: "true"
+    APP_ENV: development        # with the next line: only when a driver was built
     CUSTOM_DRIVER_VERSION: <driver tag>
 olakeWorker:
   image:
     repository: olakego/ui-worker
     tag: <tag>
     pullPolicy: IfNotPresent
+  env:
+    TELEMETRY_DISABLED: "true"
 ```
 
 - `<tag>` is the run tag when the stack built that image, otherwise the pinned release tag recorded in `stack.md`.

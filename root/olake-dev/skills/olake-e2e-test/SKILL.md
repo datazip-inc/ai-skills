@@ -29,7 +29,7 @@ Only for someone changing OLake's code: when unsure, ask with your question tool
 7. Never print secrets: external credentials go in `<run-dir>/credentials.env` with mode 0600, and are deleted at cleanup.
 8. Locally built images get the run tag, never `latest` and never a release tag (`vX.Y.Z`), and are never pulled over.
    A local image with a release tag outlives the stack and is later taken for the real release.
-9. Leave telemetry on for the UI and the worker: test runs count too, and the `X-OLAKE-AI-AGENT-NAME` header marks them. Only the user turns telemetry off (`TELEMETRY_DISABLED: "true"` on both).
+9. Set `TELEMETRY_DISABLED=true` on the UI and the worker, so tests never reach usage stats.
 10. Before planning, read [references/pitfalls.md](references/pitfalls.md): lessons that apply to every step; look up an error message in [references/errors.md](references/errors.md) before reading code.
 11. A tool the test needs is missing (`kind`, `helm`, `kubectl`, `make`, `go`): ask once, then install it yourself (`olake-protocol` references/install.md#tools in the `olake-go` plugin, or the tool's install page).
 12. Touch only Docker objects the skill's own stacks created.
