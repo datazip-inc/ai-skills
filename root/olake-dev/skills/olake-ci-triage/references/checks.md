@@ -5,7 +5,7 @@ Never rerun a suite locally to replace a CI result.
 ```bash
 gh pr checks <n> --repo datazip-inc/<repo> --json name,state,bucket,workflow,link   # bucket: pass, fail, pending, skipping, cancel
 gh pr checks <n> --repo datazip-inc/<repo> --required                                 # only the checks that block the merge
-gh run view <run id> --repo datazip-inc/<repo> --json jobs                           # jobs and steps; prefer it to the runs/<id>/jobs API, which 404s in olake-ui and olake-helm
+gh run view <run id> --repo datazip-inc/<repo> --json jobs                           # jobs and steps
 gh run list --repo datazip-inc/<repo> --branch <head branch> --status waiting --json databaseId,name
 gh api repos/datazip-inc/<repo>/actions/runs/<run id>/pending_deployments --jq '.[] | "\(.environment.name) can_approve=\(.current_user_can_approve)"'
 ```
