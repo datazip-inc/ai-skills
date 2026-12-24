@@ -100,6 +100,7 @@ The request is the approval.
 - Every edit of a draft passes the tag again (`--tag`, or `tag_name` through the API): without it GitHub renames the draft's tag to `untagged-<hash>`, and publishing then builds images under that tag.
 - olake-helm releases two things: the chart (`olake-<Chart.yaml version>`), which `release-helm.yml` publishes by itself on the merge to `master` and marks as latest, and the worker (`v<X.Y.Z>`).
   Wait for that run to finish (`gh run list --repo datazip-inc/olake-helm --workflow release-helm.yml --commit <merge commit>`), then publish the worker, so the worker release ends as latest.
+  The workflow runs only when the merge changes `helm/**` (`git diff --name-only <merge commit>^1 <merge commit> -- helm`): when it does not, there is no run and nothing to wait for, so publish the worker right away.
   A chart change merged without a `Chart.yaml` version bump publishes no chart.
 
 ## 8. Follow the release workflow
