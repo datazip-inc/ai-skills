@@ -29,7 +29,7 @@ Deleting a job removes its schedule and its record, but does not stop a run in p
 ## Sync now and the schedule
 
 - A job has one schedule, `schedule-sync-123-<job id>`, created with the job and paused while the job is inactive.
-- Sync now, and every scheduled start, is skipped while a run of the same job is still running: the call returns success, but no new run appears.
+- A job has one run at a time. While it is still running, a scheduled start or sync now in the UI is skipped without an error, and an agent's sync call fails with `a sync is already running` (an older olake-ui can start a second run instead).
   Before reporting a sync as started, check that `jobs/<id>/tasks` lists a new `file_path`.
 - A paused job refuses sync now: `job is paused, please unpause to run sync`.
 - Pause and resume with `jobs/<id>/activate`, which pauses and resumes the schedule.

@@ -89,8 +89,8 @@ The UI calls the same API, so the rules and errors in [references/api.md](refere
 7. Build `selected_streams` from the discover result: keep the streams to sync, and set `sync_mode` on each explicitly (the discover default can differ from what the user wants).
    Drivers from v1.0.0 return the split format (`available_streams`, `selected_streams`); use it. Only an older driver returns `streams_config` (behaviours: streams catalog formats).
 8. Create the job (`POST <api>/jobs`) with the source and destination ids and both streams catalogs as JSON strings, then list the jobs to read its id.
-9. Note the `file_path` values `GET <api>/jobs/<id>/tasks` already lists, then start a sync: `curl -s -K ~/olake/api/olake.curl -X POST <api>/jobs/<id>/sync`.
-   The call succeeds but starts nothing while a run of the job is still running.
+9. Note the `file_path` values `GET <api>/jobs/<id>/tasks` already lists. If a sync is still `Running`, follow it instead of starting another.
+   Otherwise start a sync: `curl -s -K ~/olake/api/olake.curl -X POST <api>/jobs/<id>/sync`.
 10. Follow it: poll the tasks every 15 seconds until a run with a new `file_path` appears, then read only that run.
     Stop at its first status other than `Running`, or when its logs (next section) show no new line for 2 minutes, and report which.
 
@@ -136,6 +136,9 @@ Each change below can cancel a running sync or clear tables: [references/behavio
 | HTTP `401` | The session ended, or the stack was recreated | Log in again |
 | Created items do not show in the UI | They were made under a project id other than `123` | Use `123` |
 | `job is paused, please unpause to run sync` | The job is inactive | Resume it, or keep it active with a rarely firing cron |
+| `a sync is already running` | A sync or a clear destination of the job is still running | Do not retry: follow that run. After a clear destination, start the sync again |
+| `a sync is starting, try again` | Another agent sync is starting | Retry after 2 seconds, 3 times at most. If it stays, pause the job, then resume it |
+| `the job's schedule is paused, try again later` | A clear destination is about to run | Retry after 10 seconds. Do not pause and resume the job: the clear destination needs its pause |
 | `source version <v> does not support the split streams format` | The source driver is older than v1.0.0 | Send `streams_config` from discover instead, or use a newer driver |
 | `... is not unique` | The name is taken in the project | Pick another name, or reuse the existing one by its id |
 | `cannot delete source ... used in <n> jobs` | Jobs still use it | Delete those jobs first |
