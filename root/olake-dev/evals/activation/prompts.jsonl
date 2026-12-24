@@ -25,3 +25,5 @@
 {"prompt": "security-ci is failing on olake-ui with GO-2026-7052 in golang.org/x/net, fix it", "setup": "repo", "expect": "olake-vuln-fix"}
 {"prompt": "Bump Go to 1.26.13 across the olake repos", "setup": "repo", "expect": "olake-vuln-fix"}
 {"prompt": "Dependabot flagged a high CVE in jackson-databind in the iceberg java writer, can you fix it?", "setup": "repo", "expect": "olake-vuln-fix"}
+{"prompt": "Why is CI red on https://github.com/datazip-inc/olake-go/pull/1637? Fix it if it's ours", "setup": "repo", "expect": "olake-ci-triage"}
+{"prompt": "The integration test check failed on my olake-helm PR, is it flaky or real?", "setup": "repo", "expect": "olake-ci-triage"}

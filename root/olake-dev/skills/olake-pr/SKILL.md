@@ -192,5 +192,6 @@ In olake, the performance tests run only on a PR from `staging` to `master`, so 
 ## Next
 
 - A review asks for a code change: section 6.
+- A check on the PR is red: `olake-ci-triage`.
 - Review someone's PR, or this one before people do: `olake-review`.
 - Battle-test the change again after a fix: `olake-test-change`.

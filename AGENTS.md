@@ -19,6 +19,7 @@ Iceberg or Parquet, then verify and troubleshoot the run.
    - Battle-test an OLake code change and check backward compatibility before its PR: [`olake-test-change`](root/olake-dev/skills/olake-test-change/SKILL.md).
    - Commit an OLake code change and open or update its pull request: [`olake-pr`](root/olake-dev/skills/olake-pr/SKILL.md).
    - Review an OLake pull request against its issue, its CI results and a battle test: [`olake-review`](root/olake-dev/skills/olake-review/SKILL.md).
+   - Find why a check on an OLake PR is red, and rerun or fix it: [`olake-ci-triage`](root/olake-dev/skills/olake-ci-triage/SKILL.md).
    - Fix a security finding or upgrade a dependency or the Go version in an OLake repo: [`olake-vuln-fix`](root/olake-dev/skills/olake-vuln-fix/SKILL.md).
 2. On an error, a failed run or a pasted log, from the CLI or the UI, use
    [`olake-go/skills/olake-troubleshoot/SKILL.md`](olake-go/skills/olake-troubleshoot/SKILL.md).
