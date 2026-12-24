@@ -82,7 +82,7 @@ Show the subject and `git diff --cached --stat`, ask, then commit.
 2. Description: read the repo's template every time, `git show origin/<base>:.github/pull_request_template.md`, and fill it:
    - Keep its headings and their order; remove its comments.
    - Description: what the PR does and why, in a few plain lines, plus an example only when it makes the change clearer (a config, a command, an output). Never a list of changed files or of edits per file: the diff shows those. `Fixes #<issue>` only with a real issue; otherwise remove the line.
-   - Jira ticket, for a datazip developer (`git config user.email` ends in `@datazip.io`): a line `Ticket: OL-<number>` under Description (under Problem in a repo without a template), with a key for each ticket the change is for.
+   - Jira ticket, for a datazip developer (`git config user.email` ends in `@datazip.io`): a line `Ticket: OL-<number>` under Description, with a key for each ticket the change is for.
      Jira and olake-jira-bot link the PR to each one, and the Jira Ticket Check of olake and olake-ui fails a datazip developer's PR that names none.
      There is no need to name extra tickets, ones the change is not for. A developer can add more keys by hand when they need them; keep those keys.
      - Find the tickets in Jira, which every datazip developer connects to their agent: each Story, Bug or Adoption issue of the OLake GO space (`OL`) that the change works on, from the request, the work order, the branch and the GitHub issue it fixes. Name each one relevant enough to link, and ask when unsure.
