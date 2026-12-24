@@ -41,9 +41,22 @@ A pending check is not a failure: a job waiting for an environment approval (`in
 | The PR | A compile error, a failed unit test or assertion in code the PR touches, a lint finding on a changed line, `go mod tidy -diff` output, a missing template section, a title without a conventional type or an `OL-<n>` key | Fix it with `olake-develop`, then commit through `olake-pr`; for a title, edit the title |
 | A dependency bump breaks unchanged code | A Dependabot or upgrade PR, and compile errors in code it did not touch (an API the new version removed) | `olake-vuln-fix` section 3: ask the user whether to port the code to the new API or hold that package back; ask before pushing to a Dependabot branch, or open a replacement PR |
 | Already fixed on the base | The failure is fixed by a commit on the base the PR does not have yet: `gh api repos/datazip-inc/<repo>/compare/<head sha>...<base>` lists the commits it is missing | Ask to merge the base into the branch; nothing to fix in the PR |
-| Already broken on the base | The same job fails on the base's own latest run: `gh run list --repo datazip-inc/<repo> --branch <base> --event push --workflow <file> --limit 5`, or the newest PR into the base that has the base's tree | Report it with that run's link; do not fix it in this PR |
+| Already broken on the base | The same job fails on the base without this PR (the commands below the table) | Report it with that run's link; do not fix it in this PR |
 | A new advisory | `govulncheck` or `trivy` flags a package the PR did not change, and the base has no fix for it yet (the row above) | Hand it to `olake-vuln-fix`, as its own PR |
 | Infrastructure or flaky | The error text matches a flaky or infrastructure row of `references/checks.md`, "Known failures" (and its rules): a runner lost, a timeout, a registry or network error, a service that did not start, a known flaky job | Rerun the failed jobs once (`gh run rerun <run id> --failed --repo datazip-inc/<repo>`), after asking; a second failure goes back to this table as real |
+
+Pushes to the base run almost no checks, so look for the same job where the base's code is really tested:
+
+```bash
+# olake-go: the merge queue runs of the base
+gh run list --repo datazip-inc/olake-go --event merge_group --workflow <file> --limit 20 --json headBranch,conclusion,createdAt,url \
+  --jq '.[] | select(.headBranch | startswith("gh-readonly-queue/<base>/"))'
+# olake-ui, olake-helm: the checks of the newest PRs merged into the base
+gh pr list --repo datazip-inc/<repo> --state merged --base <base> --limit 5 --json number,mergedAt,url
+gh pr checks <number> --repo datazip-inc/<repo>
+```
+
+A cancelled or missing job says nothing: look at the next older run. When none ran the job, say the base is unknown; that does not make the failure the PR's.
 
 When the signs fit none of these, reproduce the smallest piece locally (one unit test with `-run`, the linter on one package) and decide from that.
 
