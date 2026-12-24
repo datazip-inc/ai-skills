@@ -66,7 +66,7 @@ Check whether a newer parent has the fix with `npm view <parent> dependencies`, 
 
 ## 3. Check for breaking changes and pick the version
 
-1. Read the release notes between the old and the new version: the package's GitHub releases, its `CHANGELOG.md`, or for Go itself the point-release notes (point releases are security fixes only).
+1. Read the release notes between the old and the new version: the package's GitHub releases, its `CHANGELOG.md`, or for Go itself the [release history](https://go.dev/doc/devel/release) and the issues of the milestone it links, for each version in between: point releases carry bug fixes too.
 2. List what was removed, renamed or changed in behaviour.
 3. Find what OLake uses from the package: `git grep -n '<import path or package name>'`, then the symbols those files call.
    For a transitive package, check its parents instead: how they call it, and what OLake uses from those parents.
