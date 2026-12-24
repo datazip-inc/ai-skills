@@ -15,7 +15,7 @@ gh api repos/datazip-inc/<repo>/actions/runs/<run id>/pending_deployments --jq '
 | Repo | Environment | Jobs |
 | --- | --- | --- |
 | olake-go | `integration_tests` | the integration test per driver (11 to 29 min each), backward compatibility with staging, the memory benchmarks; the harness against older releases runs only on a PR into `master` or a manual run |
-| olake-go | `ai-code-review` | `Claude Code Review`; only some maintainers can approve it |
+| olake-go | `ai-code-review` | `Claude Code Review` and `AI Code Review`, both until the trial that compares them ends; only some maintainers can approve them |
 | olake-go | `Performance Testing` | performance tests, only on `staging` to `master` |
 | olake-ui | `integration_tests` | Docker-in-Docker plus Playwright, about 7 min |
 | olake-helm | `integration_tests` | `Approve Integration Tests`, then Docker-in-Docker, only when `worker/**` changes; it clones olake-ui's default branch, so it can fail for reasons outside the PR |
@@ -29,7 +29,7 @@ In olake, `Tests` runs only when the paths listed in `.github/workflows/tests.ym
 
 | Repo | Checks on a PR into the base |
 | --- | --- |
-| olake-go | `Go Build and Lint` (golangci, build-check), `Unit Tests` (Go and Java), `Go Security CI` (govulncheck, gosec, trivy-go, trivy-java), `Tests` (`Pre-Validation / Go checks + cache` compiles the test binaries, then the integration test per driver and compatibility with staging, behind `integration_tests`), `Documentation Check` (the template's Documentation box), `Jira Ticket Check`, `Claude Code Review` (behind `ai-code-review`), the `All Required Checks Passed` roll-up, CLA |
+| olake-go | `Go Build and Lint` (golangci, build-check), `Unit Tests` (Go and Java), `Go Security CI` (govulncheck, gosec, trivy-go, trivy-java), `Tests` (`Pre-Validation / Go checks + cache` compiles the test binaries, then the integration test per driver and compatibility with staging, behind `integration_tests`), `Documentation Check` (the template's Documentation box), `Jira Ticket Check`, `Claude Code Review` and `AI Code Review` (behind `ai-code-review`), the `All Required Checks Passed` roll-up, CLA |
 | olake-ui | `golang-ci`, `frontend-build` (lint, format, build), `security-ci`, `integration-test` (Docker-in-Docker and Playwright, behind `integration_tests`), `jira-ticket` ("Jira Ticket Required" or "GitHub Issue Required"), `prevent-direct-master-prs`, CLA |
 | olake-helm | `golang-ci`, `security-ci`, `helm-lint` (chart lint and unit tests when `helm/**` changes), `helm-docs` (`make docs` output committed), `integration-test` (when `worker/**` changes; its `Approve Integration Tests` job waits for `integration_tests`), CLA |
 | olake-docs | `test-deploy` (`npm ci`, `og-images --check`, typecheck, build) |
