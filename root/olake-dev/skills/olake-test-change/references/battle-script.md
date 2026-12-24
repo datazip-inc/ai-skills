@@ -56,7 +56,7 @@ battle_init "<work order id>"                    # reads the knobs, makes runs/$
 BIN=$(battle_build olake "$BRANCH_REF" postgres) # image olakego/source-postgres:battle-<id>, cached by change id or commit
 
 case_C01() {                                     # R1: <action>
-  run_cmd sync-1 docker run --rm -e TELEMETRY_DISABLED=true ... "$BIN" sync ...
+  run_cmd sync-1 docker run --rm -e IS_AI_AGENT -e AI_AGENT_NAME -e TELEMETRY_DISABLED ... "$BIN" sync ...
   check C01 olake "row count" "1000" "$(spark_count <db>.<table>)"
 }
 
@@ -65,6 +65,7 @@ battle_run "$@"                                  # runs the cases in $CASES (def
 
 Knobs, all optional: `BRANCH_REF` (default `WORKTREE`, the checkout's files with uncommitted edits), `STAGING_REF` (default `origin/staging`), `OLD_REF` (the latest release), `CASES`, `RUN_ID`, `SKIP_INFRA=1` (stacks already up), `CLEANUP=1`.
 `battle_run` exits 1 only when an asserted check fails on a build that is not staging.
+`-e NAME` with no value hands on the value of the shell: `battle-lib.sh` sets the two agent variables, and `TELEMETRY_DISABLED` is there only when the user set it.
 
 ## Per repo
 

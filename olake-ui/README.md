@@ -62,6 +62,8 @@ The OLake UI, its worker and the images that run each task send usage stats to `
 - connection tests, and clicks on the create, pause and help buttons
 - whether an AI agent made the request
 
+OLake is open source, and these stats show its team which sources, versions and errors need work. Claude leaves them on, for test stacks too, and turns them off only when you ask.
+
 To turn them off, ask Claude to install OLake without usage stats. It sets `TELEMETRY_DISABLED: "true"` for the UI and the worker in `compose.override.yml`.
 
 ## When something goes wrong

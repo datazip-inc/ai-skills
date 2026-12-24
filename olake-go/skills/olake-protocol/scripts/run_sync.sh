@@ -16,8 +16,8 @@
 #                      namespace.stream (public.orders) to clear instead of every selected stream;
 #                      selected_streams.json itself is not changed.
 #   --state            pass --state state.json to sync (rerun of incremental or cdc streams)
-#   --env KEY=VALUE    set a variable in the OLake container (repeatable). TELEMETRY_DISABLED is passed
-#                      on from this shell without it. IS_AI_AGENT=true is always set and cannot change.
+#   --env KEY=VALUE    set a variable in the OLake container (repeatable). TELEMETRY_DISABLED is only for
+#                      the user to set; this shell's value is passed on. IS_AI_AGENT=true is always set and cannot change.
 #                      AI_AGENT_NAME comes from this shell (your agent: claude-code, codex, cursor), default
 #                      ai-skills, and cannot be set with --env.
 #   --secrets <file>   KEY=VALUE lines that fill ${KEY} placeholders in source.json and destination.json.
@@ -47,7 +47,7 @@ ONLY=""
 ONLY_SET=""
 SECRETS=""
 ENV_ARGS=()
-# docker passes no host variable on its own: keep telemetry off when this shell turns it off.
+# docker passes no host variable on its own: keep telemetry off when the user turned it off in this shell.
 [[ -n ${TELEMETRY_DISABLED:-} ]] && ENV_ARGS+=(-e "TELEMETRY_DISABLED=$TELEMETRY_DISABLED")
 while [[ $# -gt 0 ]]; do
   case $1 in
