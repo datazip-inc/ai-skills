@@ -8,7 +8,7 @@ olake-docs has no security workflow: its findings come from Dependabot alerts.
 
 | Repo | Pins |
 | --- | --- |
-| olake | 19 `go.mod` files (the root, `drivers/*/`, `tests/*/`), the `go` and `toolchain` lines of `go.work` and `tests/go.work`, `Dockerfile` (the `golang:` builder image) |
+| olake | Every `go.mod` (the root, `drivers/*/`, `tests/*/`), the `go` and `toolchain` lines of `go.work` and `tests/go.work`, `Dockerfile` (the `golang:` builder image) |
 | olake-ui | `server/go.mod`, `Dockerfile` (`golang:<version>-alpine`) |
 | olake-helm | `worker/go.mod`, `worker/Dockerfile` (`golang:<version>-alpine`) |
 
@@ -26,7 +26,7 @@ In olake-ui and olake-helm: `go get <module>@<version> && go mod tidy` in `serve
 Checks:
 
 ```bash
-go build ./...                                  # per module in olake, or make build
+go build ./...                                  # in every module in olake
 make lint                                       # olake: golangci-lint and the tidy check; olake-ui and olake-helm: CI runs lint
 go vet ./...                                    # olake-ui server/, olake-helm worker/
 go test -count=1 <packages that import the bumped module>   # only packages that need no containers
@@ -34,7 +34,7 @@ govulncheck ./...                               # go install golang.org/x/vuln/c
 make trivy                                      # olake; elsewhere: trivy fs --severity HIGH,CRITICAL --ignore-unfixed .
 ```
 
-Not in olake: `make test.unit`, which starts containers.
+Not in olake: `make test.unit`, which needs the containers of every driver running.
 Not in olake-ui and olake-helm: `go test ./...` in `server/` or `worker/`, which runs `TestDinDIntegration`.
 
 ## JavaScript and TypeScript
