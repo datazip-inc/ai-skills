@@ -24,7 +24,8 @@ Only for someone changing OLake's code: a user goes to `olake-protocol`, and whe
 gh pr checks <n> --repo datazip-inc/<repo> --json name,state,bucket,workflow,link --jq '.[] | select(.bucket=="fail" or .bucket=="pending")'
 gh run view <run id> --repo datazip-inc/<repo> --json jobs \
   --jq '.jobs[] | select(.conclusion=="failure") | "\(.databaseId) \(.name): \([.steps[] | select(.conclusion=="failure") | .name] | join(", "))"'
-gh run view --job <job id> --repo datazip-inc/<repo> --log | grep -a -n -E '##\[error\]|FAIL|panic:|undefined|timed out|deadline exceeded' | head -40
+gh run view --job <job id> --repo datazip-inc/<repo> --log | grep -a -n -i -E \
+  '##\[error\]|error:|error response|\bfail[:[:space:]]|panic:|undefined|timed out|deadline exceeded|failed to|could not connect|unhealthy|too many requests|connection reset|oom-killed|authentication required|startup failed|complete successfully|unable to find|segmentation fault' | head -40
 ```
 
 `--log-failed` names every step "UNKNOWN STEP" and its last lines are the job's cleanup: take the step from the first command and the error from the grep (`-a`, since scanners print box-drawing characters).
