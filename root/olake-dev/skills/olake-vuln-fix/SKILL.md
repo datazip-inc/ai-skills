@@ -103,7 +103,7 @@ The finding must be gone, and no new finding may appear.
 
 With `olake-pr`:
 
-- Title: `fix(deps): bump <package> to <version> for <ID>`, `chore(deps): ...` for an upgrade with no finding, `fix(docker): ...` for an image; the Jira key when the repo's CI asks for one.
+- Title: `fix(deps): bump <package> to <version> for <ID>`, `chore(deps): ...` for an upgrade with no finding, `fix(docker): ...` for an image.
 - Description: what was vulnerable and why the chosen fix, then the breaking-change table.
 - Testing: each check run, with its result, and the scanner output before and after (`npm audit` or `pnpm audit` for a Dependabot alert, which closes only after the merge).
 
