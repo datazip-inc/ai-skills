@@ -16,7 +16,7 @@
 #   RUN_ID       default a timestamp
 #   SKIP_INFRA   1: stacks are already up
 #   CLEANUP      1: run battle_cleanup (define it in battle.sh) at the end
-#   REPO_DIR     the repo checkout builds read from (read only: git archive, git ls-files, git rev-parse)
+#   REPO_DIR     the repo checkout builds read from (its files, index and branches stay as they are)
 #
 # Exits 1 only when an asserted check fails on a build that is not staging.
 
@@ -57,31 +57,35 @@ check() {
   return 0
 }
 
-# change_id: a hash of the working tree of REPO_DIR, uncommitted edits and new untracked files included.
+# change_id: the git tree id of REPO_DIR's files as they are now: tracked and new files, their names and contents,
+# uncommitted edits included, ignored files not. It stages them in a temporary index, so the checkout's own index
+# stays as it is; cp -p keeps the index time git needs to notice a same-second edit.
 change_id() {
-  { git -C "$REPO_DIR" rev-parse HEAD; git -C "$REPO_DIR" diff HEAD
-    git -C "$REPO_DIR" ls-files --others --exclude-standard -z | (cd "$REPO_DIR" && xargs -0 cat 2>/dev/null); } \
-    | shasum | cut -c1-12
+  local index rc=0
+  index=$(mktemp) || return 1
+  { cp -p "$(git -C "$REPO_DIR" rev-parse --absolute-git-dir)/index" "$index" \
+      && GIT_INDEX_FILE=$index git -C "$REPO_DIR" add -A && GIT_INDEX_FILE=$index git -C "$REPO_DIR" write-tree; } || rc=1
+  rm -f "$index" "$index.lock"
+  return $rc
 }
 
-# battle_build olake <ref> <driver>: builds olakego/source-<driver>:battle-<id> and prints the image name.
-# <ref> WORKTREE copies the files of REPO_DIR as they are now (tracked and new, not ignored) and names the image
-# after change_id, so every edit gets a new build; any other ref is built from git archive, once per commit.
+# battle_build olake <ref> <driver>: builds olakego/source-<driver>:battle-<id> from git archive, once per id, and
+# prints the image name. <ref> WORKTREE is the change id of REPO_DIR, so every edit gets a new build.
 # Other repos: build with olake-e2e-test and pass the image in.
 battle_build() {
   local repo=$1 ref=$2 driver=${3:-} id dir image
   : "${REPO_DIR:?set REPO_DIR to the olake checkout}"
-  if [ "$ref" = WORKTREE ]; then id="wt-$(change_id)"; else id=$(git -C "$REPO_DIR" rev-parse --short=12 "$ref") || return 1; fi
+  if [ "$ref" = WORKTREE ]; then
+    ref=$(change_id) || return 1
+    id="wt-$(printf %.12s "$ref")"
+  else
+    id=$(git -C "$REPO_DIR" rev-parse --short=12 "$ref") || return 1
+  fi
   image="olakego/source-$driver:battle-$id"
   if docker image inspect "$image" > /dev/null 2>&1; then echo "$image"; return 0; fi
   dir="$BATTLE_DIR/builds/$repo-$id"
   if [ ! -d "$dir" ]; then
-    mkdir -p "$dir" || return 1
-    if [ "$ref" = WORKTREE ]; then
-      (cd "$REPO_DIR" && git ls-files -co --exclude-standard -z | xargs -0 tar -cf - 2>/dev/null) | tar -x -C "$dir" || return 1
-    else
-      git -C "$REPO_DIR" archive "$ref" | tar -x -C "$dir" || return 1
-    fi
+    mkdir -p "$dir" && git -C "$REPO_DIR" archive "$ref" | tar -x -C "$dir" || return 1
   fi
   run_cmd "build-$driver-$id" make -C "$dir" "docker.$driver.build" "IMAGE_TAG=battle-$id" || return 1
   docker image inspect "$image" > /dev/null 2>&1 || { echo "build did not produce $image" >&2; return 1; }

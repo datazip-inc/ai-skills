@@ -68,7 +68,7 @@ Knobs, all optional: `BRANCH_REF` (default `WORKTREE`, the checkout's files with
 
 ## Per repo
 
-- **olake:** the built image (`battle_build olake <ref> <driver>` runs `make docker.<driver>.build IMAGE_TAG=<label>` in a copy of the working tree, or an archive of a ref), the make stacks (`make olake.<driver>.start olake.destination.all.start`), and Spark for the result: `docker exec spark-iceberg spark-sql -e "<query>"` on the catalog `olake_iceberg`.
+- **olake:** the built image (`battle_build olake <ref> <driver>` runs `make docker.<driver>.build IMAGE_TAG=<label>` in an archive of the working tree or of a ref), the make stacks (`make olake.<driver>.start olake.destination.all.start`), and Spark for the result: `docker exec spark-iceberg spark-sql -e "<query>"` on the catalog `olake_iceberg`.
 - **olake-ui:** the REST API of the stack `olake-e2e-test` deployed, with its `scripts/api-op.py` and the run directory's `olake.curl`; assert the API responses, job status and logs, and the destination tables.
 - **worker:** the same API, plus worker faults: kill the worker container mid-sync, restart Temporal, interrupt and resume; assert job status, logs, saved state and the destination tables.
 
