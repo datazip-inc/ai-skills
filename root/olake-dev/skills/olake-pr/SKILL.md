@@ -62,7 +62,8 @@ When the earlier PR merges, GitHub moves the stacked PR to the base, and its bra
 5. With a work order (`~/.olake-dev/work/<id>/work-order.md`): every file of this repo in its impact map is in the diff, or the work order says why not.
 6. Self-review: read `git diff origin/<base>` as a reviewer would, with sections 2 and 4 of `olake-review` and its checklist for this repo; the work order, or the user's request without one, is the stated intent.
    Write only Important, Nits, Tests and what the diff should have touched (section 6 of `olake-review`); CI, battle and description wait for the PR.
-   Fix each Important finding before the commit. Stop after a round with none, or after two rounds, and tell the user what is left.
+   Fix each Important finding before the commit, then start again from step 2: the tests and commands that passed before the fix do not cover it.
+   Stop after a round with none, or after two rounds, and tell the user what is left; the last fix is tested too.
 
 ## 2. Commit
 
