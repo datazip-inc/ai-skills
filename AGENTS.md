@@ -18,6 +18,7 @@ Iceberg or Parquet, then verify and troubleshoot the run.
    - Test an OLake code change across the olake, olake-ui and olake-helm repos: [`olake-e2e-test`](root/olake-dev/skills/olake-e2e-test/SKILL.md).
    - Battle-test an OLake code change and check backward compatibility before its PR: [`olake-test-change`](root/olake-dev/skills/olake-test-change/SKILL.md).
    - Commit an OLake code change and open or update its pull request: [`olake-pr`](root/olake-dev/skills/olake-pr/SKILL.md).
+   - Review an OLake pull request against its issue, its CI results and a battle test: [`olake-review`](root/olake-dev/skills/olake-review/SKILL.md).
 2. On an error, a failed run or a pasted log, from the CLI or the UI, use
    [`olake-go/skills/olake-troubleshoot/SKILL.md`](olake-go/skills/olake-troubleshoot/SKILL.md).
 3. Open a skill's `references/` file only when a step points to it. Run its `scripts/` instead of reading

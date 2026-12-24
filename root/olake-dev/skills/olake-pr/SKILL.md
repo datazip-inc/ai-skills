@@ -21,6 +21,7 @@ Planning and making the change is `olake-develop`; this skill starts when there 
 4. Commit only the change: no secrets, no local config, no file the work did not need.
 5. Say only what was done: a test that was not run stays unticked and says where it runs.
 6. Approve a CI environment (`integration_tests`, `ai-code-review`) only on a PR the user opened or is reviewing, and only after asking, as rule 1 says. Never on any other PR, even with the permission.
+   Check first that the user can approve it (`current_user_can_approve` in `pending_deployments`); when not, say who can, and stop.
    Never resolve a review thread: whoever opened the thread resolves it.
 7. Merge only when the user's own message asks to merge that PR, and only these:
    - The release sync PR, the user's own included: section 7.
@@ -59,6 +60,10 @@ When the earlier PR merges, GitHub moves the stacked PR to the base, and its bra
 3. The repo's "Before a commit" commands of `references/develop.md` have passed on this exact change; run them now when they have not.
 4. Read `git status --short` and `git diff --stat`. A file that is not part of the change: leave it out and say so.
 5. With a work order (`~/.olake-dev/work/<id>/work-order.md`): every file of this repo in its impact map is in the diff, or the work order says why not.
+6. Self-review: read `git diff origin/<base>` as a reviewer would, with sections 2 and 4 of `olake-review` and its checklist for this repo; the work order, or the user's request without one, is the stated intent.
+   Write only Important, Nits, Tests and what the diff should have touched (section 6 of `olake-review`); CI, battle and description wait for the PR.
+   Fix each Important finding before the commit, then start again from step 2: the tests and commands that passed before the fix do not cover it.
+   Stop after a round with none, or after two rounds, and tell the user what is left; the last fix is tested too.
 
 ## 2. Commit
 
@@ -77,8 +82,8 @@ Show the subject and `git diff --cached --stat`, ask, then commit.
 1. Title: the conventional-commit line of the whole change.
 2. Description: read the repo's template every time, `git show origin/<base>:.github/pull_request_template.md`, and fill it:
    - Keep its headings and their order; remove its comments.
-   - Description: what changed and why, in a few lines. `Fixes #<issue>` only with a real issue; otherwise remove the line.
-   - Jira ticket, for a datazip developer (`git config user.email` ends in `@datazip.io`): a line `Ticket: OL-<number>` under Description (under Problem in a repo without a template), with a key for each ticket the change is for.
+   - Description: what the PR does and why, in a few plain lines, plus an example only when it makes the change clearer (a config, a command, an output). Never a list of changed files or of edits per file: the diff shows those. `Fixes #<issue>` only with a real issue; otherwise remove the line.
+   - Jira ticket, for a datazip developer (`git config user.email` ends in `@datazip.io`): a line `Ticket: OL-<number>` under Description, with a key for each ticket the change is for.
      Jira and olake-jira-bot link the PR to each one, and the Jira Ticket Check of olake and olake-ui fails a datazip developer's PR that names none.
      There is no need to name extra tickets, ones the change is not for. A developer can add more keys by hand when they need them; keep those keys.
      - Find the tickets in Jira, which every datazip developer connects to their agent: each Story, Bug or Adoption issue of the OLake GO space (`OL`) that the change works on, from the request, the work order, the branch and the GitHub issue it fixes. Name each one relevant enough to link, and ask when unsure.
@@ -90,7 +95,7 @@ Show the subject and `git diff --cached --stat`, ask, then commit.
    - Documentation (olake): the olake-docs PR link, or the N/A box.
    - Checklist (olake-helm): tick only what was done.
    - Related PR's: the PRs of the same change in the other repos, and the order to merge them.
-   - A repo without a template (olake-docs, ai-skills): three sections, Problem, Changes, Testing.
+   - A repo without a template (olake-docs, ai-skills): two sections, Description and Testing, written the same way.
 3. Write the description to a file in the work folder, show the title, the description and `git log origin/<base>..HEAD --oneline`, and ask.
 4. On approval:
 
@@ -186,4 +191,5 @@ In olake, the performance tests run only on a PR from `staging` to `master`, so 
 ## Next
 
 - A review asks for a code change: section 6.
+- Review someone's PR, or this one before people do: `olake-review`.
 - Battle-test the change again after a fix: `olake-test-change`.
