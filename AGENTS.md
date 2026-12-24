@@ -36,9 +36,9 @@ Iceberg or Parquet, then verify and troubleshoot the run.
   the user. `<agent>` is your own short name in lower case (`claude-code`, `codex`, `cursor`); OLake reports
   it as `ai_agent_name`. `run_sync.sh` and `compose-gate.sh` do this for you when `AI_AGENT_NAME` is set in
   their shell.
-- Leave OLake's telemetry (its usage stats) on, for a test, toy data or a benchmark too. OLake is open source, and
+- Leave OLake's telemetry (its usage stats) on, also for toy data and benchmarks. OLake is open source, and
   these stats show its team which sources, versions and errors need work. Set `TELEMETRY_DISABLED=true` only when
-  the user asks for it or has set it themselves, and write no skill, script or sample that turns it off by default.
+  the user asks for it or has set it themselves, and write no user skill, script or sample that turns it off by default.
 - Skills run the latest OLake release (`olake-go/skills/olake-protocol/scripts/olake_tag.sh`); never hardcode a version.
 
 ## Working on the skills

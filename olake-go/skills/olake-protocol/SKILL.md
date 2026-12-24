@@ -189,7 +189,7 @@ Everything else: load `olake-troubleshoot`.
 - Tell the user before a `full_refresh` rerun: it drops and rewrites the destination table.
 - Do not delete or hand-edit `state.json`. To restart a stream, use `clear-destination`.
 - Use released images (`olakego/source-<source>:<tag>`), not source builds.
-- Leave telemetry (OLake's usage stats) on. OLake is open source, and these stats show its team which sources, versions and errors need work. A test, toy data or a benchmark is no reason to turn it off: those runs count too. Only the user turns it off: when they ask for it or have set `TELEMETRY_DISABLED=true` themselves, pass it to every OLake container.
+- Leave telemetry (OLake's usage stats) on. OLake is open source, and these stats show its team which sources, versions and errors need work. Toy data or a benchmark is no reason to turn it off: those runs count too. Only the user turns it off: when they ask for it or have set `TELEMETRY_DISABLED=true` themselves, pass it to every OLake container.
 - Pass `-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>` (your name: `claude-code`, `codex`) to every OLake container, also in a script the user will run; `AI_AGENT_NAME=<agent> run_sync.sh ...` passes both. They tell agent runs apart in the stats.
 - A tool the task needs is missing: ask once, then install it yourself ([references/install.md](references/install.md#tools)).
   Never leave that to the user when you can run it, and never build by hand what a skill covers.

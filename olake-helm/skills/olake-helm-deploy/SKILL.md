@@ -192,7 +192,7 @@ For a failed, hanging or waiting task, start with the worker's own message: [ref
 
 - Run `scripts/k8s-gate.sh` yourself; never tell the user to run it. A user who checks by hand gets the `kubectl get pods` and `kubectl logs` commands.
 - Confirm the cluster context with the user before the first `helm` or `kubectl` call, and use only the pinned kubeconfig of step 1.
-- Keep every setting in the values file, and pass that file on every `helm upgrade`. Leave telemetry (OLake's usage stats) on, for a test install too: OLake is open source, and these stats show its team which sources, versions and errors need work. Only the user turns it off; when they ask: [references/values.md](references/values.md), Usage stats.
+- Keep every setting in the values file, and pass that file on every `helm upgrade`. Leave telemetry (OLake's usage stats) on: OLake is open source, and these stats show its team which sources, versions and errors need work. Only the user turns it off; when they ask: [references/values.md](references/values.md), Usage stats.
 - Set the encryption key before the first source is created, and never change it afterwards ([references/values.md](references/values.md)).
 - Ask before uninstalling, before `uninstall.sh`, and before deleting a PVC: each one can delete every job and its state.
 - A tool the task needs is missing (for example `helm`, `kubectl`, `kind`): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin, or the tool's install page. Never leave that to the user when you can run it.

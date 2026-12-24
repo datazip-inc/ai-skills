@@ -43,7 +43,7 @@ when needed. Keep `-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>` (your own name:
 one they will run themselves: OLake reports the run as agent-driven, and by which agent, in its usage stats.
 Only a command a person writes without an agent goes without them.
 
-Leave telemetry (the usage stats) on, for a test, toy data or a benchmark too, and never add
+Leave telemetry (the usage stats) on, also for toy data and benchmarks, and never add
 `TELEMETRY_DISABLED` on your own: only the user turns it off. Docker passes no variable from the shell to the
 container, so when the user has set `TELEMETRY_DISABLED=true` in the shell, or asks for it, add
 `-e TELEMETRY_DISABLED=true` to the function. What the stats hold and why they matter:

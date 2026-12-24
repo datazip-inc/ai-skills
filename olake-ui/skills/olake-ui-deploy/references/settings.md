@@ -194,7 +194,7 @@ x-olake-env: &olakeEnv
 
 ## Usage stats
 
-On by default. Leave them on, for a test stack too, unless the user asks to turn them off.
+On by default. Leave them on unless the user asks to turn them off.
 Then add to `x-olake-env`:
 
 ```yaml
