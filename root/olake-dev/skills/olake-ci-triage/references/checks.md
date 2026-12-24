@@ -65,7 +65,7 @@ Match the error text, not the check's name.
 Rules:
 
 1. Ignore the final `Process completed with exit code`: background steps print late. Search the whole log for the first `Error response from daemon`, `failed to`, `unhealthy`, `Could not connect` or `Error:`.
-2. A job that died before `go test` started (image build, `make olake.<x>.up`, readiness waits, registry, apt, curl) is infrastructure.
-3. Every matrix job failing at the same setup step is an outage; one driver failing alone points at that driver's outside dependency.
+2. A failure is infrastructure only when the log shows an infrastructure error of the table, however early the job died: a compile error or a broken image build before `go test` is real.
+3. Every matrix job failing at the same setup step with such an error is an outage; one driver failing alone with one points at that driver's outside dependency.
 4. A test assertion is real unless the same commit has passed; the same assertion again on a rerun is real.
 5. A performance or memory miss is real only when it is large, repeats on a rerun, and the change touches that path.
