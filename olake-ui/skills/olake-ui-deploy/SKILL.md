@@ -157,6 +157,7 @@ docker compose -f docker-compose-v1.yml -f compose.override.yml down -v   # also
 - Run every command from the stack's folder.
 - Keep settings in `compose.override.yml`, never in the downloaded compose file.
 - Set the encryption key before the first source is created, and never change it afterwards (settings).
+- Leave telemetry (OLake's usage stats) on: OLake is open source, and these stats show its team which sources, versions and errors need work. Only the user turns it off; when they ask: [references/settings.md](references/settings.md), Usage stats.
 - Ask before `down -v`, and before stopping or removing a container this stack did not create.
 - A tool the task needs is missing (for example Docker): ask once, then install it yourself. Commands: `olake-protocol` references/install.md in the `olake-go` plugin, or the tool's install page. Never leave that to the user when you can run it.
 - A skill the task needs is missing (for example `olake-helm-deploy`): the user installs its plugin with `/plugin install <plugin>`. Tell them once; never install or download a skill yourself.

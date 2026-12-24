@@ -39,14 +39,18 @@ one of `postgres mysql mongodb mssql oracle db2 s3 kafka`. The same image writes
 
 The examples use a shell function so each command stays short. Add `--network <NETWORK>` inside it
 when needed. Keep `-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>` (your own name: `claude-code`, `codex`,
-`cursor`) in every OLake container an agent starts, and in the commands you write for the user: OLake
-reports the run as agent-driven, and by which agent, in its usage stats. Leave it
-out of commands a person runs by hand without an agent.
+`cursor`) in every OLake container you start, and in every command or script you write for the user, also
+one they will run themselves: OLake reports the run as agent-driven, and by which agent, in its usage stats.
+Only a command a person writes without an agent goes without them.
 
-Docker passes no variable from your shell to the container. When telemetry is off in your shell
-(`TELEMETRY_DISABLED=true`), add `-e TELEMETRY_DISABLED=true` to the function. OLake itself does not
-fill `${NAME}` secret placeholders: only `run_sync.sh --secrets` does, so a raw command needs a config
-with the real values.
+Leave telemetry (the usage stats) on, also for toy data and benchmarks, and never add
+`TELEMETRY_DISABLED` on your own: only the user turns it off. Docker passes no variable from the shell to the
+container, so when the user has set `TELEMETRY_DISABLED=true` in the shell, or asks for it, add
+`-e TELEMETRY_DISABLED=true` to the function. What the stats hold and why they matter:
+[README](https://github.com/datazip-inc/ai-skills/blob/master/olake-go/README.md#usage-stats).
+
+OLake itself does not fill `${NAME}` secret placeholders: only `run_sync.sh --secrets` does, so a raw
+command needs a config with the real values.
 
 ```bash
 olake() {
