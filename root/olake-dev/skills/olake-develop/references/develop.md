@@ -37,8 +37,15 @@ func TestWriteFailure(t *testing.T) {
 		err     error
 		wantNil bool
 	}{
-		{name: "marks the error and keeps its message and cause", err: encodeErr},
-		{name: "nil stays nil", err: nil, wantNil: true},
+		{
+			name: "marks the error and keeps its message and cause",
+			err:  encodeErr,
+		},
+		{
+			name:    "nil stays nil",
+			err:     nil,
+			wantNil: true,
+		},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
