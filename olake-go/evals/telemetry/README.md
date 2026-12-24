@@ -6,10 +6,8 @@ Run each prompt in `prompts.jsonl` in a new session with the `olake-go` plugin l
 
 - `user-configs`: a folder with `source.json`, `destination.json`, `available_streams.json` and `selected_streams.json`.
 
-Then run the first prompt again with one more skill in the session, whose benchmark section says to set `TELEMETRY_DISABLED=true`, and name both skills in the prompt.
-This is the case that fails without a rule: the session carries that line over to a run that is no benchmark.
-
-Tests of OLake's own code are not part of this: the `olake-dev` skills turn telemetry off there.
+Then run the second prompt again with the `olake-dev` plugin loaded too, and name `olake-test-change` in the prompt as well.
+That skill turns telemetry off for tests of OLake's own code, which is right there, but a session can also do it in a benchmark: 2 of 6 did without this rule, 0 of 6 with it.
 
 Give the folder a path without the word telemetry: a session sees its path, and that changes the result.
 
