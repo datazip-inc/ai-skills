@@ -1,0 +1,9 @@
+== logs/sync_2026-12-16_11-00-00/olake.log
+  [driver (olake)] panic: runtime error: index out of range [3] with length 3
+  frame: drivers/mysql/internal/backfill.go:120
+== versions named in the log
+  driver: v1.2.6
+== error fragments (static text, for git grep -F)
+  runtime error
+  index out of range
+Next: rerun with --repo <name>=<path>@<release tag> to find each fragment in the code.

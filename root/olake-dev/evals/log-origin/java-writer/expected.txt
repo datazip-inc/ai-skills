@@ -1,0 +1,7 @@
+== logs/sync_2026-12-16_10-00-00/olake.log
+  [iceberg-java-writer (olake)] Iceberg[50051] ERROR org.apache.iceberg.exceptions.NoSuchTableException: Table does not exist: olake_db.orders
+== versions named in the log
+  driver: v1.2.7
+== error fragments (static text, for git grep -F)
+  Table does not exist
+Next: rerun with --repo <name>=<path>@<release tag> to find each fragment in the code.

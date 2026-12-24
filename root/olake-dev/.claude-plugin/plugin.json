@@ -1,25 +1,33 @@
 {
   "name": "olake-dev",
-  "version": "0.1.3",
-  "description": "For developers: build olake, olake-ui and olake-helm from chosen branches, deploy them together and test a feature or change end to end.",
+  "version": "0.1.7",
+  "description": "For developers of olake, olake-ui and olake-helm: turn a feature request, bug or log into a work order with every repo and file to change, make the change with tests in each repo's style, battle-test it and check backward compatibility, build the repos from chosen branches and test the change end to end, then commit it and open its PRs.",
   "skills": [
-    "./skills/olake-e2e-test"
+    "./skills/olake-develop",
+    "./skills/olake-e2e-test",
+    "./skills/olake-pr",
+    "./skills/olake-test-change"
   ],
   "userConfig": {
     "olake_go_path": {
       "type": "directory",
       "title": "olake repo path",
-      "description": "Optional. Your local clone of github.com/datazip-inc/olake (drivers and writers), used only to test local changes. Pushed branches are fetched automatically."
+      "description": "Optional. Your local clone of github.com/datazip-inc/olake-go (drivers and writers), where the developer skills read, test and change your code. Without it, a clone is fetched automatically."
     },
     "olake_ui_path": {
       "type": "directory",
       "title": "olake-ui repo path",
-      "description": "Optional. Your local clone of github.com/datazip-inc/olake-ui (UI, API server, docker compose files), used only to test local changes. Pushed branches are fetched automatically."
+      "description": "Optional. Your local clone of github.com/datazip-inc/olake-ui (UI, API server, docker compose files), where the developer skills read, test and change your code. Without it, a clone is fetched automatically."
     },
     "olake_helm_path": {
       "type": "directory",
       "title": "olake-helm repo path",
-      "description": "Optional. Your local clone of github.com/datazip-inc/olake-helm (worker and Helm chart), used only to test local changes. Pushed branches are fetched automatically."
+      "description": "Optional. Your local clone of github.com/datazip-inc/olake-helm (worker and Helm chart), where the developer skills read, test and change your code. Without it, a clone is fetched automatically."
+    },
+    "olake_docs_path": {
+      "type": "directory",
+      "title": "olake-docs repo path",
+      "description": "Optional. Your local clone of github.com/datazip-inc/olake-docs (the olake.io docs site), where the developer skills read, test and change your code. Without it, a clone is fetched automatically."
     }
   }
 }

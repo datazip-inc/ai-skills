@@ -11,7 +11,7 @@ metadata:
 Builds the changed repos from the user's branches, deploys them with docker compose or on Kubernetes, creates a source, destination and job, runs check, discover and sync, verifies the data with Spark and reports expected against actual, or hands the running stack to the user for manual testing.
 Also use it for 'set up OLake from staging so I can test', 'spin up the full OLake stack from my branch', 'does this change break staging', or what a change in one OLake repo affects in the others.
 Work through the steps in order without waiting for approval, and pass each check before moving on.
-Only for someone changing OLake's code: when unsure, ask with your question tool whether they use OLake or change its code, and wait (`references/who-is-asking.md` of the `olake-protocol` skill, `olake-go` plugin); running released OLake or a POC is `olake-protocol`.
+Only for someone changing OLake's code: when unsure, ask with your question tool whether they use OLake or change its code, and wait (`references/who-is-asking.md` of the `olake-protocol` skill, `olake-go` plugin); running released OLake or a POC is `olake-protocol`; planning a code change across the repos is `olake-develop`.
 
 ## Rules for every test
 

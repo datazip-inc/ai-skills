@@ -48,7 +48,8 @@ OLAKE_CODE = re.compile(
 DEV_TEXT = re.compile(
     r"\bPRs?\b|pull request|\bcommit(s|ted)?\b|\bbranch\b|\brebase\b|merge conflict|\bdiff\b|our code|this repo\b|"
     r"\bcode ?base\b|\b(unit|integration|functional|e2e) tests?\b|_test\.go|\bCI\b|\blint\b|client query|\bhi team\b|"
-    r"customers? reports?|\bPRD\b|\bjira\b|confluence|github\.com/datazip-inc/",
+    r"customers? reports?|\bPRD\b|\bjira\b|confluence|github\.com/datazip-inc/|\bwhich repos?\b|\brepos? and files\b|"
+    r"\bplan (the|a|this) (change|work|feature|fix)\b",
     re.I,
 )
 # The person runs OLake for their own data.
@@ -126,11 +127,14 @@ DEV_OUTCOME = (
     "Who is asking: a developer of OLake ({reason}). In a checkout of OLake's code, answer questions from the code; "
     "elsewhere, answer from the OLake skills first, and read OLake's code only from a checkout the person names, never "
     "searching the disk for one. Change code, write tests, "
-    "commit or open a PR only when asked, and never offer a PR or a branch for a plain question. Do not load the user "
-    "skills (olake-protocol, olake-troubleshoot) for this."
+    "commit or open a PR only when asked, and never offer a PR or a branch for a plain question. Developer work (a change, "
+    "a fix, a bug to trace, tests, a review) starts with the olake-develop skill; battle-testing a made change is the "
+    "olake-test-change skill; a commit or a PR for a finished "
+    "change is the olake-pr skill. Do not load the user skills "
+    "(olake-protocol, olake-troubleshoot) for this."
 )
 INSTALL_LINE = (
-    "IMPORTANT, before reading any file or starting this developer work: check your skill list for olake-e2e-test. If it "
+    "IMPORTANT, before reading any file or starting this developer work: check your skill list for olake-develop. If it "
     "is not there, the olake-dev plugin is missing: ask with your question tool \"Install the olake-dev skills for working "
     "on OLake's code?\" (\"Install\" or \"Not now\") and wait for the answer (no question tool: ask only that, as your "
     "whole reply, and stop); on Install, follow section 4 of references/who-is-asking.md of the olake-protocol skill."

@@ -1,0 +1,2 @@
+{"level":"info","command":"sync","image":"olakego/source-postgres:v1.2.7","time":"2026-12-16T14:55:04Z","message":"running container"}
+{"level":"error","time":"2026-12-16T14:58:04Z","message":"Sync failed: connector exited with code 1. See Sync logs for the error."}
