@@ -15,7 +15,7 @@ Reviewing your own change before its PR opens is the self-review step of `olake-
 ## Rules
 
 1. Never run what CI runs on the PR: `make test.integration.*`, `make test.compatibility.*`, `TestDinDIntegration`, Playwright, the performance tests, or `make golangci` in olake-ui.
-   Read their results on the PR (`references/ci-read.md`). A job still waiting is reported as waiting, never replaced by a local run.
+   Read their results on the PR, as `references/checks.md` of the `olake-ci-triage` skill says. A job still waiting is reported as waiting, never replaced by a local run.
    Locally, run only the build, the unit and functional tests of the packages the PR touches, and the battle script and upgrade run (section 5).
 2. Expected behaviour comes from the issue, the PRD, the ticket or the description, never from the PR's code: the code is what is under review.
 3. Read only. Never switch branches, stash, commit or edit tracked files in the user's checkouts: read with `git show` on a ref, and build from `git archive` of the PR's head.
@@ -42,7 +42,7 @@ Reviewing your own change before its PR opens is the self-review step of `olake-
 
 ## 3. CI results
 
-Read them as `references/ci-read.md` says.
+Read them as `olake-ci-triage` does: section 1 to find each failure, section 2 to say whose it is.
 A failed check is a finding with its job link and the failing line.
 Waiting jobs (an environment not yet approved) are listed as waiting. Approving `integration_tests` follows rule 6 of `olake-pr`: only on a PR the user opened or reviews, after asking.
 

@@ -1,14 +1,15 @@
 {
   "name": "olake-dev",
-  "version": "0.1.11",
-  "description": "For developers of olake, olake-ui and olake-helm: turn a feature request, bug or log into a work order with every repo and file to change, make the change with tests in each repo's style, battle-test it and check backward compatibility, build the repos from chosen branches and test the change end to end, then commit it, open its PRs, review PRs, and fix security findings and dependency upgrades.",
+  "version": "0.1.12",
+  "description": "For developers of olake, olake-ui and olake-helm: turn a feature request, bug or log into a work order with every repo and file to change, make the change with tests in each repo's style, battle-test it and check backward compatibility, build the repos from chosen branches and test the change end to end, then commit it, open its PRs, review PRs, triage red CI checks, and fix security findings and dependency upgrades.",
   "skills": [
     "./skills/olake-develop",
     "./skills/olake-e2e-test",
     "./skills/olake-pr",
     "./skills/olake-test-change",
     "./skills/olake-review",
-    "./skills/olake-vuln-fix"
+    "./skills/olake-vuln-fix",
+    "./skills/olake-ci-triage"
   ],
   "userConfig": {
     "olake_go_path": {
