@@ -30,11 +30,14 @@ battle_init() {
   STAGING_REF=${STAGING_REF:-origin/staging}
   BRANCH_REF=${BRANCH_REF:-WORKTREE}
   BUILD_REF=${BUILD_REF:-$BRANCH_REF}
+  WORKTREE_ID=
+  if [ -n "${REPO_DIR:-}" ]; then WORKTREE_ID=$(change_id) || return 1; fi
+  BUILD_ID=$(build_id)
   RUN_DIR="$BATTLE_DIR/runs/$RUN_ID"
   mkdir -p "$RUN_DIR/logs" "$BATTLE_DIR/builds"
   RESULTS="$RUN_DIR/results.tsv"
-  printf 'build\tcase\tscope\tcheck\texpected\tgot\tverdict\n' > "$RESULTS"
-  echo "battle $WORK_ID run $RUN_ID, build $BUILD_REF, results in $RUN_DIR"
+  printf 'build\tbuild_id\tcase\tscope\tcheck\texpected\tgot\tverdict\n' > "$RESULTS"
+  echo "battle $WORK_ID run $RUN_ID, build $BUILD_REF ($BUILD_ID), results in $RUN_DIR"
 }
 
 # run_cmd <log name> <command...>: runs the command, its output in logs/<name>.log; returns its exit status.
@@ -51,7 +54,7 @@ run_cmd() {
 check() {
   local case=$1 scope=$2 name=$3 expected=$4 got=$5 mode=${6:-asserted} verdict
   if [ "$expected" = "$got" ]; then verdict=PASS; elif [ "$mode" = shown ]; then verdict=SHOWN; else verdict=FAIL; fi
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$BUILD_REF" "$case" "$scope" "$name" "$expected" "$got" "$verdict" \
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$BUILD_REF" "$BUILD_ID" "$case" "$scope" "$name" "$expected" "$got" "$verdict" \
     | tr -d '\r' >> "$RESULTS"
   [ "$verdict" = FAIL ] && echo "FAIL $case $name: expected [$expected] got [$got]"
   return 0
@@ -69,14 +72,23 @@ change_id() {
   return $rc
 }
 
+# build_id: names the code of this run in the results, as in its image tag: the commit of BUILD_REF, or the change id
+# for WORKTREE and for a fault label, which is no ref. "-" without REPO_DIR (images built elsewhere).
+build_id() {
+  if [ -z "${REPO_DIR:-}" ]; then echo -; return 0; fi
+  if [ "$BUILD_REF" != WORKTREE ] && git -C "$REPO_DIR" rev-parse --verify --quiet --short=12 "$BUILD_REF^{commit}"; then return 0; fi
+  printf 'wt-%.12s\n' "$WORKTREE_ID"
+}
+
 # battle_build olake <ref> <driver>: builds olakego/source-<driver>:battle-<id> from git archive, once per id, and
-# prints the image name. <ref> WORKTREE is the change id of REPO_DIR, so every edit gets a new build.
+# prints the image name. <ref> WORKTREE is the change id battle_init took, so every edit gets a new
+# build and an edit made during a run waits for the next one.
 # Other repos: build with olake-e2e-test and pass the image in.
 battle_build() {
   local repo=$1 ref=$2 driver=${3:-} id dir image
   : "${REPO_DIR:?set REPO_DIR to the olake checkout}"
   if [ "$ref" = WORKTREE ]; then
-    ref=$(change_id) || return 1
+    ref=${WORKTREE_ID:-$(change_id)} || return 1
     id="wt-$(printf %.12s "$ref")"
   else
     id=$(git -C "$REPO_DIR" rev-parse --short=12 "$ref") || return 1
@@ -114,12 +126,12 @@ battle_run() {
   done
   [ "${CLEANUP:-0}" = 1 ] && declare -F battle_cleanup > /dev/null && battle_cleanup
   local pass fail shown
-  pass=$(awk -F'\t' 'NR>1 && $7=="PASS"' "$RESULTS" | wc -l | tr -d ' ')
-  fail=$(awk -F'\t' 'NR>1 && $7=="FAIL"' "$RESULTS" | wc -l | tr -d ' ')
-  shown=$(awk -F'\t' 'NR>1 && $7=="SHOWN"' "$RESULTS" | wc -l | tr -d ' ')
+  pass=$(awk -F'\t' 'NR>1 && $8=="PASS"' "$RESULTS" | wc -l | tr -d ' ')
+  fail=$(awk -F'\t' 'NR>1 && $8=="FAIL"' "$RESULTS" | wc -l | tr -d ' ')
+  shown=$(awk -F'\t' 'NR>1 && $8=="SHOWN"' "$RESULTS" | wc -l | tr -d ' ')
   {
-    echo "run $RUN_ID build $BUILD_REF: $pass passed, $fail failed, $shown shown"
-    awk -F'\t' 'NR>1 && $7=="FAIL" {print "FAIL " $2 " " $4 ": expected [" $5 "] got [" $6 "]"}' "$RESULTS"
+    echo "run $RUN_ID build $BUILD_REF ($BUILD_ID): $pass passed, $fail failed, $shown shown"
+    awk -F'\t' 'NR>1 && $8=="FAIL" {print "FAIL " $3 " " $5 ": expected [" $6 "] got [" $7 "]"}' "$RESULTS"
   } | tee "$RUN_DIR/summary.txt"
   if [ "$fail" -gt 0 ] && [ "$BUILD_REF" != "$STAGING_REF" ]; then exit 1; fi
   exit 0

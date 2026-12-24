@@ -11,7 +11,7 @@ It lives in the work folder and is never committed: the in-repo tests in the PR 
   battle.sh                     the cases; sources battle-lib.sh
   faults/F<NN>-R<n>.patch       one fault per requirement with an asserted case
   runs/<RUN_ID>/logs/           one log per command
-  runs/<RUN_ID>/results.tsv     build, case, scope, check, expected, got, verdict
+  runs/<RUN_ID>/results.tsv     build, build_id (the commit or change id tested), case, scope, check, expected, got, verdict
   runs/<RUN_ID>/summary.txt     counts and the failed checks
 ```
 
