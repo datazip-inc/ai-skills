@@ -10,14 +10,14 @@ metadata:
 
 A small, repeatable job: find what is vulnerable, bump it everywhere it is pinned, check that the new version breaks nothing OLake uses, and raise the PR.
 Only for someone changing OLake's code: a user goes to `olake-protocol`, and when it is unclear which, follow `references/who-is-asking.md` of the `olake-protocol` skill (`olake-go` plugin).
-A bump whose breaking change reaches the sync path, a stored model or a user's config is a real code change: plan it with `olake-develop` instead.
+A bump that breaks something OLake uses is never fixed silently: tell the user and ask first (section 4).
 
 ## Rules
 
 1. Keep it small: one PR per request, no other changes. Findings in the same repo and ecosystem can share a PR; its title names every ID.
    The version to pick is the highest release that clears the finding and changes nothing OLake relies on (section 4).
 2. Run only the cheap checks of `references/pins.md`. Never run the integration suites, Docker-in-Docker, Playwright or olake's `make test.unit`: CI runs them.
-3. No safe fix (no release fixes it, the fixed release breaks something OLake uses, or no bump reaches a shaded copy): stop before changing anything, report each reason with its evidence and link, and let the user decide.
+3. No safe fix (no release fixes it, no bump reaches a shaded copy, or the user says no to the code change the fixed release needs): stop before changing anything, report each reason with its evidence and link, and let the user decide.
    Never add an ignore entry (`.trivyignore`, `.govulnignore`), dismiss an alert or add a workaround on your own; when the user chooses one, write the reason and the date on the line above it. Remove an ignore entry the bump makes stale.
 4. Never switch branches or edit the user's checkouts: work in a git worktree from `origin/<base>`, as `olake-develop` section 6 says.
 5. Set `TELEMETRY_DISABLED=true` on every OLake run and container.
@@ -81,12 +81,18 @@ Write the result as a short table for the PR: change in the release notes, with 
 
 Pick the version:
 
-1. Check the fixed release first. When it breaks something OLake uses, stop (rule 3).
+1. Check the fixed release first. When it breaks something OLake uses, ask as below.
 2. Then the latest stable release of the same major version. When it passes, pick it.
 3. Otherwise pick the highest release between the two that passes, checking the one halfway each time.
 
 When the package sits on a hot path (decoding, type conversion, the writers, batching), offer the user a differential test before picking: in a scratch copy, call each function OLake uses with inputs from its real call sites, save the results on the current version, and compare them on the new one. The test is never committed.
-A reachable breaking change is fixed in the same PR when it is small; otherwise stop and tell the user (see the top of this skill).
+When the fixed release breaks something OLake uses, whatever the size, change nothing yet.
+Tell the user what breaks (`file:line`), what the code change would be, whether a sync, stored data or a user's config would behave differently, and that the finding stays open until it is fixed.
+Then ask with your question tool whether to fix it ("Fix it" or "Leave it"); no question tool: ask that as your whole reply, and stop. A break that shows only in section 5 is asked about the same way.
+
+- Yes, and behaviour stays the same (a renamed function, a moved import): make the code change in the same PR.
+- Yes, and it changes what a sync reads or writes, a stored model or a user's config: plan it with `olake-develop`.
+- No: stop (rule 3).
 
 ## 5. Verify
 
