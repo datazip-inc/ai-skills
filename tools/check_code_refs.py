@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "root/olake-dev/skills"
 FILES = [f"olake-develop/references/{name}" for name in ("change-types.md", "contracts.md", "develop.md", "docs-map.md")] + [
     f"olake-test-change/references/{name}" for name in ("battle-script.md", "compatibility-olake.md", "compatibility-ui.md")] + [
-    f"olake-review/references/{name}" for name in ("review-olake.md", "review-ui.md", "review-helm.md")]
+    f"olake-review/references/{name}" for name in ("review-olake.md", "review-ui.md", "review-helm.md")] + [
+    "olake-vuln-fix/references/pins.md"]
 REPOS = {"olake-go": "staging", "olake-ui": "staging", "olake-helm": "staging", "olake-docs": "master"}
 CODE_RE = re.compile(r"`([^`\s]+)`")
 PATH_RE = re.compile(r"^[\w.-]+(/[\w.-]*)+/?$")

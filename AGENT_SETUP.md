@@ -57,7 +57,7 @@ Load the skill for the user's task and follow it: `olake-protocol` to run OLake 
 destinations, jobs and syncs in the OLake UI or its API, `olake-ui-gitops` for sources, destinations
 and jobs as code, `olake-helm-deploy` for Kubernetes, `olake-develop` to start a change to OLake's own
 code, `olake-test-change` to battle-test it, `olake-e2e-test` to test a change to OLake's own repos, and
-`olake-pr` to commit a change and open its pull request, and `olake-review` to review one. For an error or a pasted log, load
+`olake-pr` to commit a change and open its pull request, `olake-review` to review one, and `olake-vuln-fix` for a security finding or a dependency upgrade. For an error or a pasted log, load
 `olake-troubleshoot`.
 
 ## Rules
