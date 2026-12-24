@@ -80,7 +80,8 @@ Show the subject and `git diff --cached --stat`, ask, then commit.
 ## 3. Push and open the PR
 
 1. Title: the conventional-commit line of the whole change.
-2. Description: read the repo's template every time, `git show origin/<base>:.github/pull_request_template.md`, and fill it:
+2. Description: read the template GitHub shows, from the repo's default branch, every time, and fill it:
+   `gh api graphql -f query='query{repository(owner:"datazip-inc",name:"<repo>"){pullRequestTemplates{filename body}}}' --jq '.data.repository.pullRequestTemplates[].body'`
    - Keep its headings and their order; remove its comments.
    - Description: what the PR does and why, in a few plain lines, plus an example only when it makes the change clearer (a config, a command, an output). Never a list of changed files or of edits per file: the diff shows those. `Fixes #<issue>` only with a real issue; otherwise remove the line.
    - Jira ticket, for a datazip developer (`git config user.email` ends in `@datazip.io`): a line `Ticket: OL-<number>` under Description, with a key for each ticket the change is for.
@@ -139,7 +140,7 @@ A screen that olake-docs shows as a picture also gets the new picture in the ola
 ## 5. Keep the PR current
 
 A PR's description must match its latest commit.
-A later commit goes through section 1 first, tests included.
+A later commit goes through section 1 first, tests included. A commit made for a changed requirement also follows `olake-develop` step 5.4.
 After every later commit on a PR branch, before the push:
 
 1. Read the description again: `gh pr view <number> --repo datazip-inc/<repo> --json body --jq .body`.

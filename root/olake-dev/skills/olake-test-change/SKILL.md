@@ -21,6 +21,7 @@ Two kinds of tests, kept apart:
 
 1. Expected values come from the work order's requirements, the seed data or a build without the change, never from the changed code.
    A case the requirements do not cover is a new requirement: add it to the work order and show it to the user.
+   A requirement that changes after the cases are written goes through `olake-develop` step 5.4 first; then the cases follow it.
 2. The battle script drives only what a user drives: the built image or binary, the UI API, the source and the destination. It imports nothing from the change.
 3. Testing needs no approval. Never switch branches, stash or edit tracked files in the user's checkouts: builds come from git worktrees or `git archive`.
 4. Set `TELEMETRY_DISABLED=true`, `IS_AI_AGENT=true` and `AI_AGENT_NAME=<your agent name>` on every OLake run and container.
@@ -51,7 +52,7 @@ Without one, write it now in `~/.olake-dev/work/<id>/battle/cases.md`, as `battl
 ## 2. Build the script
 
 1. In `~/.olake-dev/work/<id>/battle/`, write `battle.sh`. It sources [scripts/battle-lib.sh](scripts/battle-lib.sh) and holds only the cases.
-2. It builds the branch, `origin/staging` and, for an upgrade case, the latest release, each from `git archive` and cached by commit.
+2. It builds the branch from its files as they are now, uncommitted edits included (`BRANCH_REF=WORKTREE`, the default), and `origin/staging` and, for an upgrade case, the latest release, all from `git archive`; each build is cached by its change id or commit.
 3. Run it on the branch. A case that cannot run (missing stack, wrong setup) is fixed in the script before any result counts.
 
 ## 3. Run until battle-tested
@@ -79,17 +80,17 @@ Add a `## Test evidence` block to the work order. `olake-pr` refuses to commit w
 ```
 ## Test evidence
 
-Change id: <commit> + <hash>, per repo
+Change id: <tree id>, per repo
 Battle: ~/.olake-dev/work/<id>/battle/runs/; asserted <n>/<n> passed; staging fails <case ids> (fix only); faults caught <n>/<n>; green runs <RUN_ID>, <RUN_ID>
 Compatibility olake: upgrade run from <release tag>: <assertions passed n/n>; harness: in CI after the push; or not applicable: <reason>
 Compatibility olake-ui and worker: compat-checklist.md; live run: <assertions passed n/n>, or not needed: <reason>
 Not run: <level and why>, with the user's acceptance
 ```
 
-The change id, run in each changed repo: the commit is `git rev-parse --short HEAD`, and the hash covers the uncommitted edits and the new, untracked files:
+The change id is the git tree id of the repo's files as they are now, uncommitted edits and new files included, the same id the battle script builds by. Run it for each changed repo:
 
 ```bash
-{ git diff HEAD; git ls-files --others --exclude-standard -z | xargs -0 cat; } | shasum | cut -c1-12
+bash -c '. "$1" && REPO_DIR=$2 && change_id' _ "${CLAUDE_SKILL_DIR}/scripts/battle-lib.sh" <repo worktree>
 ```
 
 Every requirement is PASS under Results, or NOT RUN with the user's explicit acceptance.

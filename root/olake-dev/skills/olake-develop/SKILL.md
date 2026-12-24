@@ -109,6 +109,12 @@ Write numbered requirements `R1..Rn` in the work order: what a user observes, wh
 3. Show the work order: requirements, cause, impact map, test plan, PR plan.
    Ask for approval with your question tool ("Approve" or "Change"), and say that the olake-docs changes start only after the user approves them; no question tool: ask that as your whole reply, and stop.
    Set `Status: approved` with the date once the user agrees; on "Change", update the work order and ask again.
+4. A change after approval (the user changes a goal or a behaviour, or the work finds a different cause or a new repo) stops the current step.
+   Update the requirements (a changed one keeps its number and shows old and new; a dropped one is struck through with the reason), the impact map, the test plan, the battle case table and the PR plan, and add a dated line under Decisions quoting the user.
+   Ask for approval again, showing only what changed.
+   Then update only what the changed requirements touch, found with `git grep` for the old value or behaviour: their code (code written only for a dropped requirement comes out), their in-repo test cases and battle cases, their docs pages and agent-notes, and the PR descriptions that state them.
+   Everything else stays as it is. Rerun the tests of the changed requirements; the other requirements keep their results.
+   The battle script still runs once in full before the commit, because the code changed (`olake-test-change` section 3).
 
 Check: every requirement has a source and a "checked by"; every repo has rows or a "not affected" line; every file in the impact map was found with `git grep` or is marked new.
 
