@@ -55,7 +55,7 @@ A Go standard library finding (`net/http@go1.26.11`) means a Go version bump.
 | Go standard library | Bump the Go version everywhere it is pinned (`references/pins.md`) |
 | Direct dependency | Bump it to the fixed version in every module, package file or pom that declares it |
 | Transitive, and its parent's range already allows the fixed version | Refresh the lock only (`npm update <pkg>`, `pnpm update <pkg>`, `go get <module>@<version>`) |
-| Transitive dependency | Bump the parent that pulls it when a fixed parent exists; otherwise an override (pnpm, npm) or a pin (Go `go.mod`, Maven `dependencyManagement`). With several parents, handle each: bump those that have a fixed release, and let the override cover the rest |
+| Transitive dependency | Bump the parent that pulls it when a fixed parent exists; otherwise an override (pnpm, npm) or a pin (Go `go.mod`). In Maven never pin the package itself, the policy in the writer's `pom.xml` forbids it: with no fixed parent, stop (rule 3); an exception is the user's choice, with its reason in the pom. With several parents, handle each: bump those that have a fixed release, and let the override cover the rest |
 | The fix is a major version outside every parent's range | An override that forces the major; section 3 then checks it against each parent (module format, removed APIs) |
 | Copy shaded inside a jar | Bump the jar that shades it; when no version of it ships the fix, stop (rule 3) |
 | OS package in an image | Upgrade the package or the base image in the `Dockerfile` |
