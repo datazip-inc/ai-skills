@@ -1,6 +1,6 @@
 {
   "name": "olake-dev",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "For developers of olake, olake-ui and olake-helm: turn a feature request, bug or log into a work order with every repo and file to change, make the change with tests in each repo's style, battle-test it and check backward compatibility, build the repos from chosen branches and test the change end to end, then commit it and open its PRs.",
   "skills": [
     "./skills/olake-develop",
