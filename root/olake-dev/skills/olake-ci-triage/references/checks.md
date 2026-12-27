@@ -33,7 +33,7 @@ In olake, `Tests` runs only when the paths listed in `.github/workflows/tests.ym
 | olake-ui | `golang-ci`, `frontend-build` (lint, format, build), `security-ci`, `integration-test` (Docker-in-Docker and Playwright, behind `integration_tests`), `jira-ticket` ("Jira Ticket Required" or "GitHub Issue Required"), `prevent-direct-master-prs`, CLA |
 | olake-helm | `golang-ci`, `security-ci`, `helm-lint` (chart lint and unit tests when `helm/**` changes), `helm-docs` (`make docs` output committed), `integration-test` (when `worker/**` changes; its `Approve Integration Tests` job waits for `integration_tests`), CLA |
 | olake-docs | `test-deploy` (`npm ci`, `og-images --check`, typecheck, build) |
-| ai-skills | `validate` (skills, secrets), `code-refs` (paths), CLA |
+| ai-skills | `validate` (skills, secrets, memory estimates), `code-refs` (paths, what `olake-memory-sizing` reads of olake-go), CLA |
 
 ## Known failures and what they are
 

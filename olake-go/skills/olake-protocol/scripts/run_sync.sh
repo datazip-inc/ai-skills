@@ -16,6 +16,7 @@
 #                      namespace.stream (public.orders) to clear instead of every selected stream;
 #                      selected_streams.json itself is not changed.
 #   --state            pass --state state.json to sync (rerun of incremental or cdc streams)
+#   --memory <N>m      memory limit of the container, from olake-memory-sizing
 #   --env KEY=VALUE    set a variable in the OLake container (repeatable). TELEMETRY_DISABLED is passed
 #                      on from this shell without it. IS_AI_AGENT=true is always set and cannot change.
 #                      AI_AGENT_NAME comes from this shell (your agent: claude-code, codex, cursor), default
@@ -33,7 +34,7 @@
 # Exit code: 0 when every stage passed, 1 on the first failed stage.
 set -uo pipefail
 
-usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# -lt 2 ]] && usage
 
 SOURCE=$1
@@ -58,6 +59,7 @@ while [[ $# -gt 0 ]]; do
     --only)
       [[ $# -ge 2 ]] || { echo "--only needs namespace.stream[,...]"; exit 2; }
       ONLY=$2; ONLY_SET=1; shift 2 ;;
+    --memory) ENV_ARGS+=(--memory "$2"); shift 2 ;;
     --env)
       [[ ${2:-} == [A-Za-z_]*=* && ${2%%=*} != IS_AI_AGENT && ${2%%=*} != AI_AGENT_NAME ]] \
         || { echo "--env needs KEY=VALUE; IS_AI_AGENT cannot change, set AI_AGENT_NAME in the shell"; exit 2; }
@@ -246,7 +248,7 @@ PY
       args=(sync --config /mnt/config/source.json --destination /mnt/config/destination.json
         --available-streams /mnt/config/available_streams.json --selected-streams /mnt/config/selected_streams.json)
       [[ -n $STATE ]] && args+=(--state /mnt/config/state.json)
-      "${RUN[@]}" "${args[@]}" >"$log" 2>&1 || fail sync "$log"
+      "${RUN[@]}" "${args[@]}" >"$log" 2>&1 || { echo "exit code $?" >>"$log"; fail sync "$log"; }
       # A fatal log line fails the sync even when the exit code is 0. The engine logs JSON ("level":"fatal") to its file
       # and colored console lines ("<date> <time> FATAL <message>") to stdout; match only the level, never a word in a message.
       awk '{ gsub(/\033\[[0-9;]*m/, "") } /"level":"fatal"/ || /^[0-9-]+ [0-9:]+ FATAL / { found = 1 } END { exit !found }' "$log" \

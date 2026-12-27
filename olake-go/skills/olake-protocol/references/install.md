@@ -14,7 +14,7 @@ Tell them once which plugin it is, why the task needs it, and what to run:
 
 | Plugin | Skills |
 | --- | --- |
-| `olake-go` | `olake-protocol`, `olake-troubleshoot`, every `olake-driver-*` and `olake-destination-*` |
+| `olake-go` | `olake-protocol`, `olake-troubleshoot`, `olake-memory-sizing`, every `olake-driver-*` and `olake-destination-*` |
 | `olake-ui` | `olake-ui-deploy`, `olake-ui-manage`, `olake-ui-gitops` |
 | `olake-helm` | `olake-helm-deploy` |
 | `olake-dev` | `olake-e2e-test`: for developers changing OLake's own code only |

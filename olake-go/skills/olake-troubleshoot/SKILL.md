@@ -68,6 +68,7 @@ A developer chasing a bug in OLake's code goes to the `olake-dev` skills (not in
 | Error | Cause | Fix |
 | --- | --- | --- |
 | `No known error matched` from the script | The error is not in any table yet | Step 4. |
+| The log stops without an error, `exit code 137`, `exit code: 137` or `OOMKilled` | The container, or only Java in it, was killed for memory | `olake-memory-sizing` gives the limit to set. |
 | `Cannot connect to the Docker daemon` | Docker is not running | Start Docker, rerun. |
 | `pull access denied` or `manifest unknown` | Wrong image name or tag | Use `olakego/source-<source>:<tag>` with a released tag. |
 

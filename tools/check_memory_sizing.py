@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+"""Check the limits of olake-memory-sizing against measured syncs: above the container limit a sync was killed at or the
+peak it had when it finished, and at most 2.5 times the smallest limit it finished in. Add a row for every sync that is
+killed at its estimate. Then what the scripts make of a release nobody measured, and of the configs and the log of a test sync."""
+import argparse
+import contextlib
+import io
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+from subprocess import CompletedProcess
+from types import SimpleNamespace
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "olake-go/skills/features/olake-memory-sizing/scripts"))
+import estimate_memory as em
+import measure_sync as ms
+
+ROW_1K = "rows=8M,avg=900,max=950,cols=16,wide=13,ratio=0.46"
+ROW_100K = "rows=80000,avg=102400,max=103000,stored=102400,cols=6,wide=5,ratio=0.92"
+COLS_200 = "rows=3M,avg=1290,max=1300,cols=200,wide=133,ratio=0.56"
+DOUBLES = "avg=172,max=180,cols=22,wide=21,texts=0"
+CDC = "avg=115,max=140,cols=7,wide=6,sync_mode=cdc,state=yes"
+CDC_10M = "rows=20M,changes=10M,update_type=eq," + CDC
+BIG_ROWS = "rows=40100,avg=41200,max=16.4M,stored=41200,big=100,cols=4,wide=3,ratio=0.92"
+# rows in the order of their partitions, by day
+EVENTS = "rows=4.2M,avg=1970,max=1980,stored=2048,cols=4,wide=4,texts=1,partitions=105,chunk_partitions=27,"
+LOG_8K = "rows=1M,avg=7980,max=8000,stored=1800,cols=4,wide=4,texts=1,ratio=0.14,partitions=30"
+MONTHS_3Y, DAYS_3Y = "partitions=36,chunk_partitions=36", "partitions=1095,chunk_partitions=776/306"
+MESSAGES_1K = "rows=2.4M,avg=985,max=990,cols=16,wide=13,texts=8,ratio=0.6"
+MESSAGES_3M, MESSAGES_12M = MESSAGES_1K.replace("2.4M", "3M"), MESSAGES_1K.replace("2.4M", "12M")
+DOCS_CDC = "rows=1M,avg=8320,max=8330,stored=9000,cols=4,wide=2,texts=1,ratio=1,sync_mode=cdc,update_type=pos,state=yes,changes=20K"
+PROFILE = dict(em.PROFILE)
+RELEASE_SIZES = {**em.TESTED, "before v1.3.2": {"check_rows": 100}}  # a build with batches of 64 MB that still looked every 100 rows
+# source, writer, threads, streams, GB it needs (killed at, or its peak), GB it finished in (None: not measured), release
+RUNS = [
+    ("postgres", "legacy", 4, [ROW_1K], 4.75, 5.5, "before v1.3.2"),
+    ("postgres", "legacy", 1, [ROW_1K + ",partitions=1000"], 7, 9.5, "before v1.3.2"),
+    ("postgres", "legacy", 1, [COLS_200], 3.81, 5.5, "before v1.3.2"),
+    ("postgres", "legacy", 1, ["rows=20,avg=67M,max=67M,stored=67M,cols=6,ratio=0.92"], 8.47, 9, "before v1.3.2"),
+    ("postgres", "legacy", 1, [ROW_100K], 14.8, 18, "v1.3.1"),
+    ("postgres", "legacy", 1, [BIG_ROWS], 9.6, 14, "before v1.3.2"),
+    ("postgres", "legacy", 1, [CDC_10M], 4.37, None, "before v1.3.2"),
+    ("postgres", "legacy", 1, ["rows=20M,changes=10M,update_type=pos," + CDC], 4.16, None, "before v1.3.2"),
+    ("postgres", "legacy", 1, ["rows=520K,avg=3800,stored=3800,cols=120,wide=119,texts=59,partitions=33,ratio=0.6"], 11.99, 14, "before v1.3.2"),
+    ("postgres", "legacy", 8, ["rows=378M,avg=170,cols=27"], 7.2, 7.5, "before v1.3.2"),
+    ("postgres", "legacy", 8, ["rows=102M,avg=161,max=181,cols=27,wide=7,texts=0,partitions=705,chunk_partitions=134"], 29.64, 40, "before v1.3.2"),
+    ("postgres", "legacy", 1, [COLS_200 + ",partitions=33"], 13.48, 14, "before v1.3.2"),
+    ("postgres", "legacy", 1, ["rows=3M,avg=1290,cols=200,partitions=33"], 13.48, 14, "before v1.3.2"),
+    ("postgres", "legacy", 1, ["rows=2.3M,avg=820,cols=20,wide=19,texts=12,partitions=33"], 5, 5.5, "before v1.3.2"),
+    ("postgres", "legacy", 1, ["rows=2.3M,avg=820,cols=20,partitions=33"], 5, 5.5, "before v1.3.2"),
+    # not syncs, the Java writers alone: 36 files of order lines ran out of a heap of 2.6 GB, 60 files of orders with
+    # UUID references out of 2.8 GB
+    ("postgres", "legacy", 1, ["rows=5.46M,avg=196,cols=10,wide=7,texts=4,partitions=60"], 3.8, None, "before v1.3.2"),
+    ("postgres", "legacy", 1, ["rows=60M,avg=142,cols=14,wide=4,texts=1,partitions=36"], 3.7, None, "before v1.3.2"),
+    ("postgres", "arrow", 1, [ROW_1K], 7.65, 8, "before v1.3.2"),
+    ("postgres", "arrow", 1, [ROW_100K], 10.23, 14, "before v1.3.2"),
+    ("postgres", "arrow", 1, [ROW_100K], 21.68, 24.5, "v1.3.1"),
+    ("postgres", "arrow", 4, [ROW_1K + ",partitions=33"], 41.5, None, "before v1.3.2"),  # killed at 30; four full writers of the size one had
+    ("postgres", "arrow", 1, [COLS_200 + ",partitions=33"], 24, None, "before v1.3.2"),
+    ("postgres", "arrow", 3, ["rows=105M,avg=85,cols=7,partitions=24"], 23.12, 25.5, "before v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=1.02M,avg=172,max=180,cols=22,partitions=4"], 5.13, 8, "before v1.3.2"),  # 20 columns of random doubles, killed at 4
+    ("postgres", "arrow", 1, [DOUBLES + ",rows=5.1M,partitions=20"], 25.74, 30, "before v1.3.2"),
+    ("postgres", "arrow", 1, [DOUBLES + ",rows=2.8M,partitions=20"], 19.07, 30.5, "before v1.3.2"),
+    ("postgres", "arrow", 1, [DOUBLES + ",rows=2.66M,partitions=20"], 19.51, 22.5, "before v1.3.2"),
+    ("postgres", "arrow", 1, [DOUBLES + ",rows=1.38M,partitions=40"], 11.03, 12.5, "before v1.3.2"),
+    ("postgres", "arrow", 1, [DOUBLES + ",rows=1.6M,partitions=40"], 11.47, 16, "before v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=4M,avg=240,cols=9,wide=8,texts=5,partitions=20"], 7.85, 11.5, "before v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=3M,avg=402,max=410,cols=12,wide=11,texts=10,partitions=20"], 7.72, 10, "before v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=2.9M,avg=142,max=145,cols=12,wide=11,texts=10,partitions=20"], 9.19, 18, "before v1.3.2"),
+    # columns that are mostly NULL: 40 of doubles, 60 of UUIDs, and 20 of doubles that are half NULL
+    ("postgres", "arrow", 1, ["rows=2.8M,avg=118,max=271,cols=42,wide=41,texts=0,nulls=0.87,partitions=2"], 4.5, 8, "before v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=2.8M,avg=283,max=607,cols=62,wide=61,texts=60,nulls=0.88,partitions=2"], 3.97, 8, "before v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=2.72M,avg=204,max=321,cols=22,wide=21,texts=0,nulls=0.47,partitions=10"], 9.54, 14.5, "before v1.3.2"),
+    ("postgres", "arrow", 1, [BIG_ROWS], 9.98, 13, "before v1.3.2"),
+    ("postgres", "arrow", 2, [EVENTS + "ratio=1"], 28.82, 37.5, "v1.3.2"),  # killed at 25.5
+    ("postgres", "arrow", 1, [CDC_10M], 5.06, None, "before v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=12M,changes=13.9M,update_type=pos," + CDC, "rows=800K,changes=750K,update_type=pos," + CDC], 9.0, 18, "before v1.3.2"),
+    ("postgres", "parquet", 4, [ROW_1K], 3.74, None, "before v1.3.2"),
+    ("postgres", "parquet", 8, ["rows=110M,avg=60,cols=6,partitions=416,chunk_partitions=191"], 16.3, None, "before v1.3.2"),
+    ("postgres", "parquet", 1, ["rows=850K,avg=562,cols=60,partitions=85"], 4.4, 10, "before v1.3.2"),
+    ("postgres", "parquet", 1, ["rows=3.4M,avg=134,cols=14,partitions=200"], 2.76, 10, "before v1.3.2"),
+    ("postgres", "parquet", 1, [BIG_ROWS], 13.79, 22, "before v1.3.2"),
+    ("postgres", "parquet", 1, [ROW_100K], 9.27, 16, "v1.3.1"),
+    ("postgres", "parquet", 1, ["rows=250,avg=10.5M,max=10.5M,stored=10.5M,cols=6,ratio=0.92"], 18, None, "before v1.3.2"),
+    ("mysql", "legacy", 1, ["rows=3.9M,avg=330,cols=40,partitions=30,sync_mode=cdc,state=yes,changes=6.2M",
+                            "rows=4000,avg=60K,max=105K,cols=5,partitions=30,sync_mode=cdc,state=yes,changes=12000"], 8.5, 23.5, "before v1.3.2"),
+    ("mysql", "parquet", 1, ["rows=6000,avg=102K,max=103K,cols=6"], 2.45, 4, "before v1.3.2"),
+    ("mysql", "legacy", 1, ["rows=60,avg=120K,cols=3,partitions=30,sync_mode=cdc,state=yes,changes=15000"], 6.93, 18, "before v1.3.2"),
+    ("mssql", "parquet", 8, ["rows=1.4M,avg=800,max=5100,cols=92,partitions=1125"], 8.56, 13, "before v1.3.2"),
+    ("mssql", "arrow", 3, ["rows=1.2M,avg=1200,cols=180,wide=81,partitions=10,sync_mode=cdc,update_type=pos",
+                           "rows=3M,avg=150,cols=6,partitions=10,sync_mode=cdc,update_type=pos"], 16.1, None, "before v1.3.2"),
+    ("oracle", "arrow", 1, ["rows=10K,avg=102K,max=103K,cols=6,stored=200"], 6.37, 11, "before v1.3.2"),
+    ("oracle", "legacy", 1, ["rows=700,avg=4M,max=4M,cols=6,ratio=0.92,stored=200"], 22.72, 24, "before v1.3.2"),
+    ("mongodb", "arrow", 2, ["rows=500K,avg=169K,max=200K,stored=120K,cols=2"], 12.7, 19, "before v1.3.2"),
+    ("mongodb", "parquet", 6, ["rows=3.5M,avg=680,max=15M,big=80,stored=421,cols=2", "rows=20K,avg=80,stored=20,cols=2"], 10.5, 15.5, "before v1.3.2"),
+    ("s3", "legacy", 1, ["rows=2M,avg=900,max=950,cols=16,wide=13,ratio=0.46,stored=900,row_group=1M"], 4.75, None, "before v1.3.2"),
+    ("kafka", "arrow", 4, ["rows=3.2M,avg=1000,max=1050,cols=16,wide=13,ratio=0.46"], 12.77, 22, "before v1.3.2"),
+    ("kafka", "arrow", 4, ["rows=1.02M,avg=1000,max=1050,cols=2,wide=1,ratio=0.46"] * 4, 17.83, 30, "before v1.3.2"),
+    ("postgres", "legacy", 6, ["rows=1.7M,avg=1943,max=9672,stored=2057,cols=7,wide=6,texts=2,partitions=122,chunk_partitions=112",
+                               "rows=260K,avg=7656,max=20062,stored=8739,cols=7,wide=5,texts=1,partitions=18", "rows=5M,avg=131,cols=8,wide=7,texts=3,partitions=18",
+                               "rows=9000,avg=205K,max=15.7M,stored=142K,cols=10,big=90"], 11.19, 15, "v1.3.2"),
+    ("postgres", "legacy", 1, ["rows=60000,avg=29750,max=29800,stored=30500,cols=13,wide=11,texts=10,partitions=100,ratio=0.55"], 4.32, 5, "v1.3.2"),
+]
+# source, writer, threads, streams, peak in GB of a sync that ran with GOMEMLIMIT and -Xmx (the limit with caps stays above it), release
+CAPPED = [
+    ("postgres", "legacy", 4, [ROW_1K], 2.79, "v1.3.2"),
+    ("postgres", "arrow", 4, [ROW_1K], 12.88, "v1.3.2"),
+    ("postgres", "parquet", 4, [ROW_1K], 3.57, "v1.3.2"),  # killed at 3.24, with 0.26 GB of file pages on their way to a busy disk
+    ("postgres", "legacy", 2, [ROW_100K], 2.33, "v1.3.2"),
+    ("postgres", "arrow", 2, [ROW_100K], 12.25, "v1.3.2"),
+    ("postgres", "parquet", 2, [ROW_100K], 9.37, "v1.3.2"),
+    ("postgres", "legacy", 2, [ROW_1K + ",partitions=33"], 8.77, "v1.3.2"),
+    ("postgres", "arrow", 1, [ROW_1K + ",partitions=33"], 8.21, "v1.3.2"),
+    ("postgres", "legacy", 1, [COLS_200 + ",partitions=33"], 16.27, "v1.3.2"),
+    ("postgres", "parquet", 2, [COLS_200 + ",partitions=33"], 8.42, "v1.3.2"),
+    ("postgres", "arrow", 4, [f"rows=30M,avg=67,max=79,stored=84,cols=10,wide=5,texts=0,{MONTHS_3Y}",
+                              f"rows=10M,avg=169,max=974,stored=148,cols=14,wide=8,texts=2,nulls=0.11,{MONTHS_3Y}",
+                              f"rows=11M,avg=106,max=128,stored=125,cols=9,wide=5,texts=1,{MONTHS_3Y}",
+                              "rows=8M,avg=62,max=95,stored=72,cols=8,wide=4,texts=0,nulls=0.07,partitions=790"], 28.96, "v1.3.2"),
+    ("postgres", "legacy", 8, [f"rows=40M,avg=64,max=110,stored=74,cols=8,wide=6,texts=1,nulls=0.38,{DAYS_3Y}",
+                               "rows=7.5M,avg=257,max=1012,stored=228,cols=20,wide=12,texts=3,nulls=0.14,partitions=30",
+                               "rows=6M,avg=123,max=130,stored=101,cols=10,wide=5,texts=1,partitions=24"], 19.35, "v1.3.1"),
+    ("kafka", "legacy", 4, [MESSAGES_1K], 3.3, "v1.3.2"),
+    ("kafka", "parquet", 4, [MESSAGES_1K], 3.5, "v1.3.2"),
+    ("kafka", "arrow", 1, [MESSAGES_1K], 5.2, "v1.3.2"),
+    # 16.4 to 19.8 in 12 runs: how many threads send a file to Java at the same moment is chance.
+    ("kafka", "arrow", 4, [MESSAGES_12M], 19.8, "v1.3.2"),
+    ("kafka", "arrow", 2, [MESSAGES_12M], 10.2, "v1.3.2"),
+    ("kafka", "arrow", 1, [MESSAGES_12M], 6.3, "v1.3.2"),
+    ("kafka", "arrow", 4, ["rows=12M,avg=985,max=990,cols=2,ratio=0.6"], 14.4, "v1.3.2"),
+    ("kafka", "arrow", 1, [MESSAGES_3M] * 4, 13.94, "v1.3.2"),  # one reader sends a file of every topic at the same moment
+    # a topic of 2 partitions has 2 readers, whatever max_threads is, and both fill files
+    ("kafka", "arrow", 8, [MESSAGES_3M + ",topic_partitions=2"] * 4, 32.86, "v1.3.2"),
+    # files that are not full go one by one: 14 GB was enough for 8 threads
+    ("postgres", "arrow", 8, ["rows=16.7M,avg=980,max=990,stored=1024,cols=5,wide=5,texts=4,ratio=0.18"], 11.3, "v1.3.2"),
+    ("postgres", "arrow", 4, ["rows=20M,avg=990,max=1010,stored=1010,cols=17,wide=17,texts=8,ratio=0.28"], 10.27, "v1.3.2"),
+    ("postgres", "arrow", 8, ["rows=20M,avg=990,max=1010,stored=1010,cols=16,wide=16,texts=8,ratio=1"], 31.5, "v1.3.2"),
+    ("postgres", "arrow", 4, ["rows=600K,avg=8320,max=8330,stored=9000,cols=4,wide=2,texts=1,ratio=1"], 20.13, "v1.3.2"),
+    ("postgres", "arrow", 2, [EVENTS + "ratio=1"], 13.22, "v1.3.2"),
+    ("postgres", "arrow", 2, [EVENTS + "ratio=0.05"], 8.7, "v1.3.2"),
+    ("postgres", "arrow", 1, [LOG_8K], 13.55, "v1.3.2"),
+    ("postgres", "arrow", 1, [LOG_8K + ",sync_mode=cdc,state=yes,changes=1M"], 13.61, "v1.3.2"),
+    ("postgres", "arrow", 4, [DOCS_CDC + ",preserve_toast_values=yes"], 6.8, "v1.3.2"),
+    ("db2", "legacy", 2, ["rows=1M,avg=1000,max=1100,stored=1000,cols=18,wide=10,texts=4,ratio=0.6",
+                          "rows=10K,avg=102K,max=103K,stored=200,cols=6,ratio=0.6"], 1.7, "v1.3.2"),
+    ("kafka", "legacy", 3, ["rows=1500,avg=900K,max=900K,cols=2,ratio=0.4"], 2.6, "v1.3.2"),
+]
+# source, writer, threads, streams, MB of a Java heap (-Xmx) that ran out (the one of the limit with caps stays above it)
+HEAPS = [
+    ("kafka", "arrow", 4, [MESSAGES_12M], 5609),
+    ("kafka", "arrow", 1, [MESSAGES_3M] * 4, 2185),
+    ("kafka", "arrow", 8, [MESSAGES_3M + ",topic_partitions=2"] * 4, 3267),
+    ("postgres", "arrow", 4, [DOCS_CDC + ",preserve_toast_values=yes"], 1001),
+    # the Java writer alone: 80 of the 120 columns hold a value that comes back on 4 rows
+    ("postgres", "legacy", 4, ["rows=200M,avg=1450,cols=120,ratio=0.5"], 4000),
+]
+# Postgres CDC keeps a writer open for each of its tables, and other tables load beside it on the other threads:
+# threads, and tables that together need more than any of them alone on one thread
+TOGETHER = [(1, CDC_10M, CDC_10M), (2, CDC_10M, ROW_1K + ",partitions=33")]
+# a few large rows in a table of small ones cost no more than the 2 GB of a chunk can fill
+FEW_BIG_ROWS = "rows=10M,avg=2K,max=100M"
+# the second sync has a table or partitions more, so it never needs less
+MONTHS, POS = "rows=5M,avg=900,cols=16,partitions=33", "rows=100M,avg=100,cols=7,update_type=pos"
+KEPT = "rows=100M,avg=900,cols=16,sync_mode=incremental,state=yes,changes=5M"
+WIDE_ROWS = "rows=100M,avg=2000,stored=2000,cols=200"
+TWO = ["rows=4.2M,avg=1312,cols=20,partitions=36", "rows=1.6M,avg=161,cols=60,partitions=12"]
+NEVER_LESS = [("legacy", 1, [POS], [POS, "rows=2K,avg=2M,cols=6,stored=2M"]), ("legacy", 2, [MONTHS], [MONTHS, ROW_100K]),
+              ("legacy", 4, TWO, [*TWO, "rows=3.9M,avg=24K,cols=20,stored=24K"]),
+              ("arrow", 1, [ROW_100K + ",partitions=4"], [ROW_100K + ",partitions=36"]),
+              ("arrow", 2, [EVENTS + "ratio=0.05"], [EVENTS.replace("chunk_partitions=27,", "") + "ratio=0.05"]),
+              ("arrow", 4, [KEPT] * 4, [KEPT] * 4 + ["rows=1000,avg=900,cols=16"]),
+              ("legacy", 8, [WIDE_ROWS + ",ratio=0.2"], [WIDE_ROWS])]  # nobody measured how well they compress
+# what only some sources or tables add: (source, threads, streams) that needs less than the second one
+HEAP = "rows=80G,avg=100,primary_key=no"
+ORDERS, SMALL = "rows=20M,avg=900,stored=900,partitions=12", "rows=5M,avg=200,cols=8,sync_mode=cdc,state=yes,changes=1000,update_type="
+ADDS = [(("s3", 1, [ORDERS]), ("s3", 1, [ORDERS + ",file_rows=20M"])), (("postgres", 1, [ORDERS]), ("mongodb", 1, [ORDERS])),
+        (("postgres", 1, [SMALL + "eq"] * 30), ("postgres", 1, [SMALL + "dv"] * 30)),
+        (("kafka", 1, ["rows=1000,avg=100"]), ("kafka", 16, ["rows=1000,avg=100"])),
+        (("mssql", 1, ["rows=80G,avg=100"]), ("mssql", 1, [HEAP])), (("mssql", 1, [HEAP]), ("mssql", 1, [HEAP] * 2)),
+        (("mssql", 1, [ORDERS, "rows=8G,avg=100"]), ("mssql", 1, [ORDERS, "rows=8G,avg=100,primary_key=no"]))]  # beside the chunks of the other table
+# tables that CDC holds open together: each of them alone needs the same in 1 and in 365 partitions, ten of them do not
+TEN_TABLES = ["rows=50M,avg=1000,max=3K,cols=20,sync_mode=cdc,state=yes,changes=500K,partitions="] * 10
+# with 1 GB batches the default ratio of 0.5 ends exactly at the size of an arrow file
+ROW_150K = "rows=80000,avg=150K,max=150K,stored=150K,cols=6"
+# four years by day, of which 2 GB hold 20: that has to help every writer
+DAYS = "rows=500M,avg=300,cols=25,partitions=1460"
+MANY = "rows=3M,avg=1290,partitions=33,cols="
+# nobody gave the partitions of ten small topics: never less than for one partition, where one reader sends all of a topic as one file
+SMALL_TOPIC = "rows=780K,avg=1000,cols=2"
+# sample file, source, and the avg, max, cols, wide, texts and nulls it has to give
+SAMPLES = [(".jsonl", '{"a": "x\u2028y", "b": 10}\n\n{"a": "12345", "b": 10}\n', "postgres", (7, 7, 2, 1, 1, 0)),
+           (".jsonl", '{"a": "12345", "b": 10}\n', "kafka", (17, 17, 2, 2, 0, 0)),
+           (".csv", "a,b\n12345,10\n" + "x" * 200000 + ",10\n", "s3", (100004.5, 200002, 2, 1, 1, 0)),
+           (".csv", "id,at,price\n1f0e-4a,2026-01-02 10:00:00,-1.5\n2c9b-7d,2026-01-03,2e-7\n", "postgres", (25.5, 30, 3, 3, 1, 0)),
+           (".csv", "a,b\n1f0e,1\n,2\n2c9b,3\nnull,4\n,5\n", "postgres", (3.4, 5, 2, 2, 1, 0.3)),  # a is NULL in 3 of 5 rows
+           # neighbours: a stays for 4 rows, or comes back 4 times between those of 4 others, and counts. b comes back all the time and does not
+           (".csv", "a,b\n" + "".join(f"{row // 4 + 10},{row % 2}\n" for row in range(100)), "postgres", (3, 3, 2, 1, 0, 0)),
+           (".csv", "a,b\n" + "".join(f"{row // 20 * 5 + row % 5 + 10},{row % 2}\n" for row in range(100)), "postgres", (3, 3, 2, 1, 0, 0))]
+# what a user can type or a database can answer: never an estimate
+REJECTED = ["rows=-1,avg=100", "rows=0,avg=100", "rows=1,200,000,avg=100", "avg=100", "rows=1M,avg=100,update_type=upsert", "rows=1M,avg=100,size=3",
+            "rows=1M,avg=100,state=true", "rows=1M,avg=100,stored=0", "rows=1M,avg=100,ratio=0", "rows=1M,avg=100K",
+            "rows=1M,avg=100,primary_key=0", "rows=1M,avg=100,chunk_partitions=40", "rows=1M,avg=100,partitions=40,chunk_partitions=40/", "rows=1M,avg=100,nulls=1"]
+# B is billions for a count and bytes for a size
+NUMBERS = [("rows", "2B", 2e9), ("rows", "120M", 120e6), ("avg", "850B", 850), ("max", "20KB", 20e3)]
+
+# What the script reads of a release, as v1.3.2 has it, and what load_profile() makes of a later one that differs from it: writer,
+# {text in its code: what it is there now}, {changed file: (lines, patch)}, (growth, room for what is not seen, offer a test), sizes
+CODE = {"protocol/root.go": '"destination-buffer-size", "", 10000, "', "constants/constants.go": "EffectiveParquetSize = SizeFromEnv(A, int64(256)*1024*1024*int64(8))\n"
+        "MaxDestinationBatchBytes = SizeFromEnv(B, int64(64)*1024*1024) // 64 MB", "destination/parquet/config.go": "defaultMaxFileSizeMB     = 512\n",
+        "destination/iceberg/arrow-writer/utils.go": "targetDataFileSize   = constants.SizeFromEnv(constants.C, int64(512*1024*1024))  // 512 MB",
+        em.SIZES_IN_CODE["check_rows"][0]: '"write.parquet.row-group-check-max-record-count", "10");', em.MEMORY_TESTS[1]: "",
+        em.MEMORY_TESTS[0]: '"legacy_normal_cdc": {BackfillMemoryLimitMiB: 2000, BackfillGoMiB: 450}, "legacy_toast_cdc": {BackfillGoMiB: 950}, "arrow_normal_cdc": {BackfillGoMiB: 1300}',
+        em.TEST_SIZES: 'maxThreads   = 2\n"OLAKE_TEST_ICEBERG_FILE_MB":       32,'}
+GO, ARROW, POM = "drivers/abstract/cdc.go", "destination/iceberg/arrow-writer/writer.go", em.ICEBERG_JAVA.replace("src/main/", "pom.xml")
+NOT_CHECKED = (1, 1.25, True)
+LATER_RELEASES = [
+    ("legacy", {}, {}, (1, 1, False), {}),
+    # 20 lines that count, and many of a test, another source and the other writer
+    ("legacy", {}, {GO: (20, "+\tx := y"), "drivers/abstract/cdc_test.go": (900, "+ 4096"), "drivers/kafka/main.go": (900, "+ 4096"), ARROW: (900, "+ 4096")}, (1, 1.2, False), {}),
+    ("legacy", {}, {GO: (21, "+\tx := y")}, (1, 1.2, True), {}),
+    ("legacy", {}, {GO: (1, "+\tx := make(chan int, 64)")}, (1, 1.2, True), {}),
+    ("arrow", {}, {ARROW: (1, "+\tx := 4096")}, (1, 1.2, True), {}),
+    ("legacy", {}, {POM: (2, "+<iceberg.version>1.9</iceberg.version>"), "go.mod": (9, "+github.com/x/y v1.22")}, (1, 1.2, False), {}),
+    # its memory tests allow more, or less
+    ("legacy", {"2000": "3000"}, {}, (1.5, 1, True), {}),
+    ("parquet", {"2000": "3000"}, {}, (1.5, 1, True), {}),
+    ("arrow", {"2000": "3000", "1300": "1000"}, {}, (1, 1, False), {}),
+    ("legacy", {"950": "1900"}, {}, (2, 1, True), {}),
+    ("legacy", {"950": "1900", "int64(64)": "int64(128)"}, {}, (1, 1, False), {"batch_mb": 128}),  # the toast rows fill the larger batch
+    # they cannot be compared, a size moved, or it is written in another way
+    ("legacy", {"_FILE_MB": "_FILE_MB\": 64, \"OLAKE_TEST_BATCH_MB"}, {}, NOT_CHECKED, {}),
+    ("arrow", {"arrow_normal": "go_normal"}, {}, NOT_CHECKED, {}),
+    ("legacy", {"MaxDestinationBatchBytes": "Renamed", "= 512": "= 1024"}, {}, NOT_CHECKED, {"parquet_file_mb": 1024}),
+    ("legacy", {"check-max-record-count": "check-max"}, {}, NOT_CHECKED, {}),
+    ("legacy", {"int64(64)*1024*1024": "1 << 30", "950": "1900"}, {}, (2, 1.25, True), {}),  # what its tests allow more still counts
+    ("arrow", {"int64(512*1024*1024)": "int64(512) << 20"}, {}, NOT_CHECKED, {})]
+# arguments of estimate_memory.py, lines of its answer that have to be there, and that must not: on a tested release a test is only
+# offered for a large limit, and never for a sync that only reads changes
+OLDER = "an older release needs more"
+ANSWERS = [("--release=v99.0.0 --arrow --threads=4 --stream=rows=120M,avg=850,partitions=36",
+            {"memory limit", "with caps", "expected peak without caps", "estimates", "test", "read", "lower with", "not measured"}, {OLDER}),
+           ("--release=v1.3.2 --stream=rows=1M,avg=100", {"memory limit", "with caps", "read"}, {"estimates", "test", "not measured", OLDER}),
+           ("--release=v1.3.2 --arrow --threads=4 --stream=rows=120M,avg=850", {"memory limit", "test"}, {"estimates", OLDER}),
+           (f"--release=v1.3.2 --arrow --stream={LOG_8K},sync_mode=cdc,state=yes,changes=1M", {"memory limit"}, {"test"}),
+           ("--arrow --stream=" + ROW_100K, {"memory limit", OLDER}, {"estimates"})]
+# the messages of drivers/abstract/backfill.go that measure_sync.py follows a sync with: 4 chunks on 2 threads
+LOG = ["Starting backfill for stream[orders] with 4 chunks", *(f"Thread[t]: created writer for chunk min[{n}] and max[{n + 1}] of stream shop.orders" for n in (1, 2)),
+       *(f"finished chunk min[{n}] and max[{n + 1}] of stream shop.orders" for n in (1, 2))]
+LOG_TEXTS = {"drivers/abstract/backfill.go": ("Starting backfill for stream[%s] with %d chunks", "created writer for chunk min[%s] and max[%s] of stream %s",
+                                              "finished chunk min[%v] and max[%v] of stream %s"),
+             "utils/logger/logger.go": ('"Synced Records":',)}  # in stats.json, for Kafka
+# a table is measured once both threads were on it and read what they had open then, and an empty one at once
+PROGRESS = [(LOG[:4], (0, 1, 4)), (LOG, (1, 2, 4)), ([LOG[0], LOG[1], LOG[3], LOG[2], LOG[4]], (0, 2, 4)),
+            (["Table shop.order lines is empty, skipping chunking"], (1, 0, 0)), (["Collection is empty, nothing to backfill"], (1, 0, 0))]
+# new limit, caps the sync ran with at 28 GB, arrow writer, caps for the new one
+OPTIONS = "--memory=28000m -e GOMEMLIMIT={}MiB -e JAVA_TOOL_OPTIONS=-Xmx{}m"
+LOWER = [(14, (1175, 22049), False, (1175, 10437)), (14, (9000, 8000), True, (2833, 5667)), (30, (1175, 22049), False, (1175, 22049))]
+# how a test sync of 28 GB ends: is it running, its exit code, was it killed, at each look; its log; GB that docker stats showed; what it prints
+RUNNING, KILLED = (True, 0, False), "KILLED at 28 GB"
+WROTE, ENOUGH = ("\n".join([*lines, "writer for orders_v2" + ms.SUFFIX]) for lines in (LOG[:4], LOG))
+ENDS = [([RUNNING, (False, 0, False)], WROTE, 10, "limit from the test: 12.5 GB"),
+        ([RUNNING, (False, 0, False)], WROTE, 0, "docker stats showed no memory"),
+        ([RUNNING, (False, 0, False)], LOG[0], 10, "nothing was read"),
+        ([RUNNING, (False, 1, False)], WROTE + "\nno route to host", 10, "the sync failed, see .*: no route to host"),
+        ([RUNNING, (False, 137, False)], WROTE, 10, KILLED),
+        ([(True, 0, True)], WROTE, 10, KILLED),  # Java alone was killed, and OLake waits on
+        ([RUNNING], WROTE + "\njava.lang.OutOfMemoryError", 10, KILLED),
+        ([RUNNING, None], WROTE, 10, "docker inspect failed"),
+        ([RUNNING, (False, 137, False)], ENOUGH, 10, "stopped after 2 of 4 chunks(.|\n)*limit from the test"),  # by docker stop
+        ([RUNNING] * 400, LOG[0], 10, "stopped after 60 min, before every table")]
+
+
+def limit(source, writer, threads, streams, release="v1.3.2", caps=False):
+    em.PROFILE.update({**PROFILE, **RELEASE_SIZES[release]})
+    plain, _, result = em.limit(source, writer, threads, [em.parse_stream(s, source) for s in streams])
+    return em.with_caps(result) if caps else plain
+
+
+def check_measured():
+    for *sync, needs, finished, release in RUNS:
+        got = limit(*sync, release)
+        if got <= needs or got > 2.5 * (finished or got):
+            yield f"{sync}: limit {got:g} GB, needs {needs}, finished in {finished}"
+    for *sync, peak, release in CAPPED:
+        got = limit(*sync, release, caps=True)
+        # above 12 GB the skill offers a test sync, below nothing corrects a limit that is far off
+        if not 1.05 * peak < got < (peak + 6 if got <= 12 else 2.5 * peak):
+            yield f"{sync}: limit with caps {got:g} GB, peak {peak}"
+    for source, writer, threads, streams, ran_out in HEAPS:
+        em.PROFILE.update({**PROFILE, **RELEASE_SIZES["v1.3.2"]})
+        got = em.limit(source, writer, threads, [em.parse_stream(s, source) for s in streams])[2]["heap_cap"] / em.MB
+        if got < 1.05 * ran_out:
+            yield f"{source}, {writer}, {streams}: -Xmx{got:.0f}m, ran out of {ran_out}m"
+
+
+def check_formulas():
+    for threads, *tables in TOGETHER:
+        if limit("postgres", "legacy", threads, tables) <= max(limit("postgres", "legacy", 1, [table]) for table in tables):
+            yield f"no more than one of them alone: {tables}"
+    if limit("postgres", "legacy", 1, [FEW_BIG_ROWS]) > 25:
+        yield f"too much: {FEW_BIG_ROWS}"
+    if limit("kafka", "arrow", 8, [SMALL_TOPIC] * 10, caps=True) < limit("kafka", "arrow", 8, [SMALL_TOPIC + ",topic_partitions=1"] * 10, caps=True):
+        yield f"topic_partitions left out needs less than 1: {SMALL_TOPIC}"
+    for (less, *less_of), (more, *more_of) in ADDS:
+        if limit(less, "arrow", *less_of) >= limit(more, "arrow", *more_of):
+            yield f"{more} {more_of} needs no more than {less} {less_of}"
+    for writer, threads, less, more in NEVER_LESS:
+        if limit("postgres", writer, threads, more) < limit("postgres", writer, threads, less):
+            yield f"{writer}, {threads} threads: {more} needs less than {less}"
+    if limit("postgres", "legacy", 4, [s + "365" for s in TEN_TABLES]) <= 2 * limit("postgres", "legacy", 4, [s + "1" for s in TEN_TABLES]):
+        yield f"partitions do not count: {TEN_TABLES[0]}"
+    for writer in ("legacy", "arrow", "parquet"):
+        if limit("postgres", writer, 4, [DAYS + ",chunk_partitions=20"]) > 0.7 * limit("postgres", writer, 4, [DAYS]):
+            yield f"{writer}: 20 partitions in a chunk need as much as all: {DAYS}"
+    # the same row in more columns has more values to remember
+    if not limit("postgres", "legacy", 1, [MANY + "80"]) <= limit("postgres", "legacy", 1, [MANY + "150"]) <= limit("postgres", "legacy", 1, [MANY + "200"]):
+        yield f"more columns need less: {MANY}"
+    if limit("postgres", "arrow", 1, [ROW_150K], "v1.3.1") < limit("postgres", "arrow", 1, [ROW_150K + ",ratio=0.49"], "v1.3.1"):
+        yield f"the default ratio needs less than 0.49: {ROW_150K}"
+
+
+def check_input():
+    for suffix, text, source, want in SAMPLES:
+        with tempfile.NamedTemporaryFile("w", suffix=suffix, encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            got = em.from_sample(f.name, source)
+        if want != tuple(round(got[key], 9) for key in ("avg", "max", "cols", "wide", "texts", "nulls")):
+            yield f"sample {text[:40]!r} for {source} read as {got}"
+    for text in REJECTED:
+        try:
+            em.parse_stream(text, "postgres")
+            yield f"accepted: {text}"
+        except ValueError:
+            pass
+    for key, text, want in NUMBERS:
+        if em.number(key, text) != want:
+            yield f"{key}={text} read as {em.number(key, text)}"
+
+
+def check_later_releases():
+    for writer, edits, changed, want, sizes in LATER_RELEASES:
+        def code(release, path):
+            text = CODE[path]
+            for old, new in edits.items() if release != em.NEWEST else ():
+                text = text.replace(old, new)
+            return text
+        compare = json.dumps({"status": "ahead", "files": [{"filename": name, "changes": lines, "patch": patch} for name, (lines, patch) in changed.items()]})
+        with mock.patch.dict(em.PROFILE, PROFILE), mock.patch.object(em, "code", code), mock.patch.multiple(em, NEWEST="v1.3.2", TESTED={"v1.3.2": {}}), \
+                mock.patch.object(em.urllib.request, "urlopen", lambda *_, **__: io.StringIO(compare)):
+            text, got, unseen, offer = em.load_profile("v99.0.0", "postgres", writer)
+        if (got["growth"], unseen, offer) != want or {**PROFILE, **got} != {**PROFILE, "growth": want[0], **sizes} or (want[1] == 1.25) != ("NOT CHECKED" in text):
+            yield f"release with {edits or changed}: {text}, {got}, {unseen}, {offer}"
+    with mock.patch.dict(em.PROFILE, PROFILE), mock.patch.object(em, "code", side_effect=OSError("no network")):  # one before the tested ones needs what the oldest of them does
+        if em.load_profile("v1.2.0", "postgres", "legacy")[1]["batch_mb"] != 1024:
+            yield "v1.2.0 is taken for the newest release when its code cannot be read"
+    try:
+        yield f"an estimate for v0.9.0: {em.load_profile('v0.9.0', 'postgres', 'legacy')}"
+    except SystemExit:
+        pass
+
+
+def check_answer():
+    """The lines SKILL.md tells the agent to read, on a tag that cannot be read and on the last tested release."""
+    latest = mock.MagicMock()
+    latest.return_value.__enter__.return_value.geturl.return_value = "https://github.com/x/releases/tag/v1.3.2"
+    for arguments, want, unwanted in ANSWERS:
+        with mock.patch.dict(em.PROFILE, PROFILE), mock.patch.object(em, "code", side_effect=OSError("no network")), mock.patch.object(em.urllib.request, "urlopen", latest), \
+                mock.patch.object(sys, "argv", ["", "--source=postgres", "--destination=iceberg", *arguments.split()]), contextlib.redirect_stdout(io.StringIO()) as out:
+            em.main()
+        printed = dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line)
+        if want - printed.keys() or unwanted & printed.keys():
+            yield f"{arguments}: {want - printed.keys()} not printed, {unwanted & printed.keys()} printed"
+        elif "estimates" in printed:
+            estimates = [float(text.split()[-1]) for text in printed["estimates"].split(" GB")[:-1]]
+            if not 1.2 * estimates[0] <= estimates[-1] == float(printed["memory limit"].split()[0]):
+                yield f"the limit is not the last estimate, with a quarter more: {printed}"
+
+
+def check_test_sync():
+    """It writes to tables of its own and moves neither the slot nor the consumer group of the job."""
+    own = "_memtest_1766000000"  # Kafka: a new group and new tables for every test
+    table = {"name": "orders", "namespace": "shop", "sync_mode": "cdc", "destination_table": "orders_v2"}
+    selected = {"selected_streams": {"shop": [{"stream_name": "orders"}, {"stream_name": "items", "destination_table": "lines"}]}}
+    for kafka, catalogs in ((False, {"streams.json": {**selected, "streams": [{"stream": table}]}}),
+                            (True, {"selected_streams.json": selected, "available_streams.json": {"streams": [{"stream": table}]}})):
+        files = {"source.json": {"password": "${PW}", "update_method": {"replication_slot": "s"}, "consumer_group_id": "job"},
+                 "destination.json": {"type": "ICEBERG", "writer": {}}, **catalogs}
+        with tempfile.TemporaryDirectory() as config, tempfile.TemporaryDirectory() as folder:
+            for name, content in files.items():
+                (Path(config) / name).write_text(json.dumps(content))
+            with mock.patch.object(ms.time, "time", lambda: 1766000000.5):
+                ms.test_configs(Path(config), Path(folder), {"PW": "x"}, kafka)
+            written = {name: json.loads((Path(folder) / name).read_text()) for name in files}
+        source = written.pop("source.json")
+        streams = [s for name in catalogs for s in written[name].get("selected_streams", {}).get("shop", [])]
+        streams += [entry["stream"] for name in catalogs for entry in written[name].get("streams", [])]
+        if ([s["destination_table"] for s in streams] != [name + own * kafka + ms.SUFFIX for name in ("orders_v2", "lines", "orders_v2")]
+                or {s["sync_mode"] for s in streams} != {"strict_cdc" if kafka else "full_refresh"}
+                or "update_method" in source or source["password"] != "x" or source["consumer_group_id"] != "job" + own * kafka):
+            yield f"the test sync would run with {source}, {written}"
+    for lines, want in PROGRESS:
+        got = ms.progress("\n".join(lines), 2, {"shop.orders", "shop.order lines"})
+        if got != want:
+            yield f"progress {got}, not {want}"
+    for size, caps, arrow, want in LOWER:
+        got = ms.options_for(size, OPTIONS.format(*caps), 28, arrow)
+        if got != OPTIONS.format(*want).replace("28000", f"{size}000"):
+            yield f"options for {size} GB: {got}"
+
+
+def check_test_end():
+    """No limit from a sync that says nothing about it, and it leaves no container, no filled config and no test table behind."""
+    for states, log, gb, want in ENDS:
+        looks, calls, clock = iter(states), [], iter(range(0, 10**6, 20))
+
+        def docker(*args):
+            calls.append(args)
+            state = next(looks, states[-1]) if args[0] == "inspect" else ()
+            answer = {"info": "64000000000" if gb else "", "logs": log, "inspect": state and json.dumps(dict(zip(("running", "code", "killed"), state)))}
+            return CompletedProcess(args, state is None, answer.get(args[0]) or "", "")
+        thread = lambda target, args, daemon: SimpleNamespace(start=lambda: target(*args), is_alive=lambda: True)
+        with tempfile.TemporaryDirectory() as config, contextlib.redirect_stdout(io.StringIO()) as out, mock.patch.multiple(
+                ms, docker=docker, signal=mock.Mock(), shutil=mock.Mock(wraps=ms.shutil, which=lambda _: "docker"), threading=SimpleNamespace(Thread=thread),
+                time=SimpleNamespace(time=lambda: next(clock), sleep=lambda _: None), watch_memory=lambda _, peak: peak.append(peak.pop(0) or gb * 1e9)):
+            old = Path(config) / ".olake-memory-test.old"
+            old.mkdir()
+            for name, content in {"source.json": {"max_threads": 2, "password": "x"}, "destination.json": {"type": "PARQUET"},
+                                  "streams.json": {"selected_streams": {"shop": [{"stream_name": "orders"}]}}}.items():
+                (Path(config) / name).write_text(json.dumps(content))
+            with mock.patch.object(sys, "argv", ["", "--source=postgres", "--release=v1.3.2", f"--config={config}", "--docker-options=--memory=28000m"]):
+                try:
+                    ms.main()
+                except SystemExit as stop:
+                    print(stop)
+            left = [path.name for path in Path(config).glob(".olake*")]
+        started = next(call[call.index("--name") + 1] for call in calls if "--name" in call)
+        cleared = any("clear-destination" in call for call in calls)
+        if not re.search(want, out.getvalue()) or ("limit from the test" in out.getvalue()) != ("limit from the test" in want):
+            yield f"a test sync that ends with {states[-1]}, {gb} GB: {out.getvalue()}"
+        if left or not {("rm", "-f", old.name[1:]), ("rm", "-f", started)} <= set(calls) or cleared != (ms.SUFFIX in log):
+            yield f"a test sync that ends with {states[-1]} leaves {left}, {calls[-3:]}"
+
+
+def check_code():
+    """TESTED against the code of its releases, and that the scripts still find in the staging branch what they look for."""
+    try:
+        for release, different in em.TESTED.items():
+            # 100 rows is what Iceberg does by itself, so the code of these releases does not have it
+            sizes = {key: em.size_in_code(release, key) for key in em.SIZES_IN_CODE if (key, different.get(key)) != ("check_rows", 100)}
+            if any({**PROFILE, **different}[key] != size for key, size in sizes.items()):
+                yield f"TESTED says {different} for {release}, its code {sizes}"
+        gone = {case for _, case, _ in em.memory_tests(em.NEWEST).keys() - em.memory_tests("staging").keys()}
+        if gone:
+            yield f"staging of olake-go: no memory tests {sorted(gone)} to compare with"
+        for path, texts in LOG_TEXTS.items():
+            code = em.code("staging", path)
+            yield from (f"staging of olake-go: {path} does not write {text!r} any more, which measure_sync.py reads" for text in texts if text not in code)
+        sizes = {key: em.size_in_code("staging", key) for key in em.SIZES_IN_CODE}
+        print("staging:", sizes, {kind: round(em.growth("staging", kind, True), 2) for kind in ("legacy", "arrow", "parquet")})
+    except (OSError, ValueError) as error:
+        yield f"olake-go: {error}"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--staging", action="store_true", help="also check what the scripts read of olake-go: its tested releases and the staging branch, the next one")
+    args = parser.parse_args()
+    problems = [*check_measured(), *check_formulas(), *check_input(), *check_later_releases(), *check_answer(), *check_test_sync(), *check_test_end()]
+    if args.staging:
+        problems += check_code()
+    print("\n".join(problems) or f"OK: {len(RUNS) + len(CAPPED)} measured syncs, {len(LATER_RELEASES)} later releases, {len(REJECTED)} rejected inputs")
+    sys.exit(bool(problems))
+
+
+if __name__ == "__main__":
+    main()

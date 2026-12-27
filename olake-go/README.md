@@ -26,7 +26,7 @@ In Claude Code 2.1.275 or later:
 
 ## What you need
 
-- Docker, `bash` and `python3`.
+- Docker, `bash` and `python3` 3.9 or newer.
 - A source that your machine can reach.
 - A destination. If you have none, Claude can start a test Iceberg catalog and MinIO on your machine.
 
@@ -46,6 +46,7 @@ In Claude Code 2.1.275 or later:
 - Configs, logs, stream lists and sync state, in the folder you choose.
 - Your passwords, in a file next to that folder that only you can read. The configs hold placeholders instead.
 - An OLake section in `AGENTS.md`, `CLAUDE.md` and `.cursor/rules/olake.mdc`, only when you say yes or run `/olake-go:olake-init`.
+- When you agree to a memory test: your selected tables once more, as test tables that it drops again (the files of Iceberg test tables stay in your storage), and `memory_test.log` next to your configs.
 - Small marker files in the temp folder and in `~/.cache/olake-skills`, so the hook does not repeat itself.
 
 **Connects to**
@@ -53,6 +54,7 @@ In Claude Code 2.1.275 or later:
 - Your source and your destination, from the OLake container. Rows go straight from one to the other. Claude sees what the commands print, such as table names, row counts and errors.
 - Docker Hub, for the images.
 - `api.github.com`, for the newest OLake release number.
+- `github.com`, `raw.githubusercontent.com` and `api.github.com`, for the sizes and the changed code of a release when you ask how much memory a sync needs.
 - `api.github.com`, at most once a day, to see whether these skills changed. A plugin installed from Claude's plugin directory skips this check, and `OLAKE_SKILLS_UPDATE_CHECK=off` turns it off.
 - `analytics.olake.io`, where the OLake image sends usage stats (next section).
 

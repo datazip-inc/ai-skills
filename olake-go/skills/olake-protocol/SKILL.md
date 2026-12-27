@@ -22,6 +22,7 @@ This skill runs OLake with the CLI (one Docker container per stage). Another tas
 | Sources, destinations and jobs as code: GitOps, file mode on compose, ConfigMaps on Kubernetes, Argo CD | `olake-ui-gitops` | `olake-ui` |
 | OLake on Kubernetes with the Helm chart | `olake-helm-deploy` | `olake-helm` |
 | An error, a failed run or a pasted log | `olake-troubleshoot` | `olake-go` |
+| The memory a sync needs, or a sync killed for memory | `olake-memory-sizing` | `olake-go` |
 | Changing OLake's own code (olake, olake-ui, olake-helm): a fix, feature, test or PR; developers only | `olake-develop`, `olake-test-change`, `olake-e2e-test`, `olake-pr`, `olake-review`, `olake-ci-triage`, `olake-vuln-fix` | `olake-dev` |
 
 - GitOps in OLake: the UI reads sources, destinations and jobs from files or ConfigMaps. Never build a flow by hand (a CronJob, manifests, a script) for a task in this table.
@@ -79,8 +80,7 @@ Check the combination against [references/compatibility-matrix.md](references/co
 ## Prerequisites
 
 - [ ] Skills current: run `scripts/check_update.py` ([install.md](references/install.md#updates)); the plugin's hook already does.
-- [ ] Docker is installed and running: `docker info` succeeds. Not installed: install it after one
-      question to the user ([references/install.md](references/install.md#tools)).
+- [ ] Docker is installed and running: `docker info` succeeds. Not installed: install it after one question to the user ([references/install.md](references/install.md#tools)).
 - [ ] The source and destination are reachable from where the containers run. From a container,
       `localhost` is the container itself; use the host name or `host.docker.internal`.
 - [ ] Source prerequisites done (CDC settings, grants): follow the driver skill.
@@ -194,6 +194,6 @@ Everything else: load `olake-troubleshoot`.
 - A tool the task needs is missing: ask once, then install it yourself ([references/install.md](references/install.md#tools)).
   Never leave that to the user when you can run it, and never build by hand what a skill covers.
 - Run `scripts/run_sync.sh` as it is: do not copy or edit it. Its options cover container variables
-  (`--env`), secrets (`--secrets`), the tag and the network. A copy loses `IS_AI_AGENT`, `AI_AGENT_NAME`
-  and the error matching.
+  (`--env`), secrets (`--secrets`), memory (`--memory`), the tag and the network. A copy loses
+  `IS_AI_AGENT`, `AI_AGENT_NAME` and the error matching.
 - Report a config change only after reading the file back and seeing it.

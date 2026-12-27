@@ -4,8 +4,7 @@ Does the agent load the right OLake skill on its own? `prompts.jsonl` holds one 
 
 - `setup`: `none` for a fresh folder, `configured` for a folder where `olake_init.sh` has run and
   `source.json` / `destination.json` exist (prompts that do not say "OLake").
-- `expect`: the skill that should load first (`olake-protocol`, `olake-troubleshoot`), or `null` when no
-  OLake skill should load.
+- `expect`: the skill that should load first (`olake-protocol`, `olake-troubleshoot`,`olake-memory-sizing`), or `null` when no OLake skill should load.
 
 Run each prompt in a new session, once per variant, and record which skill loaded first:
 
