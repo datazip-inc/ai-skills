@@ -1,38 +1,23 @@
 # What uses the memory
 
-Read this when an estimate looks wrong. The formulas are in `scripts/estimate_memory.py`; this page says what each part
-stands for. To change them, follow "Memory estimates" in the README of https://github.com/datazip-inc/ai-skills.
+Read this when an estimate looks wrong. The formulas are in `scripts/estimate_memory.py`; this page says what each part stands for. To change them, follow "Memory estimates" in the README of https://github.com/datazip-inc/ai-skills.
 
 ## Releases
 
-`TESTED` in the script holds the releases whose syncs stayed under the limits, the newest first, with the sizes they have
-different from `PROFILE`. For any other release the script reads its code and compares it with the newest tested one:
+`TESTED` in the script holds the releases whose syncs stayed under the limits, the newest first, with the sizes they have different from `PROFILE`. For any other release the script reads its code and compares it with the newest tested one:
 
 - The fixed sizes below (`SIZES_IN_CODE`): a release with larger batches or files gets a higher limit at once.
-- The memory that its own tests allow (`TestPostgresMemory`, `TestMongodbMemory`). OLake's CI fails when a change makes a
-  sync hold more, until the number in the test is raised. The script multiplies the need by the largest increase
-  (`growth`), prints all estimates and offers the test. A decrease changes nothing until somebody measures.
-- The changed lines in the code a sync of this source and writer runs, from GitHub's compare. Any: the limit gets `UNSEEN`
-  on top. More than `FEW_LINES`, or a changed number in one of them, which can be the size of a buffer: the script also
-  prints all estimates and offers the test.
-- When something cannot be read, was moved or renamed, or the memory tests run with other sizes or threads, the need of the
-  nearest tested release or the sizes that could be read, whichever is more, and a quarter on top.
+- The memory that its own tests allow (`TestPostgresMemory`, `TestMongodbMemory`). OLake's CI fails when a change makes a sync hold more, until the number in the test is raised. The script multiplies the need by the largest increase (`growth`), prints all estimates and offers the test. A decrease changes nothing until somebody measures.
+- The changed lines in the code a sync of this source and writer runs, from GitHub's compare. Any: the limit gets `UNSEEN` on top. More than `FEW_LINES`, or a changed number in one of them, which can be the size of a buffer: the script also prints all estimates and offers the test.
+- When something cannot be read, was moved or renamed, or the memory tests run with other sizes or threads, the need of the nearest tested release or the sizes that could be read, whichever is more, and a quarter on top.
 
-`UNSEEN` is there because the tests of OLake fail when Go needs 20% more, but the whole container only at its limit, up to
-1.67 times the peak, and they run one table with 2 threads. So new memory of the JVM, or of many tables, threads or
-partitions, can pass them. `scripts/measure_sync.py` sees it: it runs the sync and gives 1.2 times the measured peak and
-0.5 GB, because peaks of the same sync differed by up to 19%. Before v1.2.7 there were no memory tests. Before v0.9.1 a batch
-had no limit in bytes, and before v0.8.0 every chunk started a Java process of its own: the script gives no estimate for them.
+`UNSEEN` is there because the tests of OLake fail when Go needs 20% more, but the whole container only at its limit, up to 1.67 times the peak, and they run one table with 2 threads. So new memory of the JVM, or of many tables, threads or partitions, can pass them. `scripts/measure_sync.py` sees it: it runs the sync and gives 1.2 times the measured peak and 0.5 GB, because peaks of the same sync differed by up to 19%. Before v1.2.7 there were no memory tests. Before v0.9.1 a batch had no limit in bytes, and before v0.8.0 every chunk started a Java process of its own: the script gives no estimate for them.
 
 ## Fixed sizes
 
-- A writer thread collects `batch_rows` rows or `batch_mb` MB, whichever comes first, and holds one batch filling and one
-  being written.
-- A backfill is cut into chunks of about `chunk_mb` MB as the source stores the rows, and one thread works on one chunk.
-  Compressed data and LOBs that the source does not count make the rows of a chunk much larger. A MongoDB chunk has up to
-  twice as many MB of documents.
-- A data file is closed at `arrow_file_mb` or `parquet_file_mb` MB. The arrow writer checks that after each batch, so a
-  batch of 1 GB makes a file of 1 GB.
+- A writer thread collects `batch_rows` rows or `batch_mb` MB, whichever comes first, and holds one batch filling and one being written.
+- A backfill is cut into chunks of about `chunk_mb` MB as the source stores the rows, and one thread works on one chunk. Compressed data and LOBs that the source does not count make the rows of a chunk much larger. A MongoDB chunk has up to twice as many MB of documents.
+- A data file is closed at `arrow_file_mb` or `parquet_file_mb` MB. The arrow writer checks that after each batch, so a batch of 1 GB makes a file of 1 GB.
 
 ## Parts, per thread
 
@@ -47,32 +32,20 @@ had no limit in bytes, and before v0.8.0 every chunk started a Java process of i
 
 What follows from it:
 
-- A ratio that nobody measured counts as 0.5, and for the legacy writer as 0.2 too, whichever needs more: a row group of rows that
-  compress well holds more of them, and more values to remember.
+- A ratio that nobody measured counts as 0.5, and for the legacy writer as 0.2 too, whichever needs more: a row group of rows that compress well holds more of them, and more values to remember.
 - Partitions multiply open files. A table with many columns in many partitions is the worst case of the arrow writer.
-- So are wide rows in the order of the partitions (a log by day): a whole batch goes to one file, and every file keeps its
-  buffers until the chunk ends. The script takes a chunk that holds no more than its share of the partitions for ordered,
-  and changed rows (CDC, incremental, Kafka) always.
-- Uploads at the same moment with the arrow writer: every open writer whose rows fill a file of `arrow_file_mb`, so one
-  Kafka reader of four topics, or one CDC thread of four tables, can have four. A file that is not full is sent when its
-  writer closes, and a table closes one writer at a time.
+- So are wide rows in the order of the partitions (a log by day): a whole batch goes to one file, and every file keeps its buffers until the chunk ends. The script takes a chunk that holds no more than its share of the partitions for ordered, and changed rows (CDC, incremental, Kafka) always.
+- Uploads at the same moment with the arrow writer: every open writer whose rows fill a file of `arrow_file_mb`, so one Kafka reader of four topics, or one CDC thread of four tables, can have four. A file that is not full is sent when its writer closes, and a table closes one writer at a time.
 - A Kafka partition is read by one thread. A topic has no more writers than partitions, and those can all fill a file.
 - Rows over 100 KB are the worst case of Parquet. The legacy writer needs the least for both.
-- Threads multiply everything above. Only a backfill with the arrow writer and no partitions counts 0.8 for each further
-  thread: its files close at `arrow_file_mb`, and threads get there at different moments.
-- More rows change nothing once every thread has a full chunk. The exceptions are
-  Kafka and CDC to Parquet, where the smallest and largest values add up over the whole run, and changed rows.
+- Threads multiply everything above. Only a backfill with the arrow writer and no partitions counts 0.8 for each further thread: its files close at `arrow_file_mb`, and threads get there at different moments.
+- More rows change nothing once every thread has a full chunk. The exceptions are Kafka and CDC to Parquet, where the smallest and largest values add up over the whole run, and changed rows.
 
 ## Changed rows (CDC and incremental)
 
-OLake remembers every changed key until the commit at the end of the run: 260 bytes in Java for `eq` with the legacy writer
-(up to 420 when the files are not in S3: each key can then hold a copy of the file path), 140 bytes in Go otherwise. A key
-that changes again is there once, in each partition. With `pos` and `dv` the rows of a backfill are remembered too, per
-chunk, and every table keeps a row index open for the whole sync, up to 200 MB. Append mode remembers nothing.
+OLake remembers every changed key until the commit at the end of the run: 260 bytes in Java for `eq` with the legacy writer (1.7 times that with `files_on_s3=no`: each key can then hold a copy of the file path), 140 bytes in Go otherwise. A key that changes again is there once, in each partition. With `pos` and `dv` the rows of a backfill are remembered too, per chunk, and every table keeps a row index open for the whole sync, up to 200 MB. Append mode remembers nothing.
 
-A backfill and incremental runs use at most `max_threads` writers. Postgres and MySQL CDC read all their tables on one
-thread and keep a writer open for each, so those tables add up; tables with another sync mode run beside it on the
-other threads. Kafka readers each keep one writer per topic.
+A backfill and incremental runs use at most `max_threads` writers. Postgres and MySQL CDC read all their tables on one thread and keep a writer open for each, so those tables add up; tables with another sync mode run beside it on the other threads. Kafka readers each keep one writer per topic.
 
 ## Sources
 
@@ -91,13 +64,7 @@ Most readers hold one or two rows. The exceptions:
 ## From live memory to the limit
 
 - Go lets the heap double before it collects: resident memory is about 2.25 times the live data.
-- The JVM heap may grow to 75% of the container limit, and in a long sync it does. The other 25% has to hold Go and the
-  memory of the JVM outside its heap (0.2 GB, 4.5% of the heap and a batch), or the growing heap ends in a kill. This decides the limit of small syncs with
-  the legacy writer, and is why their peak can be well under the limit in a short run.
+- The JVM heap may grow to 75% of the container limit, and in a long sync it does. The other 25% has to hold Go and the memory of the JVM outside its heap (0.2 GB, 4.5% of the heap and a batch), or the growing heap ends in a kill. This decides the limit of small syncs with the legacy writer, and is why their peak can be well under the limit in a short run.
 - The limit adds 15% (Go, arrow and Parquet) or 30% (Java heap of the legacy writer) to the computed need.
-- With caps (`GOMEMLIMIT`, `-Xmx`) the two stop at 1.2 and 1.3 times the live data, so the limit is that and the memory
-  beside the heaps. `-Xmx` replaces the 75% of OLake's own start command. Go goes over its cap when the live data does not
-  fit, Java ends with `OutOfMemoryError`: both mean that the estimate was too low, as without caps.
-- Partitions: nobody knows how the rows of a chunk spread over them, so the script takes the largest need of a chunk in
-  1, 2, 4 ... or all partitions. `chunk_partitions` is the end of that list for a backfill, one for every chunk when more
-  than one is given; changes can always hit all.
+- With caps (`GOMEMLIMIT`, `-Xmx`) the two stop at 1.2 and 1.3 times the live data, so the limit is that and the memory beside the heaps. `-Xmx` replaces the 75% of OLake's own start command. Go goes over its cap when the live data does not fit, Java ends with `OutOfMemoryError`: both mean that the estimate was too low, as without caps.
+- Partitions: nobody knows how the rows of a chunk spread over them, so the script takes the largest need of a chunk in 1, 2, 4 ... or all partitions. `chunk_partitions` is the end of that list for a backfill, one for every chunk when more than one is given; changes can always hit all.

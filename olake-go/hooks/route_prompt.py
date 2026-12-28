@@ -86,6 +86,8 @@ PROBLEM = re.compile(
     r"errors?|fail\w*|fatal|exceptions?|panic)\b",
     re.I,
 )
+# "2M rows change per day, how much memory?" is a plain question (olake-memory-sizing), not a change to make.
+SIZING = re.compile(r"\bram\b|\b(much|gb of) memory\b|\bmemory (limit|needed|do i need)\b|\b(machine|instance|container) (size|type)\b|\bhow many threads\b", re.I)
 ANSWER_USER = re.compile(r"^\W*using olake\b", re.I)
 ANSWER_DEV = re.compile(r"^\W*changing olake'?s?( own)? code\b", re.I)
 # Only used when the folder holds an OLake setup.
@@ -391,7 +393,7 @@ def prompt_lines(prompt: str, session_id: str, cwd: str, checkout: str) -> list:
         if not related(prompt, setup) and not checkout and not (ANSWER_USER.search(prompt) or ANSWER_DEV.search(prompt)):
             return out
         who, reason = decide(prompt, checkout, setup, cwd)
-        if who == "ask" and not PROBLEM.search(prompt) and not DEV_WORK.search(prompt):
+        if who == "ask" and not DEV_WORK.search(prompt) and (SIZING.search(prompt) or not PROBLEM.search(prompt)):
             # Nothing to decide yet: answer the question; a later problem or request decides.
             return [QUESTION_OUTCOME]
         set_who(session_id, who)

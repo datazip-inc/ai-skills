@@ -273,7 +273,8 @@ global:
 ```
 
 - A profile's `resources` replace the fallback as a whole; a profile without `resources` uses profile `0`, then the built-in default.
-- Set a memory request on every profile; leave CPU limits unset unless a hard cap is needed.
+- `nodeSelector`, `tolerations` and `affinity` are not taken from profile `0` or `global.jobMapping` once a job has a profile: copy them into it.
+- Set a memory request on every profile (`olake-memory-sizing` of the `olake-go` plugin says how much a sync needs); leave CPU limits unset unless a hard cap is needed.
 - Changes apply on each job's next run after `helm upgrade`.
 - `global.jobMapping` is the deprecated, nodeSelector-only form; use `jobProfiles`.
 

@@ -12,12 +12,13 @@ Configs, state, real tables and the offsets of the job stay as they are, and rep
 Iceberg tables stay in the storage: the script prints their folders. The log of the test stays in CONFIG_DIR as memory_test.log.
 One test at a time per CONFIG_DIR.
 CONFIG_DIR: source.json, destination.json, and selected_streams.json with available_streams.json, or streams.json.
---docker-options: the options estimate_memory.py printed, and what the sync needs to reach the source (--network, -v).
+--docker-options: the options estimate_memory.py printed, and what the sync needs beside its configs: --network, -v, or -e NAME
+for a variable of this shell. HOME is /tmp in the container, so ~/.aws belongs in /tmp/.aws.
 """
 import argparse, json, math, os, re, shlex, shutil, signal, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 
-from estimate_memory import SOURCES
+from estimate_memory import GB, MB, SOURCES, in_steps
 
 SUFFIX = "_olake_memory_test"
 UNITS = {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "B": 1, "kB": 1e3, "MB": 1e6, "GB": 1e9}
@@ -25,15 +26,16 @@ UNITS = {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30, "TiB": 2**40, "B": 1, "kB": 1
 
 def fill(value, secrets, missing):
     """${NAME} in a config is a secret: from the --secrets file, else from the environment."""
+    def secret(match):
+        if not secrets.get(match[1]):
+            missing.add(match[1])
+        return secrets.get(match[1], "")
+
     if isinstance(value, dict):
         return {key: fill(item, secrets, missing) for key, item in value.items()}
     if isinstance(value, list):
         return [fill(item, secrets, missing) for item in value]
-    if not isinstance(value, str):
-        return value
-    names = set(re.findall(r"\$\{([A-Za-z_]\w*)\}", value))
-    missing |= {name for name in names if not secrets.get(name)}
-    return re.sub(r"\$\{([A-Za-z_]\w*)\}", lambda match: secrets.get(match[1], ""), value)
+    return re.sub(r"\$\{([A-Za-z_]\w*)\}", secret, value) if isinstance(value, str) else value
 
 
 def read_config(path):
@@ -90,6 +92,11 @@ def docker(*args):
     return subprocess.run(["docker", *args], capture_output=True, text=True)
 
 
+def log_of(container):
+    output = docker("logs", container)
+    return output.stdout + output.stderr
+
+
 def state_of(container):
     """Is it running, its exit code, and whether the kernel killed something in it for memory: Java alone can go, and OLake waits on."""
     state = docker("inspect", "-f", '{"running":{{.State.Running}},"code":{{.State.ExitCode}},"killed":{{.State.OOMKilled}}}', container)
@@ -130,7 +137,7 @@ def progress(log, threads, tables):
         if event == "finished":
             is_open.discard(chunk)
             is_read.add(chunk)
-            if len(is_read) >= chunks or together.get(table, {None}) <= is_read:
+            if len(is_read) >= chunks or table in together and together[table] <= is_read:
                 done.add(table)
         else:
             is_open.add(chunk)
@@ -200,6 +207,8 @@ def main():
     config = args.config.resolve()
     if not config.is_dir():
         parser.error(f"no folder {config}")
+    if args.secrets and not args.secrets.exists():
+        parser.error(f"no file {args.secrets}")
     secrets = dict(os.environ)
     for line in args.secrets.read_text().splitlines() if args.secrets else ():
         key, equals, value = line.partition("=")
@@ -210,9 +219,6 @@ def main():
     limit = int(told[1]) / 1000
     if not shutil.which("docker"):
         sys.exit("docker is not installed")
-    docker_memory, needed = int(docker("info", "-f", "{{.MemTotal}}").stdout.strip() or 0), int(told[1]) * 2**20
-    if 0 < docker_memory < needed:  # nothing or 0 when Docker does not say: docker run then tells why
-        sys.exit(f"Docker has only {docker_memory / 1e9:.1f} GB on this machine and the test needs {needed / 1e9:.1f} GB: use a larger one")
     kafka = args.source == "kafka"
     for old in config.glob(".olake-memory-test.*"):  # left by a test that was killed with kill -9. Never run two on one folder
         print(f"an earlier test did not end: look for tables named *{SUFFIX} after this one")
@@ -221,11 +227,18 @@ def main():
     folder = Path(tempfile.mkdtemp(prefix=".olake-memory-test.", dir=config))  # mode 700: it holds the filled configs
     name = folder.name[1:]
     container = log = stopped = ""
-    for stop in (signal.SIGTERM, signal.SIGHUP):
+    stops = signal.SIGTERM, signal.SIGHUP, signal.SIGINT
+    for stop in stops:
         signal.signal(stop, lambda *_: sys.exit("stopped"))
     try:
         threads, tables, iceberg, arrow, catalog = test_configs(config, folder, secrets, kafka)
-        run = ["-e", "IS_AI_AGENT=true", "-e", f"AI_AGENT_NAME={os.environ.get('AI_AGENT_NAME') or 'ai-skills'}", "-e", "TELEMETRY_DISABLED=true",
+        docker_memory, needed = int(docker("info", "-f", "{{.MemTotal}}").stdout.strip() or 0), int(told[1]) * MB
+        if 0 < docker_memory < needed:  # nothing or 0 when Docker does not say: docker run then tells why
+            less = max(1, (docker_memory - 2 * GB) // (1000 * MB))  # 2 GB for the machine itself
+            sys.exit(f"Docker has only {docker_memory / GB:.1f} GB on this machine and the test needs {needed / GB:.1f} GB. Use a larger one. Or try what "
+                     f"this one has, when nothing else runs on it; the sync is killed when that is too little: --docker-options="
+                     + shlex.quote(options_for(less, args.docker_options, limit, arrow)))
+        run = ["-e", "IS_AI_AGENT=true", "-e", f"AI_AGENT_NAME={os.environ.get('AI_AGENT_NAME') or 'ai-skills'}", "-e", "TELEMETRY_DISABLED",
                "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp", "-e", "OLAKE_INDEX_DB_DIR=/mnt/config/index", "-v", f"{folder}:/mnt/config"]
         image = f"olakego/source-{args.source}:{args.release}"
         configs = ["--destination", "/mnt/config/destination.json", *catalog]
@@ -246,26 +259,25 @@ def main():
             if minutes < told_at + 0.25:
                 continue
             told_at = minutes
-            output = docker("logs", container)
-            if "OutOfMemoryError" in output.stdout + output.stderr:  # OLake can hang after it
+            log = log_of(container)
+            if "OutOfMemoryError" in log:  # OLake can hang after it
                 break
-            measured, chunks, total = progress(output.stdout + output.stderr, threads, tables)
+            measured, chunks, total = progress(log, threads, tables)
             left = f"at most about {max(1, minutes * (total - chunks) / chunks):.0f} min left" if chunks else "no chunk read yet"
             so_far = (f"{messages_read(folder):,} messages read" if kafka else
                       f"{chunks} of {total} chunks read, {measured} of {len(tables)} tables measured, {left}")
-            print(f"{minutes:.0f} min: {so_far}, peak {peak[0] / 1e9:.1f} GB", flush=True)
+            print(f"{minutes:.0f} min: {so_far}, peak {peak[0] / GB:.1f} GB", flush=True)
             if measured >= len(tables) and chunks < total and not args.whole:
-                stopped = f", stopped after {chunks} of {total} chunks, the first rows of the tables"
+                stopped = "measured"
             elif minutes > args.max_minutes:
                 stopped = "time"
             if stopped:
                 docker("stop", "-t", "30", container)
                 break
-        output = docker("logs", container)
-        amount = messages_read(folder) if kafka else progress(output.stdout + output.stderr, threads, tables)[1]
+        amount = messages_read(folder) if kafka else progress(log_of(container), threads, tables)[1]
         state = state_of(container)
     finally:
-        for stop in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        for stop in stops:
             signal.signal(stop, signal.SIG_IGN)
         try:
             if container:
@@ -275,18 +287,19 @@ def main():
             if folder.exists():
                 print(f"could not delete {folder}, a leftover of the test: delete it yourself")
     if state["killed"] or "OutOfMemoryError" in log or not stopped and state["code"] == 137:
-        sys.exit(f"KILLED at {limit:g} GB: too low. Keep the last limit that passed, or raise all the numbers by half and measure again.")
+        sys.exit(f"KILLED at {limit:g} GB: too low. Keep the estimate if it is higher, or the last limit that passed. Else raise all the numbers by half and measure again.")
     if not stopped and state["code"]:
         sys.exit(f"the sync failed, see {config / 'memory_test.log'}: {log.strip().splitlines()[-1][-300:] if log.strip() else 'it is empty'}")
     if stopped == "time":
         end = "the last message" if kafka else "the end of the tables" if args.whole else "every table had all threads on it"
-        sys.exit(f"stopped after {args.max_minutes:g} min, before {end}: the peak of {peak[0] / 1e9:.1f} GB can still grow. "
-                 f"Keep {limit:g} GB, or measure again with a larger --max-minutes.")
+        sys.exit(f"stopped after {args.max_minutes:g} min, before {end}: the peak of {peak[0] / GB:.1f} GB can still grow. "
+                 "Keep the limit from before this test, or measure again with a larger --max-minutes.")
     if not amount or not peak[0]:
         what = "docker stats showed no memory" if amount else "nothing was read"
-        sys.exit(f"{what}, so nothing was measured: see {config / 'memory_test.log'}. Keep {limit:g} GB.")
-    print(f"measured peak: {peak[0] / 1e9:.1f} GB in {minutes:.0f} min{f', {amount:,} messages read' if kafka else stopped}")
-    enough = math.ceil((1.2 * peak[0] / 1e9 + 0.5) * 2) / 2  # peaks of the same sync differed by up to 19%
+        sys.exit(f"{what}, so nothing was measured: see {config / 'memory_test.log'}. Keep the limit from before this test.")
+    read = f", {amount:,} messages read" if kafka else f", stopped after {chunks} of {total} chunks, the first rows of the tables" if stopped else ""
+    print(f"measured peak: {peak[0] / GB:.1f} GB in {minutes:.0f} min{read}")
+    enough = in_steps(1.2 * peak[0] + 0.5 * GB)  # peaks of the same sync differed by up to 19%
     print(f"limit from the test: {enough:g} GB (docker run {options_for(enough, args.docker_options, limit, arrow)})")
 
 

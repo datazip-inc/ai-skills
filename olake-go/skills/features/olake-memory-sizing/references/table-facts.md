@@ -1,15 +1,10 @@
 # Get the table facts from each source
 
-Give the user the query for their source to run themselves. Queries read statistics or a small sample, except the ones
-marked "full scan": those belong on a replica or in a quiet hour, and so does a sample of 1% of many TB. Pass the results to `estimate_memory.py --stream`:
-`rows`, `avg` and `max` (bytes per row), `stored` (bytes the source stores per row, when it compresses them), `cols`.
+Give the user the query for their source to run themselves. Queries read statistics or a small sample, except the ones marked "full scan": those belong on a replica or in a quiet hour, and so does a sample of 1% of many TB. Pass the results to `estimate_memory.py --stream`: `rows`, `avg` and `max` (bytes per row), `stored` (bytes the source stores per row, when it compresses them), `cols`.
 
-A few huge rows can decide the memory of a table with a large text, JSON or binary column, so ask for `max` whenever
-such a column exists. A sample can miss the largest row: take the limit of the application if the user knows it. When
-`max` is over 1 MB, ask for `big` too, the number of rows over 1 MB.
+A few huge rows can decide the memory of a table with a large text, JSON or binary column, so ask for `max` whenever such a column exists. A sample can miss the largest row: take the limit of the application if the user knows it. When `max` is over 1 MB, ask for `big` too, the number of rows over 1 MB.
 
-A table that the database compresses (SQL Server `DATA_COMPRESSION`, MySQL `ROW_FORMAT=COMPRESSED`, DB2 `COMPRESS YES`):
-the row size of its query is `stored`. Take `avg` from a file of sample rows.
+A table that the database compresses (SQL Server `DATA_COMPRESSION`, MySQL `ROW_FORMAT=COMPRESSED`, DB2 `COMPRESS YES`): the row size of its query is `stored`. Take `avg` from a file of sample rows.
 
 An empty answer from a `SAMPLE` or `TABLESAMPLE` query means a small table: use `stored` as `avg`.
 
@@ -35,8 +30,7 @@ FROM <SCHEMA>.<TABLE>;
 ```
 
 - `rows` of `0`: the owner of the table runs `ANALYZE <SCHEMA>.<TABLE>` first, or count them (full scan).
-- PostgreSQL 11 and older have no `pg_partition_tree`: leave out the condition from `OR` on, and ask for each partition. In
-  the `chunk_partitions` query write `SYSTEM (10)`.
+- PostgreSQL 11 and older have no `pg_partition_tree`: leave out the condition from `OR` on, and ask for each partition. In the `chunk_partitions` query write `SYSTEM (10)`.
 
 ## MySQL
 
@@ -60,8 +54,7 @@ db.<COLLECTION>.aggregate([{ $group: { _id: null, max: { $max: { $bsonSize: "$$R
   big: { $sum: { $cond: [{ $gt: [{ $bsonSize: "$$ROOT" }, 1000000] }, 1, 0] } } } }]);
 ```
 
-DocumentDB and MongoDB before 4.4 have no `$bsonSize`. This reads the documents into the shell, so take a sample of a large
-collection (`aggregate([{ $sample: { size: 5000 } }])` in place of `find()`). The old shell `mongo` calls it `Object.bsonsize(d)`:
+DocumentDB and MongoDB before 4.4 have no `$bsonSize`. This reads the documents into the shell, so take a sample of a large collection (`aggregate([{ $sample: { size: 5000 } }])` in place of `find()`). The old shell `mongo` calls it `Object.bsonsize(d)`:
 
 ```javascript
 let max = 0, big = 0;
@@ -80,9 +73,7 @@ FROM all_tables t WHERE owner = '<SCHEMA>' AND table_name = '<TABLE>';
 SELECT AVG(LENGTH(<LOB_COLUMN>)), MAX(LENGTH(<LOB_COLUMN>)) FROM <SCHEMA>.<TABLE> SAMPLE BLOCK (1);
 ```
 
-An empty `num_rows` means no statistics: the owner of the table gathers them with `DBMS_STATS.GATHER_TABLE_STATS`, or count
-the rows (full scan). `avg_row_len` leaves out LOB data. Give it as `stored`, and as `avg` its sum with the average length of every LOB column.
-`LENGTH` of a CLOB counts characters: double it for text that is not mostly English.
+An empty `num_rows` means no statistics: the owner of the table gathers them with `DBMS_STATS.GATHER_TABLE_STATS`, or count the rows (full scan). `avg_row_len` leaves out LOB data. Give it as `stored`, and as `avg` its sum with the average length of every LOB column. `LENGTH` of a CLOB counts characters: double it for text that is not mostly English.
 
 ## SQL Server
 
@@ -109,9 +100,7 @@ SELECT AVG(LENGTH(<LOB_COLUMN>)), MAX(LENGTH(<LOB_COLUMN>)) FROM <SCHEMA>.<TABLE
 
 ## Kafka
 
-`rows` is the number of messages one sync reads. The first sync of a job reads all that the topic holds: size that one
-too, and give the larger limit. `client.properties` holds the login of a secured cluster; leave both
-options out for an open one.
+`rows` is the number of messages one sync reads. The first sync of a job reads all that the topic holds: size that one too, and give the larger limit. `client.properties` holds the login of a secured cluster; leave both options out for an open one.
 
 ```bash
 kafka-get-offsets --bootstrap-server <BROKER> --command-config client.properties --topic <TOPIC>
@@ -121,46 +110,26 @@ kafka-console-consumer --bootstrap-server <BROKER> --consumer.config client.prop
   --partition 0 --offset <OFFSET_OF_PARTITION_0_MINUS_500> --max-messages 500 --timeout-ms 30000 >> sample.jsonl
 ```
 
-Kafka before 3.0 has the first one as `kafka-run-class kafka.tools.GetOffsetShell --broker-list <BROKER> --topic <TOPIC>`.
-It prints one line per partition of the topic: their number is `topic_partitions`, and their offsets added up
-are `rows` for a first sync. Then `--stream "rows=<MESSAGES>,topic_partitions=<PARTITIONS>,sample=sample.jsonl,cols=2"`, without `cols=2`
-when normalization is on.
-The sample has to be the first and the last 500 messages: in 1,000 that stand together the values of open sessions or orders
-come back all the time, and their columns would not count.
-`threads_equal_total_partitions: true` in `source.json` ignores `max_threads`: `--threads` is then the number of
-partitions of all selected topics. Otherwise it is `max_threads`, but no more than there are partitions.
-
-`measure_sync.py` reads in the consumer group `<consumer_group_id>_memtest_<TIME>`, or in one that OLake names
-when the config has none. A cluster with ACLs has to allow that group. It stays in Kafka without members until its offsets
-expire.
+Kafka before 3.0 has the first one as `kafka-run-class kafka.tools.GetOffsetShell --broker-list <BROKER> --topic <TOPIC>`. It prints one line per partition of the topic: their number is `topic_partitions`, and their offsets added up are `rows` for a first sync. Then `--stream "rows=<MESSAGES>,topic_partitions=<PARTITIONS>,sample=sample.jsonl,cols=2"`, without `cols=2` when normalization is on. The sample has to be the first and the last 500 messages: in 1,000 that stand together the values of open sessions or orders come back all the time, and their columns would not count. `--threads` is the number of partitions of all selected topics together: the OLake UI sets `threads_equal_total_partitions: true`, which ignores `max_threads`. When it is `false` or not in `source.json`, it is `max_threads`, but no more than there are partitions.
 
 ## S3
 
-- `rows=<ROWS_OF_THE_SYNC>,sample=<FILE>` with 500 rows from the start and 500 from the end of one file (`.csv` with its header, or one
-  JSON row per line). For JSON and XML add `cols=2`, unless normalization is on.
+- `rows=<ROWS_OF_THE_SYNC>,sample=<FILE>` with 500 rows from the start and 500 from the end of one file (`.csv` with its header, or one JSON row per line). For JSON and XML add `cols=2`, unless normalization is on. Files that are not Parquet: `row_group=0`.
 - A file over 2 GB is read by one thread as a whole: give the rows of the largest one as `file_rows`.
-- `.gz` and Parquet files: `stored` is the size of the files divided by their rows. OLake gives a thread
-  2 GB of files, however large the rows in them are.
-- Parquet files: `row_group` is the number of rows in the largest row group, which OLake decodes in one piece. A
-  `parquet` block in `source.json` without `streaming_enabled: true` reads whole files into memory: give the rows of the
-  largest file.
+- `.gz` and Parquet files: `stored` is the size of the files divided by their rows. OLake gives a thread 2 GB of files, however large the rows in them are. `avg` is the size of a row as CSV or JSON: from a sample, not known: 4 x `stored`.
+- Parquet files: `row_group` is the number of rows in the largest row group, which OLake decodes in one piece. A `parquet` block in `source.json` without `streaming_enabled: true` reads whole files into memory: give the rows of the largest file.
 
 ## Partitioned tables
 
-Give the user the queries for everything in the `not measured:` line together. The `chunk_partitions` query reads about
-0.5 GB of a table, all of a smaller one: minutes, not seconds. Of one over 50 GB it reads 1%, 100 GB of 10 TB: run that on a
-replica. A filter of the sync goes as `WHERE` into
-those that read the table, not into the one that reads statistics.
+Give the user the queries for everything in the `not measured:` line together. The `chunk_partitions` query reads about 0.5 GB of a table, all of a smaller one: minutes, not seconds. Of one over 50 GB it reads 1%, 100 GB of 10 TB: run that on a replica. A filter of the sync goes as `WHERE` into those that read the table, not into the one that reads statistics.
 
-`partitions`: for a time column the years, months or days from the first to the last value, both counted. For other columns ask how
-many different values there are. Two columns: multiply.
+`partitions`: for a time column the years, months or days from the first to the last value, both counted. For other columns ask how many different values there are. Two columns: multiply.
 
 ```sql
 SELECT MIN(<PARTITION_COLUMN>), MAX(<PARTITION_COLUMN>) FROM <SCHEMA>.<TABLE>;   -- full scan without an index on the column
 ```
 
-`wide`: the columns with more than 5,000 different values, `texts`: those of them that are text or UUID, `nulls`: the
-average share of NULL in the `wide` columns. An empty result means no statistics: let the user write them, or leave all out.
+`wide`: the columns with more than 5,000 different values, `texts`: those of them that are text or UUID, `nulls`: the average share of NULL in the `wide` columns. An empty result means no statistics: let the user write them, or leave all out.
 
 ```sql
 -- Postgres, reads the statistics that ANALYZE writes
@@ -190,19 +159,11 @@ SELECT COUNT(*), COUNT(DISTINCT <COLUMN_1>), COUNT(<COLUMN_1>), COUNT(DISTINCT <
 FROM (SELECT <COLUMNS> FROM <TABLE> LIMIT 1000000) t;
 ```
 
-Column names not known: let the user save 1,000 random rows as a .csv with a header, `sample=<FILE>` counts them. MySQL:
-`SELECT * FROM <TABLE> WHERE RAND() * <ROWS_OF_THE_TABLE> < 1000`, a full scan; SQL Server in its own words. Not the
-first 1,000 rows: with many lines per order, which stand together there, its columns would not count. Do not give a query that
-builds the one above: MySQL cuts its text at 1,024 characters and loses columns. Give the file to the script and do not
-print it, it can hold personal data.
+Column names not known: let the user save 1,000 random rows as a .csv with a header, `sample=<FILE>` counts them. MySQL: `SELECT * FROM <TABLE> WHERE RAND() * <ROWS_OF_THE_TABLE> < 1000`, a full scan; SQL Server in its own words. Not the first 1,000 rows: with many lines per order, which stand together there, its columns would not count. Do not give a query that builds the one above: MySQL cuts its text at 1,024 characters and loses columns. Give the file to the script and do not print it, it can hold personal data.
 
 MongoDB, Kafka and S3 with normalization on: `sample=<FILE>` with 1,000 rows counts them. Without it `cols=2` is enough.
 
-`chunk_partitions`, only for a backfill: a thread reads 2 GB of the table in one piece, and a table that grows with time
-holds only a few days or months in them. The Postgres query counts them for the `<THREADS>` pieces that hold the most, as
-`794/203`: give the script exactly that. A single number stands for all pieces. `<PARTITION_VALUE>` is what the partition
-regex makes of a row, for example `date_trunc('day', created_at)`. For two columns it is
-`(date_trunc('day', created_at), region)` in Postgres, `CONCAT(DATE(created_at), '|', region)` elsewhere.
+`chunk_partitions`, only for a backfill: a thread reads 2 GB of the table in one piece, and a table that grows with time holds only a few days or months in them. The Postgres query counts them for the `<THREADS>` pieces that hold the most, as `794/203`: give the script exactly that. A single number stands for all pieces. `<PARTITION_VALUE>` is what the partition regex makes of a row, for example `date_trunc('day', created_at)`. For two columns it is `(date_trunc('day', created_at), region)` in Postgres, `CONCAT(DATE(created_at), '|', region)` elsewhere.
 
 ```sql
 -- Postgres, reads about 0.5 GB of the table, or 1% of one over 50 GB. A value found once stands for one that the sample missed.
@@ -222,5 +183,4 @@ FROM (SELECT <PARTITION_COLUMNS> FROM <TABLE> ORDER BY <KEY_COLUMNS> LIMIT <ROWS
 
 - SQL Server and DB2: write the key columns in alphabetical order. OLake cuts its chunks that way.
 - MongoDB is read by `_id` and S3 by file name: count the values in the first `<ROWS>` rows in that order.
-- Oracle, a table without a primary key (except in Postgres), or not sure: leave it out and say that the limit is for rows
-  in any order.
+- Oracle, a table without a primary key (except in Postgres), or not sure: leave it out and say that the limit is for rows in any order.

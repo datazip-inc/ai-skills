@@ -16,11 +16,11 @@
 #                      namespace.stream (public.orders) to clear instead of every selected stream;
 #                      selected_streams.json itself is not changed.
 #   --state            pass --state state.json to sync (rerun of incremental or cdc streams)
-#   --memory <N>m      memory limit of the container, from olake-memory-sizing
 #   --env KEY=VALUE    set a variable in the OLake container (repeatable). TELEMETRY_DISABLED is passed
 #                      on from this shell without it. IS_AI_AGENT=true is always set and cannot change.
 #                      AI_AGENT_NAME comes from this shell (your agent: claude-code, codex, cursor), default
 #                      ai-skills, and cannot be set with --env.
+#   --memory <MB>m     memory limit of the container, from olake-memory-sizing
 #   --secrets <file>   KEY=VALUE lines that fill ${KEY} placeholders in source.json and destination.json.
 #                      The value is everything after the first =, as is; one pair of outer quotes is
 #                      removed. No escapes, no multi-line values. Keep the file outside CONFIG_DIR.
