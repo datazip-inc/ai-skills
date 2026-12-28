@@ -18,10 +18,10 @@ Repeat --stream for every selected table. Only rows and avg (or sample) are requ
                pieces that hold the most, as 794/203 (partitions)
   ratio        compressed size / source size in the destination (0.5; Iceberg legacy writer: 0.2 or 0.5, whichever needs more)
   sync_mode    full_refresh, incremental, cdc or strict_cdc (full_refresh; strict_cdc for kafka)
-  state        yes when an earlier run finished the full load of this table (no)
+  state        yes when an earlier run finished the backfill of this table (no)
   primary_key  SQL Server: no when the table has none (yes)
   preserve_toast_values  Postgres CDC: yes when source.json sets it (no)
-  changes      rows changed since the last run, unless sync_mode is full_refresh (1% of rows; all rows for kafka)
+  changes      changed rows that one run reads, unless sync_mode is full_refresh (1% of rows; all rows for kafka)
   update_type  eq, pos, dv, or append (eq; append for kafka and s3)
   topic_partitions  Kafka: partitions of the topic, which limit how many threads read it (--threads)
   row_group    S3: rows in the largest row group of the Parquet files (0)
@@ -138,8 +138,8 @@ def parse_stream(text, source):
         raise ValueError("chunk_partitions needs partitions, the number in the whole table")
     if s.get("nulls", 0) >= 1:
         raise ValueError("nulls is a share from 0 to below 1")
-    s["full_load"] = s["sync_mode"] == "full_refresh" or not s["state"] and s["sync_mode"] != "strict_cdc"
-    if s["full_load"] and "stored" not in s and (s["avg"] > STORED_NEEDED.get(source, math.inf) or source == "s3" and "row_group" in s):
+    s["backfill"] = s["sync_mode"] == "full_refresh" or not s["state"] and s["sync_mode"] != "strict_cdc"
+    if s["backfill"] and "stored" not in s and (s["avg"] > STORED_NEEDED.get(source, math.inf) or source == "s3" and "row_group" in s):
         raise ValueError("add stored=<bytes per row on disk> (oracle and db2: without LOB columns), OLake cuts chunks by it; not known: "
                          "200 for oracle and db2, else avg / 4")
     s["given"] = set(s)
@@ -168,19 +168,19 @@ def not_measured(source, kind, threads, s):
     many_values = partitioned and kind != "parquet" and s["cols"] > 5  # normalization off: 2 columns and those of OLake
     decides = {"wide": many_values, "texts": many_values, "row_group": source == "s3",
                # nobody can count them in Oracle, and a table of one chunk has them all in it
-               "chunk_partitions": partitioned and s["full_load"] and source != "oracle" and chunk_rows(source, s) < s["rows"],
+               "chunk_partitions": partitioned and s["backfill"] and source != "oracle" and chunk_rows(source, s) < s["rows"],
                "topic_partitions": source == "kafka" and threads > 1}
     return [key for key, matters in decides.items() if matters and key not in s["given"]]
 
 
 def chunk_rows(source, s):
-    """Rows of one full-load chunk: about 2 GB as the source stores them. MongoDB: up to 4 GB of documents. S3: at least one file."""
+    """Rows of one backfill chunk: about 2 GB as the source stores them. MongoDB: up to 4 GB of documents. S3: at least one file."""
     size = PROFILE["chunk_mb"] * MB
     return min(s["rows"], max(1, size / s["stored"], 2 * size / s["avg"] if source == "mongodb" else 0, s["file_rows"]))
 
 
 def chunk_partitions(s, rows):
-    """Partition values in every full-load chunk, the most first: all of them, or as measured, but the first no less than its
+    """Partition values in every backfill chunk, the most first: all of them, or as measured, but the first no less than its
     share of the table. Chunks that were not given hold no more than the last one that was."""
     most, *others = s.get("chunk_partitions", [s["partitions"]])
     counts = [max(most, s["partitions"] * rows / s["rows"]), *others]
@@ -337,7 +337,7 @@ def estimate(source, kind, threads, streams):
     # pos and dv open a row index for every table when the sync starts
     indexes = sum(0.2 * GB if source == "kafka" else min(90 * s["rows"], 0.2 * GB)
                   for s in streams if kind != "parquet" and s["update_type"] in ("pos", "dv"))
-    if source == "kafka":  # no full load: every reader has 150 MB of fetch buffers and keeps a writer open for every topic
+    if source == "kafka":  # no backfill: every reader has 150 MB of fetch buffers and keeps a writer open for every topic
         writers = [w for s in streams for w in of_one_topic(s)]
         closing = threads * min(threads, len(streams))  # at the end every reader closes up to max_threads writers at once
         return {"topic read": need(kind, writers, closing if kind == "arrow" else threads, indexes + 0.15 * GB * threads)}
@@ -350,25 +350,25 @@ def estimate(source, kind, threads, streams):
     for s in streams:
         one_cdc_thread = source in ONE_WRITER_PER_STREAM and "cdc" in s["sync_mode"]
         writers = []
-        if s["full_load"]:
+        if s["backfill"]:
             rows = chunk_rows(source, s)
             writers += of_one_table([open_writer({**s, "partitions": count}, rows) for count in chunk_partitions(s, rows)[:threads]])
         if s["sync_mode"] != "full_refresh":
             (shared if one_cdc_thread else writers).append(open_writer(s, s["changes"], True))
         in_turn += writers
-        if not one_cdc_thread:  # CDC starts when the full loads of its tables are done
+        if not one_cdc_thread:  # CDC starts when the backfills of its tables are done
             beside_cdc += writers
     phases = {}
     # To cut the chunks of a table without a primary key OLake lists all its pages of 8 KB: 8 bytes each, twice whenever the list
     # grows. It does so for all tables at the same moment, and beside the chunks of those that are ready.
-    page_lists = sum(8 * s["rows"] * s["stored"] / 8192 for s in streams if source == "mssql" and s["full_load"] and not s["primary_key"])
+    page_lists = sum(8 * s["rows"] * s["stored"] / 8192 for s in streams if source == "mssql" and s["backfill"] and not s["primary_key"])
     if page_lists:
         phases["chunk planning"] = need("parquet", [(page_lists, 0, 0, 0, 0, 2 * page_lists)], 1)
     if in_turn:
         # Without partitions an arrow file closes at 512 MB, and threads get there at different moments: 4 threads held 2.8 times one.
         overlap = 0.8 if kind == "arrow" and all(s["partitions"] == 1 and s["sync_mode"] == "full_refresh" for s in streams) else 1
         beside = indexes + (page_lists if len(streams) > 1 else 0)
-        phases["full load" if any(s["full_load"] for s in streams) else "change read"] = need(kind, largest(in_turn, threads), threads, beside, overlap)
+        phases["backfill" if any(s["backfill"] for s in streams) else "change read"] = need(kind, largest(in_turn, threads), threads, beside, overlap)
     if shared:
         queue = binlog_queue([s for s in streams if "cdc" in s["sync_mode"]]) if source == "mysql" else 0
         # Java reads the old values of unchanged large columns from four files at the same moment
@@ -392,6 +392,15 @@ def shrunk(streams):
     return [s if "ratio" in s["given"] else {**s, "ratio": 0.2} for s in streams]
 
 
+def parts(source, kind, threads, streams):
+    """What the backfills and the changes of a sync need when each is alone: two results of limit(). None when it has only one of them."""
+    reads = [{**s, "backfill": False} for s in streams if s["sync_mode"] != "full_refresh"]
+    if source == "kafka" or not reads or not any(s["backfill"] for s in streams):
+        return None
+    backfills = [{**s, "changes": 1, "preserve_toast_values": False} for s in streams]
+    return limit(source, kind, threads, backfills), limit(source, kind, threads, reads)
+
+
 def limit(source, kind, threads, streams):
     """(limit in GB, phase that needs it, result of need()) for the worst case: the rows of a chunk in 1, 2, 4 ... or all
     partitions of a table, and all threads on one table or on the largest of all tables."""
@@ -410,6 +419,7 @@ def limit(source, kind, threads, streams):
     worst = [max(tables, key=lambda table: worst_phase([table])[1]["limit"]) for tables in zip(*spreads)]
     phases = [phase for tables in [*spreads, worst] for phase in estimate(source, kind, threads, tables).items()]
     name, result = max(phases, key=size)
+    result = {**result, **max(({part: phase[part] for part in ("go", "java")} for _, phase in phases), key=lambda peak: peak["go"] + peak["java"])}
     result.update({part: max(phase[part] for _, phase in phases) for part in ("go_cap", "heap_cap", "off_heap")})
     result = {part: value * PROFILE["growth"] for part, value in result.items()}
     result["capped"] = 1.05 * (result["go_cap"] + 1.045 * result["heap_cap"] + result["off_heap"])
@@ -552,10 +562,24 @@ def main():
     safe, name, peak = on({**sizes, "growth": sizes.get("growth", 1) * unseen})  # the last one: all below is for these sizes
     print(f"memory limit: {safe:g} GB with {args.threads} thread(s) (docker run --memory={safe * 1000:.0f}m, Kubernetes {safe * 1000:.0f}M)")
     capped = with_caps(peak)
+
+    def caps(result):
+        java = f" -e JAVA_TOOL_OPTIONS=-Xmx{result['heap_cap'] / MB:.0f}m" if result["heap_cap"] else ""
+        size = in_steps(result["capped"], 1)
+        return f"{size:g} GB (docker run --memory={size * 1000:.0f}m -e GOMEMLIMIT={result['go_cap'] / MB:.0f}MiB{java})"
+
     if in_steps(peak["capped"], 1) <= safe:  # else the caps need more than the limit without them
-        java = f" -e JAVA_TOOL_OPTIONS=-Xmx{peak['heap_cap'] / MB:.0f}m" if peak["heap_cap"] else ""
-        print(f"with caps: {capped:g} GB (docker run --memory={capped * 1000:.0f}m -e GOMEMLIMIT={peak['go_cap'] / MB:.0f}MiB{java})")
-    print(f"expected peak without caps: {(peak['go'] + peak['java']) / GB:.1f} GB in the {name}: Go {peak['go'] / GB:.1f}, Java {peak['java'] / GB:.1f}")
+        print(f"with caps: {caps(peak)}")
+    print(f"expected peak without caps: {(peak['go'] + peak['java']) / GB:.1f} GB: Go {peak['go'] / GB:.1f}, Java {peak['java'] / GB:.1f}")
+    reads = [s for s in streams if s["sync_mode"] != "full_refresh" and args.source != "kafka"]
+    alone = parts(args.source, kind, args.threads, streams)
+    if alone:
+        room = "; the limit is higher, for a table that reads its changes while the backfill of another one still runs" if max(part[0] for part in alone) < safe else ""
+        print(f"each part alone, without caps: backfill {alone[0][0]:g} GB, then {sum(s['changes'] for s in reads):,.0f} changes {alone[1][0]:g} GB{room}")
+    guessed = [s for s in reads if "changes" not in s["given"]]
+    if guessed:
+        more = {n: limit(args.source, kind, args.threads, [{**s, "changes": n * s["changes"]} if s in guessed else s for s in streams]) for n in (3, 10)}
+        print("if more rows change: " + ", ".join(f"{value:g} GB ({with_caps(result):g} with caps) for {n} times as many" for n, (value, _, result) in more.items()))
     print(f"for OLake {release}")
     if args.release == "latest":  # nobody said which release runs
         most = max(tested, key=lambda tag: tested[tag][0])
@@ -570,16 +594,20 @@ def main():
         print("estimates: " + ", ".join(f"{value:g} GB ({with_caps(result):g} with caps) {label}" for label, (value, _, result) in table.items()))
     unknown = [s for s in streams if not_measured(args.source, kind, args.threads, s)]
     # Limits up to 12 GB were at most 5 GB above the peak of a sync, larger ones up to 64 GB (with caps 23 GB): tables rarely need
-    # their most at the same moment. One of 5 GB or less cannot be far off. A test only repeats full loads and Kafka syncs.
-    if (safe > 12 or (unsure or unknown) and safe > 5) and (args.source == "kafka" or all(s["full_load"] for s in streams)):
+    # their most at the same moment. One of 5 GB or less cannot be far off. A test only repeats backfills and Kafka syncs: none when
+    # the changes need more. Else what they need comes on top, because a table can read them beside the backfill of another.
+    if (safe > 12 or (unsure or unknown) and safe > 5) and (args.source == "kafka" or all(s["backfill"] for s in streams)) and (
+            not alone or alone[0][0] > alone[1][0]):
         least, most = minutes_to_test(args.source, args.threads, streams)
         note = f", --max-minutes={most} lets it run that long" if most > 60 else ""
-        print(f"test: scripts/measure_sync.py measures it in about {least} to {most} minutes{note}")
+        add = f"; it reads no changes: add {alone[1][0]:g} GB for them, with caps {caps(alone[1][2])}" if alone else ""
+        print(f"test: scripts/measure_sync.py measures it in about {least} to {most} minutes{note}{add}")
     for s in streams:
-        changes = "" if s["sync_mode"] == "full_refresh" else f", {s['changes']:,.0f} changes"
+        changes = "" if s["sync_mode"] == "full_refresh" else f", {s['changes']:,.0f} changes{' (a guess: 1% of the rows)' if s in guessed else ''}"
         rows = chunk_rows(args.source, s)
         counts = "/".join(dict.fromkeys(f"{count:,.0f}" for count in chunk_partitions(s, rows)[:args.threads]))
-        chunk = f", {counts} in a chunk of {rows:,.0f} rows" if s["full_load"] and s["partitions"] > 1 else ""
+        counts = f", {counts} in a chunk" if s["partitions"] > 1 else ""
+        chunk = f"{counts}, about {math.ceil(s['rows'] / rows):,} chunk(s) of up to {rows:,.0f} rows" if s["backfill"] else ""
         # the need of a Parquet destination does not depend on these
         values = "" if kind == "parquet" else f" ({s['wide'] - 1:.0f} with many values, {s['texts']:.0f} of them text)"
         update_type = "" if kind == "parquet" else f", {s['update_type']}"
@@ -587,14 +615,14 @@ def main():
         print(f"read: {s['name']} {s['sync_mode']}{' with state' if s['state'] else ''}, {s['rows']:,.0f} rows of {s['avg']:,.0f} bytes "
               f"(largest {s['max']:,.0f}, stored {s['stored']:,.0f}, ratio {ratio}), {s['cols'] - 3:.0f} columns{values}, "
               f"{s['partitions']:,.0f} partitions in the destination{chunk}{changes}{update_type}")
-    options = {f"{n} thread(s)": limit(args.source, kind, n, streams) for n in {max(1, args.threads // 2), 1}}
+    options = {f"{n} thread(s)": limit(args.source, kind, n, streams) for n in {max(1, args.threads // 2), 1} if safe > 12}
     options["ratio measured, at best"] = limit(args.source, kind, args.threads, shrunk(streams))
     if args.source != "oracle":  # nobody can count them there
         options["chunk_partitions measured, at best"] = limit(args.source, kind, args.threads, [{"chunk_partitions": [1], **s} for s in streams])
     if not any(s["state"] and s["sync_mode"] != "full_refresh" for s in streams):
-        # a table that already holds data needs clear-destination and a new full load for these
+        # a table that already holds data needs clear-destination and a new backfill for these
         note = "" if all(s["sync_mode"] == "full_refresh" for s in streams) else " (only before the very first run)"
-        options["no partitions" + note] = limit(args.source, kind, args.threads, [{**s, "partitions": 1} for s in streams])
+        options["no partitions, ever" + note] = limit(args.source, kind, args.threads, [{**s, "partitions": 1} for s in streams])
         if kind == "parquet":
             for other in ("legacy", "arrow"):
                 options[f"Iceberg {other} writer{note}"] = limit(args.source, other, args.threads, streams)

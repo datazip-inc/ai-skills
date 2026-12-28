@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Measure what a full load, or a Kafka sync, needs and print a limit from it. Needs Docker and Python 3.9 or newer.
+"""Measure what a backfill, or a Kafka sync, needs and print a limit from it. Needs Docker and Python 3.9 or newer.
 
   python3 measure_sync.py --config <CONFIG_DIR> --source postgres --release v1.4.0 \\
       --docker-options="--memory=28000m -e GOMEMLIMIT=1175MiB -e JAVA_TOOL_OPTIONS=-Xmx22049m"
 
-It runs the selected tables of CONFIG_DIR once more as a full load into tables of their own, named <table>_olake_memory_test,
+It runs the selected tables of CONFIG_DIR once more as `full_refresh` into tables of their own, named <table>_olake_memory_test,
 until every table had all threads on it at one moment, or to the end, and drops these tables. A table is read from its first
 rows: with --whole nothing is left out, for tables whose newer rows are larger or spread over more partitions. Kafka topics are
 read from their first message to the last one of now, in a new consumer group and into <table>_memtest_<TIME>_olake_memory_test.
@@ -52,7 +52,7 @@ def test_configs(config, folder, secrets, kafka):
     source, destination = (fill(read_config(config / name), secrets, missing) for name in ("source.json", "destination.json"))
     if missing:
         sys.exit(f"set {', '.join(sorted(missing))} in the environment or in the --secrets file")
-    source.pop("update_method", None)  # a full load needs no replication slot or binlog, and must not move one
+    source.pop("update_method", None)  # full_refresh needs no replication slot or binlog, and must not move one
     # A Kafka table belongs to the consumer group that wrote it, and the group goes on where it ended: both are new for every test
     own = f"_memtest_{int(time.time())}" if kafka else ""
     if source.get("consumer_group_id"):  # OLake removes all members of its group at the start: never the group of the real job

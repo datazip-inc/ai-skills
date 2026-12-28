@@ -28,7 +28,7 @@ had no limit in bytes, and before v0.8.0 every chunk started a Java process of i
 
 - A writer thread collects `batch_rows` rows or `batch_mb` MB, whichever comes first, and holds one batch filling and one
   being written.
-- A full load is cut into chunks of about `chunk_mb` MB as the source stores the rows, and one thread works on one chunk.
+- A backfill is cut into chunks of about `chunk_mb` MB as the source stores the rows, and one thread works on one chunk.
   Compressed data and LOBs that the source does not count make the rows of a chunk much larger. A MongoDB chunk has up to
   twice as many MB of documents.
 - A data file is closed at `arrow_file_mb` or `parquet_file_mb` MB. The arrow writer checks that after each batch, so a
@@ -58,18 +58,19 @@ What follows from it:
   writer closes, and a table closes one writer at a time.
 - A Kafka partition is read by one thread. A topic has no more writers than partitions, and those can all fill a file.
 - Rows over 100 KB are the worst case of Parquet. The legacy writer needs the least for both.
-- Threads multiply everything above. Only a full load with the arrow writer and no partitions counts 0.8 for each further
+- Threads multiply everything above. Only a backfill with the arrow writer and no partitions counts 0.8 for each further
   thread: its files close at `arrow_file_mb`, and threads get there at different moments.
 - More rows change nothing once every thread has a full chunk. The exceptions are
   Kafka and CDC to Parquet, where the smallest and largest values add up over the whole run, and changed rows.
 
 ## Changed rows (CDC and incremental)
 
-OLake remembers every changed key until the commit at the end of the run: 260 bytes in Java for `eq` with the legacy
-writer, 140 bytes in Go otherwise. With `pos` and `dv` the rows of a full load are remembered too, per chunk, and every
-table keeps a row index open for the whole sync, up to 200 MB. Append mode remembers nothing.
+OLake remembers every changed key until the commit at the end of the run: 260 bytes in Java for `eq` with the legacy writer
+(up to 420 when the files are not in S3: each key can then hold a copy of the file path), 140 bytes in Go otherwise. A key
+that changes again is there once, in each partition. With `pos` and `dv` the rows of a backfill are remembered too, per
+chunk, and every table keeps a row index open for the whole sync, up to 200 MB. Append mode remembers nothing.
 
-A full load and incremental runs use at most `max_threads` writers. Postgres and MySQL CDC read all their tables on one
+A backfill and incremental runs use at most `max_threads` writers. Postgres and MySQL CDC read all their tables on one
 thread and keep a writer open for each, so those tables add up; tables with another sync mode run beside it on the
 other threads. Kafka readers each keep one writer per topic.
 
@@ -98,5 +99,5 @@ Most readers hold one or two rows. The exceptions:
   beside the heaps. `-Xmx` replaces the 75% of OLake's own start command. Go goes over its cap when the live data does not
   fit, Java ends with `OutOfMemoryError`: both mean that the estimate was too low, as without caps.
 - Partitions: nobody knows how the rows of a chunk spread over them, so the script takes the largest need of a chunk in
-  1, 2, 4 ... or all partitions. `chunk_partitions` is the end of that list for a full load, one for every chunk when more
+  1, 2, 4 ... or all partitions. `chunk_partitions` is the end of that list for a backfill, one for every chunk when more
   than one is given; changes can always hit all.

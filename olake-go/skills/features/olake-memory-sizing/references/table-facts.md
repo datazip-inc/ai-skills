@@ -49,8 +49,7 @@ FROM information_schema.TABLES t WHERE TABLE_SCHEMA = '<DATABASE>' AND TABLE_NAM
 SELECT MAX(LENGTH(<BIG_COLUMN>)) AS max, SUM(LENGTH(<BIG_COLUMN>) > 1000000) AS big FROM <TABLE>;   -- full scan
 ```
 
-`TABLE_ROWS` is an estimate that was up to 19% too low in tests. Take the number as it is from the user, and give the
-script 30% more `rows`.
+`TABLE_ROWS` was up to 19% too low in tests. When rows x `avg` is below 2 GB x `--threads`, give the script 30% more `rows`.
 
 ## MongoDB
 
@@ -146,11 +145,6 @@ expire.
   `parquet` block in `source.json` without `streaming_enabled: true` reads whole files into memory: give the rows of the
   largest file.
 
-## Changes per run (CDC and incremental)
-
-Ask how many rows change between two syncs. For a sync that has not run for a while, count everything since the last
-run: the first run after a pause decides the memory.
-
 ## Partitioned tables
 
 Give the user the queries for everything in the `not measured:` line together. The `chunk_partitions` query reads about
@@ -204,7 +198,7 @@ print it, it can hold personal data.
 
 MongoDB, Kafka and S3 with normalization on: `sample=<FILE>` with 1,000 rows counts them. Without it `cols=2` is enough.
 
-`chunk_partitions`, only for a full load: a thread reads 2 GB of the table in one piece, and a table that grows with time
+`chunk_partitions`, only for a backfill: a thread reads 2 GB of the table in one piece, and a table that grows with time
 holds only a few days or months in them. The Postgres query counts them for the `<THREADS>` pieces that hold the most, as
 `794/203`: give the script exactly that. A single number stands for all pieces. `<PARTITION_VALUE>` is what the partition
 regex makes of a row, for example `date_trunc('day', created_at)`. For two columns it is

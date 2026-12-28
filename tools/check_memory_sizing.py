@@ -241,9 +241,14 @@ LATER_RELEASES = [
 # arguments of estimate_memory.py, lines of its answer that have to be there, and that must not: on a tested release a test is only
 # offered for a large limit, and never for a sync that only reads changes
 OLDER = "an older release needs more"
+CHANGES = ("each part alone, without caps", "if more rows change")
 ANSWERS = [("--release=v99.0.0 --arrow --threads=4 --stream=rows=120M,avg=850,partitions=36",
             {"memory limit", "with caps", "expected peak without caps", "estimates", "test", "read", "lower with", "not measured"}, {OLDER}),
-           ("--release=v1.3.2 --stream=rows=1M,avg=100", {"memory limit", "with caps", "read"}, {"estimates", "test", "not measured", OLDER}),
+           ("--release=v1.3.2 --stream=rows=1M,avg=100", {"memory limit", "with caps", "read"}, {"estimates", "test", "not measured", *CHANGES, OLDER}),
+           # a test reads no changes: none when they need the most
+           ("--release=v1.3.2 --threads=4 --stream=rows=1B,avg=1000,partitions=365,sync_mode=cdc,changes=200K", {"test", CHANGES[0]}, {"estimates", CHANGES[1]}),
+           ("--release=v1.3.2 --threads=4 --stream=rows=1B,avg=1000,sync_mode=cdc,changes=30M", {CHANGES[0]}, {"test", CHANGES[1]}),
+           ("--release=v1.3.2 --threads=4 --stream=rows=1B,avg=1000,sync_mode=cdc,state=yes --stream=rows=1B,avg=1000,partitions=365", {*CHANGES}, {"test"}),
            ("--release=v1.3.2 --arrow --threads=4 --stream=rows=120M,avg=850", {"memory limit", "test"}, {"estimates", OLDER}),
            (f"--release=v1.3.2 --arrow --stream={LOG_8K},sync_mode=cdc,state=yes,changes=1M", {"memory limit"}, {"test"}),
            ("--arrow --stream=" + ROW_100K, {"memory limit", OLDER}, {"estimates"})]
@@ -375,6 +380,10 @@ def check_answer():
         printed = dict(line.split(": ", 1) for line in out.getvalue().splitlines() if ": " in line)
         if want - printed.keys() or unwanted & printed.keys():
             yield f"{arguments}: {want - printed.keys()} not printed, {unwanted & printed.keys()} printed"
+        elif CHANGES[0] in printed and arguments.count("--stream") == 1 and max(map(float, re.findall(r"([\d.]+) GB", printed[CHANGES[0]]))) != float(printed["memory limit"].split()[0]):
+            yield f"{arguments}: the larger part is not the limit: {printed}"
+        elif {CHANGES[0], "test"} <= printed.keys() and f"add {printed[CHANGES[0]].split()[-2]} GB" not in printed["test"]:
+            yield f"{arguments}: the test does not say what the changes need: {printed}"
         elif "estimates" in printed:
             estimates = [float(text.split()[-1]) for text in printed["estimates"].split(" GB")[:-1]]
             if not 1.2 * estimates[0] <= estimates[-1] == float(printed["memory limit"].split()[0]):
