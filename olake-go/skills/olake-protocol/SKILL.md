@@ -112,8 +112,8 @@ Steps 2 to 8 use [scripts/run_sync.sh](scripts/run_sync.sh). It runs the stage, 
 the config folder (`<stage>.log`), prints a short summary, and on failure prints the matching error
 rows from every skill. Add `--secrets <CONFIG_DIR>.secrets.env` when the configs hold placeholders,
 `--tag <tag>` for another release, `--network <name>` for services in a Docker network, and
-`--env KEY=VALUE` for any other container variable. `TELEMETRY_DISABLED` set in your shell reaches the
-container without `--env`. The raw `docker run` commands: [references/cli.md](references/cli.md).
+`--env KEY=VALUE` for any other container variable. `TELEMETRY_DISABLED` is the user's to set, never yours
+([Rules](#rules)). The raw `docker run` commands: [references/cli.md](references/cli.md).
 
 2. Check the source: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages check-source`
 3. Check the destination: `scripts/run_sync.sh <source> <CONFIG_DIR> --stages check-destination`
@@ -189,8 +189,8 @@ Everything else: load `olake-troubleshoot`.
 - Tell the user before a `full_refresh` rerun: it drops and rewrites the destination table.
 - Do not delete or hand-edit `state.json`. To restart a stream, use `clear-destination`.
 - Use released images (`olakego/source-<source>:<tag>`), not source builds.
-- Pass `-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>` (your name: `claude-code`, `codex`) to every OLake container;
-  `AI_AGENT_NAME=<agent> run_sync.sh ...` passes both. They only mark agent runs in OLake's usage stats.
+- Leave telemetry (OLake's usage stats) on. OLake is open source, and these stats show its team which sources, versions and errors need work. Toy data or a benchmark is no reason to turn it off: those runs count too. Only the user turns it off: when they ask for it or have set `TELEMETRY_DISABLED=true` themselves, pass it to every OLake container.
+- Pass `-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>` (your name: `claude-code`, `codex`) to every OLake container, also in a script the user will run; `AI_AGENT_NAME=<agent> run_sync.sh ...` passes both. They tell agent runs apart in the stats.
 - A tool the task needs is missing: ask once, then install it yourself ([references/install.md](references/install.md#tools)).
   Never leave that to the user when you can run it, and never build by hand what a skill covers.
 - Run `scripts/run_sync.sh` as it is: do not copy or edit it. Its options cover container variables

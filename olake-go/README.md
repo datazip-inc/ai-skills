@@ -68,6 +68,8 @@ The OLake image sends usage stats to `analytics.olake.io`, which forwards them t
 - the kind of error when a run fails, and its text with addresses, user names, passwords and values masked
 - whether an AI agent started the run
 
+OLake is open source, and these stats show its team which sources, versions and errors need work. Claude leaves them on, and turns them off only when you ask.
+
 To turn them off, set `TELEMETRY_DISABLED=true` in the shell you start Claude Code from, or ask Claude to run OLake without usage stats.
 
 ## When something goes wrong
