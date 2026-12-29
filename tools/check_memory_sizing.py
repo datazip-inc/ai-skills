@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check the limits of olake-memory-sizing against measured syncs: above the container limit a sync was killed at or the
-peak it had when it finished, and at most 2.5 times the smallest limit it finished in. Add a row for every sync that is
+peak it had when it finished, and at most 2.5 times a limit it finished in. Add a row for every sync that is
 killed at its estimate. Then what the scripts make of a release nobody measured, and of the configs and the log of a test sync."""
 import argparse
 import contextlib
@@ -39,7 +39,7 @@ ADVERTS = "rows=2.3M,avg=547,max=980,cols=22,wide=10.7/9.6,texts=4.1,partitions=
 CELLS = "rows=9M,avg=431,max=458,cols=20,partitions=330,at_once=30,topic_partitions=8"
 BINS = "rows=26M,avg=116,max=365,cols=25,wide=9.1/6.8,texts=1.7,nulls=0.18,partitions=5,at_once=1,update_type="
 PROFILE = dict(em.PROFILE)
-RELEASE_SIZES = {**em.TESTED, "before v1.3.2": {"check_rows": 100}}  # a build with batches of 64 MB that still looked every 100 rows
+RELEASE_SIZES = {**em.TESTED, "before v1.3.2": {"check_rows": 100}}  # a build between two releases: batches of 64 MB, and a look every 100 rows
 # source, writer, threads, streams, GB it needs (killed at, or its peak), GB it finished in (None: not measured), release
 RUNS = [
     ("postgres", "legacy", 4, [ROW_1K], 4.75, 5.5, "before v1.3.2"),
@@ -268,7 +268,7 @@ REJECTED = ["rows=-1,avg=100", "rows=0,avg=100", "rows=1,200,000,avg=100", "avg=
 NUMBERS = [("rows", "2B", 2e9), ("rows", "120M", 120e6), ("avg", "850B", 850), ("max", "20KB", 20e3)]
 
 # What the script reads of a release, as v1.3.2 has it, and what load_profile() makes of a later one that differs from it: writer,
-# {text in its code: what it is there now}, {changed file: (lines, patch)}, (growth, room for what is not seen, offer a test), sizes
+# {text in its code: what it is there now}, {changed file: (lines, patch)}, (growth, room for what nobody could judge), sizes
 CODE = {"protocol/root.go": '"destination-buffer-size", "", 10000, "', "constants/constants.go": "EffectiveParquetSize = SizeFromEnv(A, int64(256)*1024*1024*int64(8))\n"
         "MaxDestinationBatchBytes = SizeFromEnv(B, int64(64)*1024*1024) // 64 MB", "destination/parquet/config.go": "defaultMaxFileSizeMB     = 512\n",
         "destination/iceberg/arrow-writer/utils.go": "targetDataFileSize   = constants.SizeFromEnv(constants.C, int64(512*1024*1024))  // 512 MB",
@@ -276,28 +276,37 @@ CODE = {"protocol/root.go": '"destination-buffer-size", "", 10000, "', "constant
         em.MEMORY_TESTS[0]: '"legacy_normal_cdc": {BackfillMemoryLimitMiB: 2000, BackfillGoMiB: 450}, "legacy_toast_cdc": {BackfillGoMiB: 950}, "arrow_normal_cdc": {BackfillGoMiB: 1300}',
         em.TEST_SIZES: 'maxThreads   = 2\n"OLAKE_TEST_ICEBERG_FILE_MB":       32,'}
 GO, ARROW, POM = "drivers/abstract/cdc.go", "destination/iceberg/arrow-writer/writer.go", em.ICEBERG_JAVA.replace("src/main/", "pom.xml")
-NOT_CHECKED = (1, 1.25, True)
+NOT_CHECKED = (1, 1.25)
 LATER_RELEASES = [
-    ("legacy", {}, {}, (1, 1, False), {}),
-    # 20 lines that count, and many of a test, another source and the other writer
-    ("legacy", {}, {GO: (20, "+\tx := y"), "drivers/abstract/cdc_test.go": (900, "+ 4096"), "drivers/kafka/main.go": (900, "+ 4096"), ARROW: (900, "+ 4096")}, (1, 1.2, False), {}),
-    ("legacy", {}, {GO: (21, "+\tx := y")}, (1, 1.2, True), {}),
-    ("legacy", {}, {GO: (2, "@@ -8 +8 @@\n-\tx := y\n+\tx := make(chan int, 64)")}, (1, 1.2, True), {}),
-    ("arrow", {}, {ARROW: (1, "+\tx := 4096")}, (1, 1.2, True), {}),
-    ("legacy", {}, {POM: (2, "+<iceberg.version>1.9</iceberg.version>"), "go.mod": (9, "+github.com/x/y v1.22")}, (1, 1.2, False), {}),
+    ("legacy", {}, {}, (1, 1), {}),
+    # code this sync does not run: of a test, another source and the other writer
+    ("legacy", {}, {"drivers/abstract/cdc_test.go": (1, "+\tx := y"), "drivers/kafka/main.go": (1, "+\tx := y"), ARROW: (1, "+\tx := y")}, (1, 1), {}),
+    ("arrow", {}, {ARROW: (1, "+\tx := y")}, NOT_CHECKED, {}),
+    ("legacy", {}, {"go.mod": (9, "+github.com/x/y v1.22")}, (1, 1), {}),
+    ("legacy", {}, {POM: (2, "+<iceberg.version>1.9</iceberg.version>")}, NOT_CHECKED, {}),
+    # more than anybody reads, and a change GitHub does not show
+    ("legacy", {}, {GO: (900, "+\tx := y\n" * 900)}, NOT_CHECKED, {}),
+    ("legacy", {}, {GO: (9000, "")}, NOT_CHECKED, {}),
     # its memory tests allow more, or less
-    ("legacy", {"2000": "3000"}, {}, (1.5, 1, True), {}),
-    ("parquet", {"2000": "3000"}, {}, (1.5, 1, True), {}),
-    ("arrow", {"2000": "3000", "1300": "1000"}, {}, (1, 1, False), {}),
-    ("legacy", {"950": "1900"}, {}, (2, 1, True), {}),
-    ("legacy", {"950": "1900", "int64(64)": "int64(128)"}, {}, (1, 1, False), {"batch_mb": 128}),  # the toast rows fill the larger batch
+    ("legacy", {"2000": "3000"}, {}, (1.5, 1), {}),
+    ("parquet", {"2000": "3000"}, {}, (1.5, 1), {}),
+    ("arrow", {"2000": "3000", "1300": "1000"}, {}, (1, 1), {}),
+    ("legacy", {"950": "1900"}, {}, (2, 1), {}),
+    ("legacy", {"950": "1900", "int64(64)": "int64(128)"}, {}, (1, 1), {"batch_mb": 128}),  # the toast rows fill the larger batch
     # they cannot be compared, a size moved, or it is written in another way
     ("legacy", {"_FILE_MB": "_FILE_MB\": 64, \"OLAKE_TEST_BATCH_MB"}, {}, NOT_CHECKED, {}),
     ("arrow", {"arrow_normal": "go_normal"}, {}, NOT_CHECKED, {}),
     ("legacy", {"MaxDestinationBatchBytes": "Renamed", "= 512": "= 1024"}, {}, NOT_CHECKED, {"parquet_file_mb": 1024}),
     ("legacy", {"check-max-record-count": "check-max"}, {}, NOT_CHECKED, {}),
-    ("legacy", {"int64(64)*1024*1024": "1 << 30", "950": "1900"}, {}, (2, 1.25, True), {}),  # what its tests allow more still counts
+    ("legacy", {"int64(64)*1024*1024": "1 << 30", "950": "1900"}, {}, (2, 1.25), {}),  # what its tests allow more still counts
     ("arrow", {"int64(512*1024*1024)": "int64(512) << 20"}, {}, NOT_CHECKED, {})]
+# a patch, and what is left of it for the agent to judge
+PATCHES = [("@@ -8 +8 @@\n \tx := y\n-\t// a comment\n+\t// another one\n+\n+\t}\n+/* of\n+ * Java */\n+import java.util.List;\n+\t\"os/exec\"", []),
+           ("-\tx := 4 // four\n+\tx := 4 // 4", []),
+           ("+\tMaxDestinationBatchBytes = SizeFromEnv(B, int64(128)*1024*1024) // 128 MB", []),  # counted already
+           ("-\tx := y\n+\tx := make(chan int, 64) // a queue", ["-x := y", "+x := make(chan int, 64)"]),
+           ("-\tbuffer.Release()\n \tx := y\n+\t*rows = append(*rows, x)", ["-buffer.Release()", "+*rows = append(*rows, x)"]),
+           ('+\turl := "https://x.io"', ['+url := "https://x.io"'])]
 # arguments of estimate_memory.py, lines of its answer that have to be there, and that must not: on a tested release a test is only
 # offered for a large limit, and never for a sync that only reads changes
 OLDER = "an older release needs more"
@@ -461,6 +470,36 @@ def check_input():
             yield f"{key}={text} read as {em.number(key, text)}"
 
 
+def compared(changed):
+    """What GitHub answers for {changed file: (lines, patch)}."""
+    files = [{"filename": name, "changes": lines, "patch": patch} for name, (lines, patch) in changed.items()]
+    return mock.patch.object(em.urllib.request, "urlopen", lambda *_, **__: io.StringIO(json.dumps({"status": "ahead", "files": files})))
+
+
+def check_changed_code():
+    """What is left of a patch, and that a copy the agent finds in it raises the limit of each writer, and none does not."""
+    for patch, want in PATCHES:
+        with compared({GO: (9, patch)}):
+            got = em.changed_code("v99.0.0", "postgres", "legacy")
+        if got != (want and [GO, *want]):
+            yield f"changed code of {patch!r}: {got}"
+    for writer in ("legacy", "arrow", "parquet"):
+        streams = [em.parse_stream("rows=100M,avg=1000", "postgres")]
+        limits = []
+        for copies in (0, 3):  # one can be lost in the steps of 0.5 GB
+            with mock.patch.dict(em.PROFILE, PROFILE), mock.patch.object(em, "code", lambda _, path: CODE[path]), mock.patch.multiple(em, NEWEST="v1.3.2", TESTED={"v1.3.2": {}}), \
+                    compared({GO: (1, "+\tx := y")}):
+                _, sizes, unseen, code = em.load_profile("v99.0.0", "postgres", writer, copies)
+                em.PROFILE.update(sizes)
+                limits.append(em.limit("postgres", writer, 4, streams))
+            if (unseen, code) != (1, []):
+                yield f"{writer}: changed code with {copies} copies more: {unseen}, {code}"
+        with mock.patch.dict(em.PROFILE, PROFILE):
+            tested = em.limit("postgres", writer, 4, streams)
+        if limits[0] != tested or limits[1] <= tested:
+            yield f"{writer}: {tested} GB, with changed code that keeps 0 and 3 copies more {limits}"
+
+
 def check_later_releases():
     for writer, edits, changed, want, sizes in LATER_RELEASES:
         def code(release, path):
@@ -468,12 +507,10 @@ def check_later_releases():
             for old, new in edits.items() if release != em.NEWEST else ():
                 text = text.replace(old, new)
             return text
-        compare = json.dumps({"status": "ahead", "files": [{"filename": name, "changes": lines, "patch": patch} for name, (lines, patch) in changed.items()]})
-        with mock.patch.dict(em.PROFILE, PROFILE), mock.patch.object(em, "code", code), mock.patch.multiple(em, NEWEST="v1.3.2", TESTED={"v1.3.2": {}}), \
-                mock.patch.object(em.urllib.request, "urlopen", lambda *_, **__: io.StringIO(compare)):
-            text, got, unseen, offer = em.load_profile("v99.0.0", "postgres", writer)
-        if (got["growth"], unseen, offer) != want or {**PROFILE, **got} != {**PROFILE, "growth": want[0], **sizes} or (want[1] == 1.25) != ("NOT CHECKED" in text):
-            yield f"release with {edits or changed}: {text}, {got}, {unseen}, {offer}"
+        with mock.patch.dict(em.PROFILE, PROFILE), mock.patch.object(em, "code", code), mock.patch.multiple(em, NEWEST="v1.3.2", TESTED={"v1.3.2": {}}), compared(changed):
+            text, got, unseen, _ = em.load_profile("v99.0.0", "postgres", writer)
+        if (got["growth"], unseen) != want or {**PROFILE, **got} != {**PROFILE, "growth": want[0], **sizes} or (want[1] == 1.25) != ("NOT CHECKED" in text):
+            yield f"release with {edits or changed}: {text}, {got}, {unseen}"
     with mock.patch.dict(em.PROFILE, PROFILE), mock.patch.object(em, "code", side_effect=OSError("no network")):  # one before the tested ones needs what the oldest of them does
         if em.load_profile("v1.2.0", "postgres", "legacy")[1]["batch_mb"] != 1024:
             yield "v1.2.0 is taken for the newest release when its code cannot be read"
@@ -649,7 +686,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--staging", action="store_true", help="also check what the scripts read of olake-go: its tested releases and the staging branch, the next one")
     args = parser.parse_args()
-    problems = [*check_measured(), *check_formulas(), *check_input(), *check_later_releases(), *check_answer(), *check_test_sync(), *check_test_end(), *check_measuring()]
+    problems = [*check_measured(), *check_formulas(), *check_input(), *check_later_releases(), *check_changed_code(), *check_answer(), *check_test_sync(), *check_test_end(), *check_measuring()]
     if args.staging:
         problems += check_code()
     print("\n".join(problems) or f"OK: {len(RUNS)} measurements, {len(LATER_RELEASES)} later releases, {len(REJECTED)} rejected inputs")

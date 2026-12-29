@@ -216,9 +216,9 @@ at least, or later); a release named any other way, such as "tested with v1.2.7"
 
 ### Memory estimates
 
-A new OLake release needs no change here: `estimate_memory.py` of `olake-memory-sizing` reads its sizes, its memory tests and its
-changed lines from GitHub. When much changed, users get a higher limit, a table of estimates and the offer of a test sync. To
-give them one closer number again:
+For a new OLake release, `estimate_memory.py` of `olake-memory-sizing` reads its sizes, its memory tests and its changed code from
+GitHub, and the agent judges whether that code holds more memory. When it cannot tell, users get a rough limit, a table of
+estimates and the offer of a test sync. To give them one closer number again:
 
 1. Run the syncs of `RUNS` in `tools/check_memory_sizing.py` that the change affects, on that release
    (`docker run --memory`, then `memory.peak` of the cgroup), and add them there.

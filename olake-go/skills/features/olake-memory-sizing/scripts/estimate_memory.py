@@ -33,7 +33,7 @@ Repeat --stream for every selected table. Only rows and avg (or sample) are requ
   sample       a .csv file with a header, or a file with one JSON row per line: fills avg, max, cols, wide, texts, nulls and ratio
 Numbers take K, M, G. What each part of the formula stands for: references/memory-model.md
 """
-import argparse, csv, functools, http.client, json, math, re, sys, urllib.error, urllib.request, zlib
+import argparse, csv, functools, http.client, itertools, json, math, re, sys, urllib.error, urllib.request, zlib
 from typing import Callable, NamedTuple
 
 MB, GB = 1 << 20, 1e9  # OLake's own sizes are in MB of 1024 x 1024 bytes. The limit is in decimal GB: Docker's m gives 5% more
@@ -43,10 +43,11 @@ COMPARE = "https://api.github.com/repos/datazip-inc/olake-go/compare/{}...{}"
 # Releases whose syncs stayed under these limits, the newest first, and the sizes they have different from PROFILE
 TESTED = {"v1.3.2": {}, "v1.3.1": {"batch_mb": 1024, "check_rows": 100}, "v1.3.0": {"batch_mb": 1024, "check_rows": 100}}
 NEWEST = next(iter(TESTED))  # any other release is compared with this one
-UNSEEN = 1.2  # room for memory that OLake's own tests do not notice, see "Releases" in references/memory-model.md
-FEW_LINES = 20  # up to so many changed lines, without a changed number, that room is enough and one limit is the whole answer
-# The sizes the formulas work with. growth: the memory of a release compared with NEWEST
-PROFILE = {"batch_rows": 10000, "batch_mb": 64, "chunk_mb": 2048, "arrow_file_mb": 512, "parquet_file_mb": 512, "check_rows": 10, "growth": 1}
+UNSEEN = 1.25  # room for a release whose changes nobody could judge, see "Releases" in references/memory-model.md
+READABLE = 500  # so many changed lines are printed, for the agent to judge
+# The sizes the formulas work with. growth: the memory of a release compared with NEWEST. extra_copies: of a batch, which its changed code keeps
+PROFILE = {"batch_rows": 10000, "batch_mb": 64, "chunk_mb": 2048, "arrow_file_mb": 512, "parquet_file_mb": 512, "check_rows": 10, "growth": 1,
+           "extra_copies": 0}
 ICEBERG_JAVA = "destination/iceberg/olake-iceberg-java-writer/src/main/"
 # Where a release has them in its code: the file, what stands before the number, and the bytes of a unit
 SIZES_IN_CODE = {
@@ -153,8 +154,9 @@ def new_values(column):
 
 def parse_stream(text, source):
     """One --stream as a dict: the keys of the help above with the defaults filled in, and more. backfill: this run reads the whole
-    table. given: the sizes and counts that somebody gave. columns: a Column for each one of a sample, unless they were described. in_table: the partitions, which stay here when limit() tries fewer of them.
-    many_rows: wide in a file of many rows."""
+    table. given: the sizes and counts that somebody gave. columns: a Column for each one of a sample, unless they were described.
+    many_rows: wide in a file of many rows. in_table: the partitions, which stay here when limit() tries fewer of them, as it tries
+    place (see PLACES) and object_ids (MongoDB, see chunk_rows)."""
     parts = [part.strip() for part in text.split(",")]
     if not all("=" in part for part in parts):
         raise ValueError("write key=value,key=value, and numbers without thousands separators")
@@ -348,7 +350,8 @@ def writer(kind, s, n, changed):
     texts = s["texts"]
     batch_rows = min(n, PROFILE["batch_rows"], max(1, PROFILE["batch_mb"] * MB / avg))
     batch = max(batch_rows * avg, s["max"] if s["max"] > PROFILE["batch_mb"] * MB else 0)
-    go = 2.2 * batch + 120 * batch_rows * cols + (s["max"] if s["max"] > MB else 0)
+    more = PROFILE["extra_copies"]
+    go = (2 + more) * (1.1 * batch + 60 * batch_rows * cols) + (s["max"] if s["max"] > MB else 0)  # one batch filling, one being written
     raw = n * avg
 
     if kind == "parquet":
@@ -385,7 +388,7 @@ def writer(kind, s, n, changed):
     repeated = 150 * min(s["wide"], max(0.15 * cols, 0.45 * s["wide"])) * min(group / 4, MB / 8) + 230 * texts / 3 * max(0, min(group, 52e3) - values)
     # after that page a complete file lets go of its numbers, and keeps texts, which come back more often
     numbers = (parts if per_file <= 20000 else growing) * 60 * s["wide"]
-    java = 3 * batch + values * (numbers + parts * 110 * texts) + parts * (repeated + 20e3 * cols + 1.2e6) + pages
+    java = (3 + more) * batch + values * (numbers + parts * 110 * texts) + parts * (repeated + 20e3 * cols + 1.2e6) + pages
     if changed_keys:
         java += 260 * n * (1 if s["files_on_s3"] else 1.7)  # files outside S3: each key can hold a copy of the path
     return Writer(go + index, java, batch=batch)
@@ -486,8 +489,9 @@ def shrunk(streams):
 
 
 def limit(source, kind, threads, streams):
-    """The limit of a sync in GB, for the worst case: the rows of a chunk in 1, 2, 4 ... or all partitions of a table, chunks from its
-    start or its end, and all threads on one table or on the largest of all tables."""
+    """The limit of a sync in GB, for the worst case: the rows of a chunk in 1, 2, 4 ... or all partitions of a table, chunks from each
+    of PLACES and of both sizes in ROW_ON_DISK, both ways OLake cuts a MongoDB collection, and all threads on one table or on the
+    largest of all tables."""
     def most(tables):
         return max(estimate(source, kind, threads, tables))
 
@@ -523,7 +527,7 @@ def size_in_code(release, key):
     path, before, unit = SIZES_IN_CODE[key]
     value = re.search(before + r"""((?:int64|[\d()* ])+)(?=[,/"\n])""", code(release, path))
     if not value:
-        raise ValueError(f"{key} is not in {path} as before")
+        raise ValueError(f"{key} is not where it was in {path}")
     return math.prod(map(int, re.findall(r"\d+", value[1].replace("int64", "")))) / unit
 
 
@@ -548,29 +552,49 @@ def growth(release, kind, same_batch):
     if not same_batch:  # rows of 64 KB fill a batch of any size, and the formulas count that already
         ratios = {key: ratio for key, ratio in ratios.items() if not re.search("toast|large|bigdocs", key[1])}
     own = [ratio for key, ratio in ratios.items() if key[1].startswith(kind)]
-    if kind == "parquet":  # had no test in v1.3.2, but shares its reader and its batches with the legacy writer
+    if kind == "parquet":  # without a test of its own: it shares its reader and its batches with the legacy writer
         own = own or [ratio for key, ratio in ratios.items() if key[1].startswith("legacy")]
     if not own:
         raise ValueError(f"no memory tests of the {kind} writer to compare with")
     return max(1, *own)
 
 
-def changed_lines(release, source, kind):
-    """(lines that differ from NEWEST in the code a sync of this source and writer runs, does one of them hold a new number:
-    a size of a buffer, a cache or a file is one line)"""
+def without_comments(line):
+    """A changed line of a patch without its spaces and comments. Empty when it holds no code, or a size the script reads by itself."""
+    line = " ".join(re.sub(r"(^|\s)//.*", "", line[1:]).split())
+    no_code = re.fullmatch(r'(/\*|\*( |/|$)).*|\W*|(import|package) .*|([\w.]+ )?"[\w./-]+"', line)
+    return "" if no_code or any(re.search(before, line) for _, before, _ in SIZES_IN_CODE.values()) else line
+
+
+def changed_code(release, source, kind):
+    """The lines that differ from NEWEST in the code a sync of this source and writer runs, each file below its name."""
     others = "|".join(other for other in SOURCES if other != source)
     writers = {"parquet": "iceberg", "arrow": "parquet|iceberg/legacy-writer", "legacy": "parquet|iceberg/arrow-writer"}[kind]
     not_used = re.compile(rf"(drivers|pkg)/({others})/|destination/({writers})/|(.*/)?(tests?|testutils)/|.*_test\.go")
     # a new version of the libraries that write the files counts, any other dependency does not
-    library = re.compile(r"^[+-].*(parquet|arrow|iceberg).*\d", re.MULTILINE)
+    library = re.compile(r"[+-].*(parquet|arrow|iceberg).*\d")
     with urllib.request.urlopen(COMPARE.format(NEWEST, release), timeout=10) as response:
         diff = json.load(response)
     if diff["status"] == "behind" or len(diff["files"]) >= 300:  # GitHub lists no files for an older release, and never more than 300
         raise ValueError("an older release, or 300 changed files and more")
-    files = [file for file in diff["files"] if file["filename"].endswith((".go", ".java")) and not not_used.match(file["filename"])
-             or re.fullmatch(r"go\.mod|.*/pom\.xml", file["filename"]) and library.search(file.get("patch", ""))]
-    size = re.compile(r"^\+.*(\b\d{2}|\d\)? *(\*|<<)|\* *\d)", re.MULTILINE)
-    return sum(file["changes"] for file in files), any(size.search(file.get("patch", "")) for file in files)
+    lines = []
+    for file in diff["files"]:
+        name, patch = file["filename"], file.get("patch", "").splitlines()
+        if re.fullmatch(r"go\.mod|.*/pom\.xml", name):
+            patch = [line for line in patch if library.match(line)]
+        elif not name.endswith((".go", ".java")) or not_used.match(name):
+            continue
+        elif file["changes"] and not patch:
+            raise ValueError(f"{name} has too many for GitHub to show")
+        found = []
+        for changed, block in itertools.groupby(patch, lambda line: line[:1] in ("+", "-")):
+            pairs = [(line[0], text) for line in block if changed and (text := without_comments(line))]
+            if [text for sign, text in pairs if sign == "-"] != [text for sign, text in pairs if sign == "+"]:  # else only a comment changed
+                found += [sign + text for sign, text in pairs]
+        lines += found and [name, *found]
+    if len(lines) > READABLE:
+        raise ValueError(f"{len(lines)} changed lines of code in this sync")
+    return lines
 
 
 def version(release):
@@ -578,40 +602,37 @@ def version(release):
     return [int(part) for part in re.findall(r"\d+", release)]
 
 
-def load_profile(release, source, kind):
-    """What is known about a release: (the line that says what the limit is based on, its sizes and growth, how much more memory
-    it may need than that, whether that is worth a test)."""
+def load_profile(release, source, kind, extra_copies=None):
+    """What is known about a release: (the line that says what the limit is based on, its sizes and growth, how much more memory it may
+    need than that, the changed code to judge). extra_copies: what the agent found in that code."""
     release = "v" + release if release[:1].isdigit() else release
-    newest, sizes, problem = {**PROFILE, **TESTED[NEWEST]}, {}, None
     numbers = version(release)
     if numbers and release.startswith("v") and numbers < [0, 9, 1]:
         sys.exit(f"{release}: before v0.9.1 a batch of OLake has no limit in bytes, so there is no estimate. Upgrade first.")
+    like = [*TESTED][-1] if numbers and numbers < version(NEWEST) else NEWEST
+    sizes, problem, changed = {**PROFILE, **TESTED[like]}, None, []  # a size that cannot be read is that of the nearest tested release
     try:
         if release == "latest":
             with urllib.request.urlopen(RELEASES, timeout=10) as response:
                 release = response.geturl().rsplit("/", 1)[-1]
         if release in TESTED:
-            return f"{release}, tested", TESTED[release], 1, False
+            return f"{release}, tested", TESTED[release], 1, []
         for key in SIZES_IN_CODE:
             try:
                 sizes[key] = size_in_code(release, key)
             except (urllib.error.HTTPError, ValueError) as error:  # moved or renamed: the others still count
                 problem = error
-        sizes["growth"] = growth(release, kind, sizes.get("batch_mb", newest["batch_mb"]) == newest["batch_mb"])
-    except (OSError, ValueError, http.client.HTTPException) as error:
-        problem = error
-    if problem:
-        like = [*TESTED][-1] if numbers and numbers < version(NEWEST) else NEWEST
-        nearest = {**PROFILE, **TESTED[like]}
-        sizes = {**nearest, **{key: max(nearest[key], size) for key, size in sizes.items()}}
-        return f"{release}, NOT CHECKED against its code ({problem}): at least the need of {like}, and a quarter more", sizes, 1.25, True
-    based_on = f"{release}, not tested: the sizes in its code and {sizes['growth']:.2f} x the memory of {NEWEST}, as in its tests"
-    try:
-        lines, new_number = changed_lines(release, source, kind)
+        sizes["growth"] = growth(release, kind, sizes["batch_mb"] == {**PROFILE, **TESTED[NEWEST]}["batch_mb"])
+        changed = [] if problem else changed_code(release, source, kind)
     except (OSError, ValueError, KeyError, http.client.HTTPException) as error:
-        return f"{based_on}; its changes are not known ({error})", sizes, UNSEEN, True
-    worth_a_test = lines > FEW_LINES or new_number or sizes["growth"] > 1
-    return f"{based_on}; {lines or 'no'} changed lines in the code this sync runs", sizes, UNSEEN if lines else 1, worth_a_test
+        problem = error
+    if changed and extra_copies is None:
+        problem = "its changed code is not judged"
+    based_on = f"the sizes in its code and {sizes['growth']:.2f} x the memory of {NEWEST}, as in its tests"
+    if problem:
+        return f"{release}, NOT CHECKED ({problem}): {based_on}, as far as they are known, and a quarter more", sizes, UNSEEN, changed
+    copies = f", and {extra_copies} more copies of a batch" if extra_copies else ""
+    return f"{release}, not tested, but checked: {based_on}{copies}", {**sizes, "extra_copies": extra_copies or 0}, 1, []
 
 
 def not_measured(source, kind, s):
@@ -669,10 +690,14 @@ def main():
     parser.add_argument("--release", default="latest", help="OLake release, for example v1.4.0 (latest)")
     parser.add_argument("--max-file-size-mb", type=float, help="max_file_size_mb of a Parquet destination, when set")
     parser.add_argument("--destination-buffer-size", type=int, help="the sync flag of the same name, when set")
+    parser.add_argument("--extra-copies", type=int, help="for the agent, after it read the lines of `changed code`: how many copies of a batch they "
+                                                         "keep that the release before did not, 0 for none")
     parser.add_argument("--stream", action="append", required=True, metavar="KEY=VALUE,...", help="one table, see above")
     args = parser.parse_args()
     if args.threads < 1:
         parser.error("--threads starts at 1; OLake reads a missing or 0 max_threads as 3")
+    if args.extra_copies is not None and args.extra_copies < 0:
+        parser.error("--extra-copies is 0 or more")
     # the writer: parquet, or one of the two of Iceberg
     kind = "parquet" if args.destination == "parquet" else "arrow" if args.arrow else "legacy"
     streams = []
@@ -692,10 +717,12 @@ def main():
         PROFILE.update({**base, **sizes, **fixed})
         return need_of(streams)
 
-    release, sizes, unseen, unsure = load_profile(args.release, args.source, kind)
+    release, sizes, unseen, changed = load_profile(args.release, args.source, kind, args.extra_copies)
     tested = {tag: on(different) for tag, different in TESTED.items()}
     expected = on(sizes)
-    safe = on({**sizes, "growth": sizes.get("growth", 1) * unseen})  # the last call: all lines below work with these sizes
+    growth_and_room = sizes.get("growth", 1) * unseen
+    safe = on({**sizes, "growth": growth_and_room})  # the last call: all lines below work with these sizes
+    unsure = growth_and_room > 1
     print(f"memory limit: {safe:g} GB with {args.threads} thread(s) (docker run --memory={safe * 1000:.0f}m, Kubernetes {safe * 1000:.0f}M)")
     reads = [s for s in streams if s["sync_mode"] != "full_refresh" and args.source != "kafka"]
     alone = limits_alone(args.source, kind, args.threads, streams)
@@ -741,9 +768,9 @@ def main():
     unknown = [fact for fact in facts if clearly_lower(at_best([fact]))]
     if not unknown and clearly_lower(at_best(facts)):  # some help only together
         unknown = facts
-    # Limits up to 12 GB were at most 7 GB above the peak of a sync, larger ones up to 62 GB: tables rarely need their most at
-    # the same moment. One of 5 GB or less cannot be far off. A test only repeats backfills and Kafka syncs: none when
-    # the changes need more. Else what they need comes on top, because a table can read them beside the backfill of another.
+    # Limits over 12 GB can be far too high, because threads rarely need their most at the same moment. One of 5 GB or less cannot be
+    # far off. A test only repeats backfills and Kafka syncs: none when the changes need more. Else what they need comes on top,
+    # because a table can read them beside the backfill of another.
     if (safe > 12 or (unsure or unknown) and safe > 5) and (args.source == "kafka" or all(s["backfill"] for s in streams)) and (
             not alone or backfill > change_read):
         least, most = minutes_to_test(args.source, args.threads, streams)
@@ -773,6 +800,8 @@ def main():
     for s in streams:
         if args.source == "s3" and "row_group" not in s["given"]:
             print(f"too low for Parquet files: {s['name']} row_group is not given")
+    if changed:
+        print(f"changed code: since {NEWEST}, judge it and run again with --extra-copies", *changed, sep="\n")
 
 
 if __name__ == "__main__":
