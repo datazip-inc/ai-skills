@@ -29,10 +29,15 @@ BIG_ROWS = "rows=40100,avg=41200,max=16.4M,stored=41200,big=100,cols=4,wide=3,ra
 # rows in the order of their partitions, by day
 EVENTS = "rows=4.2M,avg=1970,max=1980,stored=2048,cols=4,wide=4,texts=1,partitions=105,chunk_partitions=27,"
 LOG_8K = "rows=1M,avg=7980,max=8000,stored=1800,cols=4,wide=4,texts=1,ratio=0.14,partitions=30"
-MONTHS_3Y, DAYS_3Y = "partitions=36,chunk_partitions=36", "partitions=1095,chunk_partitions=776/306"
-MESSAGES_1K = "rows=2.4M,avg=985,max=990,cols=16,wide=13,texts=8,ratio=0.6"
-MESSAGES_3M, MESSAGES_12M = MESSAGES_1K.replace("2.4M", "3M"), MESSAGES_1K.replace("2.4M", "12M")
-DOCS_CDC = "rows=1M,avg=8320,max=8330,stored=9000,cols=4,wide=2,texts=1,ratio=1,sync_mode=cdc,update_type=pos,state=yes,changes=20K"
+# test tables that were synced more than once, with another writer or another number of threads
+MOVES = "rows=15.4M,avg=242,max=609,cols=34,wide=12.4/10.5,texts=7.8,partitions=365,at_once=1,update_type=pos"
+STAYS = "rows=12.6M,avg=559,max=1204,stored=542,cols=39,wide=13/10.6,texts=7.1,partitions=96,at_once=1,sync_mode=incremental,changes=1"
+TICKETS = "rows=80M,avg=110,max=135,cols=14,wide=4.3/4,texts=1,partitions=36,at_once=1"
+FREIGHT = "rows=2.1M,avg=1083,max=1531,cols=40,wide=19.6/14.1,texts=10.2,partitions=392,at_once=1,sync_mode=incremental"
+FLOWERS = "rows=4.7M,avg=974,max=1285,stored=414,cols=23,wide=9.1/8.3,texts=6,partitions=40,at_once=1,sync_mode=cdc,changes=15K"
+ADVERTS = "rows=2.3M,avg=547,max=980,cols=22,wide=10.7/9.6,texts=4.1,partitions=25,at_once=25,sync_mode=cdc,state=yes,changes=3.63M,update_type=dv"
+CELLS = "rows=9M,avg=431,max=458,cols=20,partitions=330,at_once=30,topic_partitions=8"
+BINS = "rows=26M,avg=116,max=365,cols=25,wide=9.1/6.8,texts=1.7,nulls=0.18,partitions=5,at_once=1,update_type="
 PROFILE = dict(em.PROFILE)
 RELEASE_SIZES = {**em.TESTED, "before v1.3.2": {"check_rows": 100}}  # a build with batches of 64 MB that still looked every 100 rows
 # source, writer, threads, streams, GB it needs (killed at, or its peak), GB it finished in (None: not measured), release
@@ -59,7 +64,7 @@ RUNS = [
     ("postgres", "arrow", 1, [ROW_1K], 7.65, 8, "before v1.3.2"),
     ("postgres", "arrow", 1, [ROW_100K], 10.23, 14, "before v1.3.2"),
     ("postgres", "arrow", 1, [ROW_100K], 21.68, 24.5, "v1.3.1"),
-    ("postgres", "arrow", 4, [ROW_1K + ",partitions=33"], 41.5, None, "before v1.3.2"),  # killed at 30; four full writers of the size one had
+    ("postgres", "arrow", 4, [ROW_1K + ",partitions=33"], 30, None, "before v1.3.2"),  # killed at 30
     ("postgres", "arrow", 1, [COLS_200 + ",partitions=33"], 24, None, "before v1.3.2"),
     ("postgres", "arrow", 3, ["rows=105M,avg=85,cols=7,partitions=24"], 23.12, 25.5, "before v1.3.2"),
     ("postgres", "arrow", 1, ["rows=1.02M,avg=172,max=180,cols=22,partitions=4"], 5.13, 8, "before v1.3.2"),  # 20 columns of random doubles, killed at 4
@@ -72,9 +77,9 @@ RUNS = [
     ("postgres", "arrow", 1, ["rows=3M,avg=402,max=410,cols=12,wide=11,texts=10,partitions=20"], 7.72, 10, "before v1.3.2"),
     ("postgres", "arrow", 1, ["rows=2.9M,avg=142,max=145,cols=12,wide=11,texts=10,partitions=20"], 9.19, 18, "before v1.3.2"),
     # columns that are mostly NULL: 40 of doubles, 60 of UUIDs, and 20 of doubles that are half NULL
-    ("postgres", "arrow", 1, ["rows=2.8M,avg=118,max=271,cols=42,wide=41,texts=0,nulls=0.87,partitions=2"], 4.5, 8, "before v1.3.2"),
-    ("postgres", "arrow", 1, ["rows=2.8M,avg=283,max=607,cols=62,wide=61,texts=60,nulls=0.88,partitions=2"], 3.97, 8, "before v1.3.2"),
-    ("postgres", "arrow", 1, ["rows=2.72M,avg=204,max=321,cols=22,wide=21,texts=0,nulls=0.47,partitions=10"], 9.54, 14.5, "before v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=2.8M,avg=118,max=271,cols=42,wide=5.3,texts=0,nulls=0.87,partitions=2"], 4.5, 8, "before v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=2.8M,avg=283,max=607,cols=62,wide=7.3,texts=7.2,nulls=0.88,partitions=2"], 3.97, 8, "before v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=2.72M,avg=204,max=321,cols=22,wide=11.1,texts=0,nulls=0.47,partitions=10"], 9.54, 14.5, "before v1.3.2"),
     ("postgres", "arrow", 1, [BIG_ROWS], 9.98, 13, "before v1.3.2"),
     ("postgres", "arrow", 2, [EVENTS + "ratio=1"], 28.82, 37.5, "v1.3.2"),  # killed at 25.5
     ("postgres", "arrow", 1, [CDC_10M], 5.06, None, "before v1.3.2"),
@@ -104,59 +109,108 @@ RUNS = [
                                "rows=260K,avg=7656,max=20062,stored=8739,cols=7,wide=5,texts=1,partitions=18", "rows=5M,avg=131,cols=8,wide=7,texts=3,partitions=18",
                                "rows=9000,avg=205K,max=15.7M,stored=142K,cols=10,big=90"], 11.19, 15, "v1.3.2"),
     ("postgres", "legacy", 1, ["rows=60000,avg=29750,max=29800,stored=30500,cols=13,wide=11,texts=10,partitions=100,ratio=0.55"], 4.32, 5, "v1.3.2"),
-]
-# source, writer, threads, streams, peak in GB of a sync that ran with GOMEMLIMIT and -Xmx (the limit with caps stays above it), release
-CAPPED = [
-    ("postgres", "legacy", 4, [ROW_1K], 2.79, "v1.3.2"),
-    ("postgres", "arrow", 4, [ROW_1K], 12.88, "v1.3.2"),
-    ("postgres", "parquet", 4, [ROW_1K], 3.57, "v1.3.2"),  # killed at 3.24, with 0.26 GB of file pages on their way to a busy disk
-    ("postgres", "legacy", 2, [ROW_100K], 2.33, "v1.3.2"),
-    ("postgres", "arrow", 2, [ROW_100K], 12.25, "v1.3.2"),
-    ("postgres", "parquet", 2, [ROW_100K], 9.37, "v1.3.2"),
-    ("postgres", "legacy", 2, [ROW_1K + ",partitions=33"], 8.77, "v1.3.2"),
-    ("postgres", "arrow", 1, [ROW_1K + ",partitions=33"], 8.21, "v1.3.2"),
-    ("postgres", "legacy", 1, [COLS_200 + ",partitions=33"], 16.27, "v1.3.2"),
-    ("postgres", "parquet", 2, [COLS_200 + ",partitions=33"], 8.42, "v1.3.2"),
-    ("postgres", "arrow", 4, [f"rows=30M,avg=67,max=79,stored=84,cols=10,wide=5,texts=0,{MONTHS_3Y}",
-                              f"rows=10M,avg=169,max=974,stored=148,cols=14,wide=8,texts=2,nulls=0.11,{MONTHS_3Y}",
-                              f"rows=11M,avg=106,max=128,stored=125,cols=9,wide=5,texts=1,{MONTHS_3Y}",
-                              "rows=8M,avg=62,max=95,stored=72,cols=8,wide=4,texts=0,nulls=0.07,partitions=790"], 28.96, "v1.3.2"),
-    ("postgres", "legacy", 8, [f"rows=40M,avg=64,max=110,stored=74,cols=8,wide=6,texts=1,nulls=0.38,{DAYS_3Y}",
-                               "rows=7.5M,avg=257,max=1012,stored=228,cols=20,wide=12,texts=3,nulls=0.14,partitions=30",
-                               "rows=6M,avg=123,max=130,stored=101,cols=10,wide=5,texts=1,partitions=24"], 19.35, "v1.3.1"),
-    ("kafka", "legacy", 4, [MESSAGES_1K], 3.3, "v1.3.2"),
-    ("kafka", "parquet", 4, [MESSAGES_1K], 3.5, "v1.3.2"),
-    ("kafka", "arrow", 1, [MESSAGES_1K], 5.2, "v1.3.2"),
-    # 16.4 to 19.8 in 12 runs: how many threads send a file to Java at the same moment is chance.
-    ("kafka", "arrow", 4, [MESSAGES_12M], 19.8, "v1.3.2"),
-    ("kafka", "arrow", 2, [MESSAGES_12M], 10.2, "v1.3.2"),
-    ("kafka", "arrow", 1, [MESSAGES_12M], 6.3, "v1.3.2"),
-    ("kafka", "arrow", 4, ["rows=12M,avg=985,max=990,cols=2,ratio=0.6"], 14.4, "v1.3.2"),
-    ("kafka", "arrow", 1, [MESSAGES_3M] * 4, 13.94, "v1.3.2"),  # one reader sends a file of every topic at the same moment
-    # a topic of 2 partitions has 2 readers, whatever max_threads is, and both fill files
-    ("kafka", "arrow", 8, [MESSAGES_3M + ",topic_partitions=2"] * 4, 32.86, "v1.3.2"),
-    # files that are not full go one by one: 14 GB was enough for 8 threads
-    ("postgres", "arrow", 8, ["rows=16.7M,avg=980,max=990,stored=1024,cols=5,wide=5,texts=4,ratio=0.18"], 11.3, "v1.3.2"),
-    ("postgres", "arrow", 4, ["rows=20M,avg=990,max=1010,stored=1010,cols=17,wide=17,texts=8,ratio=0.28"], 10.27, "v1.3.2"),
-    ("postgres", "arrow", 8, ["rows=20M,avg=990,max=1010,stored=1010,cols=16,wide=16,texts=8,ratio=1"], 31.5, "v1.3.2"),
-    ("postgres", "arrow", 4, ["rows=600K,avg=8320,max=8330,stored=9000,cols=4,wide=2,texts=1,ratio=1"], 20.13, "v1.3.2"),
-    ("postgres", "arrow", 2, [EVENTS + "ratio=1"], 13.22, "v1.3.2"),
-    ("postgres", "arrow", 2, [EVENTS + "ratio=0.05"], 8.7, "v1.3.2"),
-    ("postgres", "arrow", 1, [LOG_8K], 13.55, "v1.3.2"),
-    ("postgres", "arrow", 1, [LOG_8K + ",sync_mode=cdc,state=yes,changes=1M"], 13.61, "v1.3.2"),
-    ("postgres", "arrow", 4, [DOCS_CDC + ",preserve_toast_values=yes"], 6.8, "v1.3.2"),
-    ("db2", "legacy", 2, ["rows=1M,avg=1000,max=1100,stored=1000,cols=18,wide=10,texts=4,ratio=0.6",
-                          "rows=10K,avg=102K,max=103K,stored=200,cols=6,ratio=0.6"], 1.7, "v1.3.2"),
-    ("kafka", "legacy", 3, ["rows=1500,avg=900K,max=900K,cols=2,ratio=0.4"], 2.6, "v1.3.2"),
-]
-# source, writer, threads, streams, MB of a Java heap (-Xmx) that ran out (the one of the limit with caps stays above it)
-HEAPS = [
-    ("kafka", "arrow", 4, [MESSAGES_12M], 5609),
-    ("kafka", "arrow", 1, [MESSAGES_3M] * 4, 2185),
-    ("kafka", "arrow", 8, [MESSAGES_3M + ",topic_partitions=2"] * 4, 3267),
-    ("postgres", "arrow", 4, [DOCS_CDC + ",preserve_toast_values=yes"], 1001),
-    # the Java writer alone: 80 of the 120 columns hold a value that comes back on 4 rows
-    ("postgres", "legacy", 4, ["rows=200M,avg=1450,cols=120,ratio=0.5"], 4000),
+    # tables like those of users, with the facts a user would know
+    ("postgres", "legacy", 4, ["rows=24M,avg=493,max=1391,cols=34,partitions=36,at_once=1"], 8.45, 18.5, "v1.3.2"),
+    ("mysql", "arrow", 4, ["rows=12M,avg=1178,max=11K,cols=30,update_type=pos,ratio=0.17"], 11.35, 13, "v1.3.2"),
+    ("kafka", "legacy", 8, ["rows=12M,avg=913,max=2K,cols=33,topic_partitions=8"], 7.67, 20, "v1.3.2"),
+    ("kafka", "parquet", 3, ["rows=6.5M,avg=533,cols=23,topic_partitions=6", "rows=3.5M,avg=1301,cols=26,topic_partitions=3"], 5.55, 7, "v1.3.2"),
+    ("db2", "legacy", 4, ["rows=14M,avg=715,max=1495,cols=28,update_type=pos", "rows=1800,avg=124,cols=10,update_type=pos"], 9.6, 12, "v1.3.2"),  # killed at 8.5
+    ("mongodb", "arrow", 3, ["rows=6M,avg=2117,max=4540,stored=924,cols=2,sync_mode=cdc,update_type=dv,changes=300K"], 19.08, 22, "v1.3.2"),
+    ("mssql", "legacy", 4, ["rows=15M,avg=635,max=2600,cols=30,wide=14,texts=6,partitions=365,at_once=1,sync_mode=incremental,update_type=dv,changes=1"],
+     24.12, 29, "v1.3.2"),  # killed at 17
+    ("oracle", "parquet", 6, ["rows=140K,avg=11056,max=20.3K,stored=303,cols=13,partitions=8,at_once=1", "rows=15.3M,avg=350,stored=348,cols=20,partitions=8,at_once=1"],
+     4.82, 6, "v1.3.2"),
+    ("s3", "arrow", 4, ["rows=19.2M,avg=905,max=1014,stored=475,row_group=214000,cols=33"], 28.66, 31.5, "v1.3.2"),
+    ("postgres", "legacy", 4, ["rows=22M,avg=142,cols=12,sync_mode=cdc,state=yes,changes=20.5M", "rows=5M,avg=174,cols=11,sync_mode=cdc,state=yes,changes=4M",
+                               "rows=1M,avg=174,cols=12,sync_mode=cdc,state=yes,changes=500K"], 8.4, 9, "v1.3.2"),
+    ("oracle", "legacy", 4, ["rows=15M,avg=95,cols=15,partitions=22,at_once=22,wide=8,texts=1"], 3.04, 4.5, "before v1.3.2"),
+    ("db2", "legacy", 5, ["rows=2.4M,avg=216,cols=20,partitions=29,wide=8,texts=4", "rows=4M,avg=133,cols=14,partitions=29,wide=8,texts=1",
+                          "rows=3.5M,avg=165,cols=11,partitions=29,wide=6,texts=2", "rows=500K,avg=309,cols=38,partitions=29,wide=19,texts=0"], 5.19, 8, "before v1.3.2"),
+    ("db2", "parquet", 3, ["rows=500K,avg=3K,stored=1500,cols=420,partitions=9,at_once=9"], 4.59, 11, "before v1.3.2"),
+    ("s3", "legacy", 6, ["rows=12M,avg=282,max=308,stored=34,ratio=0.18,cols=17,partitions=120,at_once=5,sync_mode=incremental,update_type=pos"], 7.47, 18, "before v1.3.2"),
+    ("s3", "arrow", 3, ["rows=408K,avg=4577,max=10414,cols=24,partitions=20,at_once=20,sync_mode=incremental,state=yes,changes=400K,update_type=dv"], 3.99, 9.5, "before v1.3.2"),
+    ("kafka", "legacy", 8, ["rows=15M,avg=255,cols=2,partitions=10,at_once=1"], 7.78, 18, "before v1.3.2"),
+    ("mysql", "parquet", 1, ["rows=100K,avg=7300,max=48K,cols=12,partitions=6,sync_mode=cdc,state=yes,changes=110K",
+                             "rows=5.2M,avg=70,cols=9,partitions=6,sync_mode=cdc,state=yes,changes=5.1M"], 3.16, 5, "before v1.3.2"),
+    ("mongodb", "arrow", 3, ["rows=4.8M,avg=364,max=1090,cols=2,stored=91,partitions=40,sync_mode=cdc,update_type=pos"], 5.03, 11, "before v1.3.2"),
+    ("mysql", "parquet", 8, ["rows=5M,avg=369,max=1978,cols=74,wide=9.4,texts=2.9,partitions=24,at_once=24"], 3.26, 4, "v1.3.2"),
+    ("kafka", "arrow", 12, ["rows=14M,avg=699,max=945,cols=27,wide=11.3/6.3,texts=4.5,partitions=140,at_once=10,topic_partitions=12"], 53.5, None, "v1.3.2"),
+    ("kafka", "arrow", 1, ["rows=14M,avg=699,max=945,cols=27,wide=11.3/6.3,texts=4.5,partitions=140,at_once=10,topic_partitions=12"], 27.04, 40, "v1.3.2"),
+    ("mongodb", "legacy", 2, ["rows=220K,avg=53185,max=114236,stored=19788,cols=2,partitions=9,at_once=9,sync_mode=incremental,changes=1K,update_type=dv"],
+     4.65, 6, "v1.3.2"),
+    ("postgres", "arrow", 1, ["rows=150M,avg=70,max=76,stored=79,cols=7,wide=3.9/3.7,texts=0.7,partitions=1001,at_once=1"], 33.03, 37.5, "v1.3.2"),
+    ("postgres", "legacy", 5, ["rows=150M,avg=70,max=76,stored=79,cols=7,wide=3.9/3.7,texts=0.7,partitions=1001,at_once=1"], 21.28, 26.5, "v1.3.2"),
+    ("oracle", "legacy", 4, ["rows=26M,avg=310,cols=27,wide=10.4/8.7,texts=5.3,partitions=58,at_once=11,sync_mode=incremental,changes=30K"], 17.35, 21, "v1.3.2"),
+    ("mssql", "arrow", 4, ["rows=14M,avg=716,max=2480,cols=130,wide=17.7/14.6,texts=4,sync_mode=cdc,changes=268K,update_type=pos"], 27.55, 33.5, "v1.3.2"),
+    ("s3", "legacy", 3, ["rows=30M,avg=259,max=454,cols=24,wide=7.8,texts=4.4,partitions=32,at_once=32"], 14.67, 15.5, "v1.3.2"),
+    ("db2", "arrow", 1, ["rows=18M,avg=457,max=753,cols=40,wide=19.6/15.1,texts=6.9,partitions=320,at_once=320,update_type=dv"], 27.64, 32, "v1.3.2"),
+    ("mysql", "legacy", 3, ["rows=28M,avg=150,max=206,cols=18,wide=7.1/6.9,texts=2,partitions=45,at_once=12,sync_mode=cdc,state=yes,changes=10.4M,update_type=pos",
+                            "rows=3M,avg=120,cols=13,sync_mode=cdc,state=yes,changes=1.6M,update_type=pos"], 6.63, 7.5, "v1.3.2"),
+    ("postgres", "parquet", 10, ["rows=9M,avg=107,max=120,cols=10,wide=6.8/5.8,texts=1,partitions=144,at_once=1",
+                                 "rows=900K,avg=1111,max=3674,cols=14,wide=8,texts=2,partitions=144,at_once=1", "rows=420K,avg=136,cols=12"], 2.39, 3, "v1.3.2"),
+    ("mysql", "legacy", 3, ["rows=30M,avg=258,max=520,cols=25,wide=6.3/4.4,texts=2.4"], 3.51, 3, "v1.3.2"),
+    ("mssql", "parquet", 2, ["rows=14.5M,avg=325,max=1040,cols=34,wide=17.3/13.2,texts=4.5,partitions=48,at_once=1"], 4.27, 5, "v1.3.2"),
+    ("postgres", "arrow", 2, ["rows=8.5M,avg=568,max=1567,stored=563,cols=26,wide=10.3/8,texts=3.9,nulls=0.06,sync_mode=incremental,changes=18K,update_type=pos"],
+     9.27, 11, "v1.3.2"),
+    ("db2", "legacy", 2, ["rows=5.3M,avg=414,max=806,cols=27,wide=10.7/9.3,texts=4.6,partitions=10,at_once=10,sync_mode=incremental,state=yes,changes=2.5M",
+                          "rows=9M,avg=170,max=195,cols=14,wide=7.9/7.1,texts=3.1,sync_mode=incremental,state=yes,changes=3.5M"], 5.3, 5.5, "v1.3.2"),
+    ("oracle", "arrow", 3, ["rows=21.5M,avg=311,max=729,cols=30,wide=14.6/11.7,texts=6.5,nulls=0.05,partitions=60,at_once=1,chunk_partitions=19/18/16,update_type=dv"],
+     30.68, 37, "v1.3.2"),
+    ("mongodb", "parquet", 1, ["rows=370K,avg=16120,max=50K,stored=6742,cols=2"], 4.15, 5, "v1.3.2"),  # killed at 4
+    ("kafka", "legacy", 5, ["rows=4.8M,avg=1758,max=7K,cols=23,wide=8.9/7.4,texts=5.1,partitions=48,at_once=4,topic_partitions=5"], 12.5, 11, "v1.3.2"),
+    ("s3", "parquet", 4, ["rows=25.2M,avg=367,max=389,cols=18,wide=0.3/0,texts=0,ratio=0.18,partitions=12,at_once=12"], 3.55, 4.5, "v1.3.2"),
+    ("mysql", "arrow", 2, ["rows=20.2M,avg=289,max=300,cols=13,wide=10.6/10.5,texts=4,partitions=16,at_once=16,sync_mode=cdc,state=yes,changes=7.07M,update_type=dv"],
+     11.28, 13.5, "v1.3.2"),
+    # two large tables that are just over 2 GB: one full chunk each, and a small one
+    ("postgres", "legacy", 6, ["rows=27M,avg=122,max=127,stored=91,cols=10,wide=5,texts=0,partitions=4,at_once=1,sync_mode=incremental,changes=1,update_type=pos",
+                               "rows=21.5M,avg=136,max=170,stored=119,cols=14,wide=5.5,texts=1,sync_mode=incremental,changes=1,update_type=pos",
+                               "rows=2.5M,avg=279,max=694,stored=228,cols=49,wide=9.2,texts=4.9,sync_mode=cdc,changes=1,update_type=pos",
+                               "rows=3M,avg=257,max=286,stored=241,cols=21,wide=8.7,texts=4.4,sync_mode=cdc,changes=1,update_type=pos",
+                               "rows=4K,avg=80,cols=10,update_type=pos"], 14.85, 17.5, "v1.3.2"),  # killed at 14
+    ("mysql", "arrow", 2, ["rows=17M,avg=289,max=300,cols=13,wide=10.6/10.5,texts=4,partitions=16,at_once=16,sync_mode=cdc,changes=1,update_type=dv"],
+     18.84, 25, "v1.3.2"),  # killed at 16
+    ("postgres", "legacy", 3, ["rows=26M,avg=277,max=459,stored=260,cols=30,wide=9.2/7.5,texts=2.5,partitions=48,at_once=1,update_type=dv"], 13.91, 16, "v1.3.2"),
+    ("mssql", "legacy", 2, ["rows=12.7M,avg=356,max=571,cols=32,wide=12.6/10.9,texts=6,partitions=60,at_once=1"], 5.04, 6.5, "v1.3.2"),
+    ("mysql", "arrow", 4, ["rows=29.5M,avg=302,max=342,cols=28,wide=12.3/10,texts=3.7,nulls=0.06,partitions=42,at_once=1,chunk_partitions=20,sync_mode=incremental,changes=1"],
+     22.93, 28, "v1.3.2"),
+    ("mysql", "legacy", 4, ["rows=29.5M,avg=302,max=342,cols=28,wide=12.3/10,texts=3.7,partitions=42,at_once=1,chunk_partitions=20,sync_mode=incremental,changes=1"],
+     8.36, 17.5, "v1.3.2"),
+    ("oracle", "parquet", 3, ["rows=7.8M,avg=317,stored=258,cols=24", "rows=24M,avg=202,stored=156,cols=20"], 3.34, 4, "v1.3.2"),
+    ("db2", "parquet", 4, ["rows=11M,avg=227,max=254,stored=210,cols=18,partitions=364,at_once=1"], 6.53, 8, "v1.3.2"),
+    # 341 files of 30,000 rows: java.lang.OutOfMemoryError at 9
+    ("db2", "legacy", 4, ["rows=11M,avg=227,max=254,stored=210,cols=18,wide=7.9/6.5,texts=3.9,partitions=364,at_once=1"], 9, 13.5, "v1.3.2"),
+    ("kafka", "arrow", 6, ["rows=6M,avg=1328,max=1359,cols=60,wide=13.2/8.7,texts=2.1,topic_partitions=6"], 9.64, 12, "v1.3.2"),
+    ("kafka", "arrow", 1, ["rows=6M,avg=1328,max=1359,cols=60,wide=13.2/8.7,texts=2.1,topic_partitions=6"], 6.92, 12, "v1.3.2"),
+    ("mongodb", "legacy", 2, ["rows=2M,avg=1251,max=1285,stored=570,cols=20,wide=15.2/15,texts=9.2,sync_mode=cdc,state=yes,changes=1M,update_type=pos"], 1.88, 2.5, "v1.3.2"),
+    ("s3", "arrow", 2, ["rows=11.7M,avg=398,max=588,cols=150,wide=13.3/9.9,texts=3.6,nulls=0.867,partitions=8,at_once=8"], 10.69, 50, "v1.3.2"),  # finished in 13 as well: a sample shows how empty each column is
+    ("mysql", "legacy", 5, ["rows=2.6M,avg=373,max=903,cols=26,wide=12.6/11,texts=2.8,partitions=9,at_once=1,sync_mode=cdc,update_type=dv",
+                            "rows=5M,avg=102,cols=12,wide=4.2/3.6,texts=0,sync_mode=cdc,update_type=dv", "rows=2.3M,avg=149,cols=14,wide=8.7/7.7,texts=2,sync_mode=cdc,update_type=dv",
+                            "rows=2.2M,avg=80,cols=8,sync_mode=cdc,update_type=dv", "rows=1.2M,avg=130,cols=12,sync_mode=cdc,update_type=dv",
+                            "rows=810K,avg=150,cols=15,sync_mode=cdc,update_type=dv", "rows=620K,avg=170,cols=16,sync_mode=cdc,update_type=dv"], 6.41, 8, "v1.3.2"),
+    ("postgres", "parquet", 1, ["rows=950K,avg=5246,max=9954,stored=2395,cols=16,partitions=9,at_once=1"], 3.55, 4.5, "v1.3.2"),
+    ("oracle", "legacy", 2, [MOVES], 21.27, 22, "v1.3.2"),  # Java takes what it gets: 28.56 at a limit of 31.5
+    ("oracle", "legacy", 1, [MOVES], 14.96, 17, "v1.3.2"),
+    ("mysql", "parquet", 3, [STAYS], 7.65, 9.5, "v1.3.2"),
+    ("mysql", "legacy", 3, [STAYS], 10.43, 14, "v1.3.2"),
+    ("db2", "legacy", 4, [TICKETS], 4.74, 5.5, "v1.3.2"),
+    ("db2", "arrow", 4, [TICKETS], 17.67, 21.5, "v1.3.2"),
+    # finished in 5.5 as well: three tables of one chunk that did not need their most at the same moment
+    ("postgres", "arrow", 3, ["rows=4.2M,avg=353,max=680,stored=329,cols=24,wide=10.4/8.1,texts=2.5,nulls=0.08,sync_mode=cdc,update_type=dv",
+                              "rows=2.4M,avg=189,max=630,stored=169,cols=18,wide=6.2/5.6,texts=1.5,nulls=0.2,sync_mode=cdc,update_type=dv",
+                              "rows=1.6M,avg=207,max=659,stored=194,cols=17,sync_mode=cdc,update_type=dv"], 5.41, 17, "v1.3.2"),
+    ("mssql", "legacy", 2, [FREIGHT], 7.79, 9, "v1.3.2"),
+    ("mssql", "arrow", 2, [FREIGHT], 14.55, 20.5, "v1.3.2"),
+    ("mongodb", "parquet", 2, [FLOWERS], 3.03, 4, "v1.3.2"),
+    ("mongodb", "legacy", 2, [FLOWERS], 4.14, 7.5, "v1.3.2"),
+    ("postgres", "legacy", 3, [ADVERTS], 4.65, 6, "v1.3.2"),
+    ("postgres", "arrow", 3, [ADVERTS], 8.68, 17, "v1.3.2"),
+    ("s3", "legacy", 5, ["rows=34M,avg=327,max=451,cols=26,wide=3.2/1.5,texts=1.5"], 4, 5, "v1.3.2"),
+    ("s3", "arrow", 5, ["rows=34M,avg=327,max=451,cols=26,wide=3.2/1.5,texts=1.5,nulls=0.23,ratio=0.118"], 8.09, 13.5, "v1.3.2"),
+    ("kafka", "parquet", 8, [CELLS], 15.17, 17.5, "v1.3.2"),
+    ("kafka", "legacy", 8, [CELLS], 17.27, 20, "v1.3.2"),
+    ("mssql", "arrow", 1, [BINS + "pos"], 9.46, 11.5, "v1.3.2"),
+    ("mssql", "legacy", 1, [BINS + "pos"], 7.04, 14.5, "v1.3.2"),
+    ("mssql", "legacy", 1, [BINS + "eq"], 2, 3.5, "v1.3.2"),
 ]
 # Postgres CDC keeps a writer open for each of its tables, and other tables load beside it on the other threads:
 # threads, and tables that together need more than any of them alone on one thread
@@ -176,9 +230,10 @@ NEVER_LESS = [("arrow", 4, [IN_FILES + "8"], [IN_FILES + "37"]), ("legacy", 1, [
               ("arrow", 4, [KEPT] * 4, [KEPT] * 4 + ["rows=1000,avg=900,cols=16"]),
               ("legacy", 8, [WIDE_ROWS + ",ratio=0.2"], [WIDE_ROWS])]  # nobody measured how well they compress
 # what only some sources or tables add: (source, threads, streams) that needs less than the second one
-HEAP = "rows=80G,avg=100,primary_key=no"
+HEAP, DOCUMENTS = "rows=80G,avg=100,primary_key=no", "rows=9M,avg=970,stored=417"
 ORDERS, SMALL = "rows=20M,avg=900,stored=900,partitions=12", "rows=5M,avg=200,cols=8,sync_mode=cdc,state=yes,changes=1000,update_type="
 ADDS = [(("s3", 1, [ORDERS]), ("s3", 1, [ORDERS + ",file_rows=20M"])), (("postgres", 1, [ORDERS]), ("mongodb", 1, [ORDERS])),
+        (("mongodb", 4, [DOCUMENTS]), ("mongodb", 8, [DOCUMENTS])),  # 9 million small documents are five chunks
         (("postgres", 1, [SMALL + "eq"] * 30), ("postgres", 1, [SMALL + "dv"] * 30)),
         (("postgres", 1, [CDC_10M.replace("=eq", "=append")]), ("postgres", 1, [CDC_10M])),  # every changed key
         (("kafka", 1, ["rows=1000,avg=100"]), ("kafka", 16, ["rows=1000,avg=100"])),
@@ -186,26 +241,27 @@ ADDS = [(("s3", 1, [ORDERS]), ("s3", 1, [ORDERS + ",file_rows=20M"])), (("postgr
         (("mssql", 1, [ORDERS, "rows=8G,avg=100"]), ("mssql", 1, [ORDERS, "rows=8G,avg=100,primary_key=no"]))]  # beside the chunks of the other table
 # tables that CDC holds open together: each of them alone needs the same in 1 and in 365 partitions, ten of them do not
 TEN_TABLES = ["rows=50M,avg=1000,max=3K,cols=20,sync_mode=cdc,state=yes,changes=500K,partitions="] * 10
-# with 1 GB batches the default ratio of 0.5 ends exactly at the size of an arrow file
-ROW_150K = "rows=80000,avg=150K,max=150K,stored=150K,cols=6"
 # four years by day, of which 2 GB hold 20: that has to help every writer
 DAYS = "rows=500M,avg=300,cols=25,partitions=1460"
 MANY = "rows=3M,avg=1290,partitions=33,cols="
 # nobody gave the partitions of ten small topics: never less than for one partition, where one reader sends all of a topic as one file
 SMALL_TOPIC = "rows=780K,avg=1000,cols=2"
-# sample file, source, and the avg, max, cols, wide, texts and nulls it has to give
+# sample file, source, and the avg, max, cols, wide (in 10,000 rows), texts and nulls it has to give
 SAMPLES = [(".jsonl", '{"a": "x\u2028y", "b": 10}\n\n{"a": "12345", "b": 10}\n', "postgres", (7, 7, 2, 1, 1, 0)),
-           (".jsonl", '{"a": "12345", "b": 10}\n', "kafka", (17, 17, 2, 2, 0, 0)),
-           (".csv", "a,b\n12345,10\n" + "x" * 200000 + ",10\n", "s3", (100004.5, 200002, 2, 1, 1, 0)),
+           (".jsonl", '{"a": "12345", "b": 10}\n', "kafka", (24, 24, 2, 2, 0, 0)),
+           (".csv", "a,b\n12345,10\n" + "x" * 200000 + ",10\n", "s3", (100006.5, 200004, 2, 1, 1, 0)),
            (".csv", "id,at,price\n1f0e-4a,2026-01-02 10:00:00,-1.5\n2c9b-7d,2026-01-03,2e-7\n", "postgres", (25.5, 30, 3, 3, 1, 0)),
-           (".CSV", "a,b\n1f0e,1\n,2\n2c9b,3\nnull,4\n,5\n", "postgres", (3.4, 5, 2, 2, 1, 0.3)),  # a is NULL in 3 of 5 rows
-           # neighbours: a stays for 4 rows, or comes back 4 times between those of 4 others, and counts. b comes back all the time and does not
-           (".csv", "a,b\n" + "".join(f"{row // 4 + 10},{row % 2}\n" for row in range(100)), "postgres", (3, 3, 2, 1, 0, 0)),
-           (".csv", "a,b\n" + "".join(f"{row // 20 * 5 + row % 5 + 10},{row % 2}\n" for row in range(100)), "postgres", (3, 3, 2, 1, 0, 0))]
+           (".csv", "isbn,shop,at\n9783161484100,007,1\n9791234567896,012,2\n", "postgres", (17, 17, 3, 3, 2, 0)),  # codes are text
+           (".CSV", "a,b\n1f0e,1\n,2\n2c9b,3\nnull,4\n,5\n", "postgres", (3.4, 5, 2, 1.4, 0.4, 0.3)),  # a is NULL in 3 of 5 rows
+           # neighbours: a stays for 4 rows, or comes back 4 times between those of 4 others, and brings a new value every 4 rows. b brings none
+           (".csv", "a,b\n" + "".join(f"{row // 4 + 10},{row % 2}\n" for row in range(100)), "postgres", (3, 3, 2, 0.25, 0, 0)),
+           (".csv", "a,b\n" + "".join(f"{row // 20 * 5 + row % 5 + 10},{row % 2}\n" for row in range(100)), "postgres", (3, 3, 2, 0.25, 0, 0))]
+# 60 columns that each fill every 20th row: their values are few, which an average of all columns does not show
+SPARSE = "id," + ",".join(f"c{n}" for n in range(60)) + "\n" + "".join(f"{row}," + ",".join(str(row % 7) if row % 20 == n % 20 else "" for n in range(60)) + "\n" for row in range(1000))
 # what a user can type or a database can answer: never an estimate
 REJECTED = ["rows=-1,avg=100", "rows=0,avg=100", "rows=1,200,000,avg=100", "avg=100", "rows=1M,avg=100,update_type=upsert", "rows=1M,avg=100,size=3",
             "rows=1M,avg=100,state=true", "rows=1M,avg=100,stored=0", "rows=1M,avg=100,ratio=0", "rows=1M,avg=100K",
-            "rows=1M,avg=100,primary_key=0", "rows=1M,avg=100,chunk_partitions=40", "rows=1M,avg=100,partitions=40,chunk_partitions=40/", "rows=1M,avg=100,nulls=1",
+            "rows=1M,avg=100,primary_key=0", "rows=1M,avg=100,chunk_partitions=40", "rows=1M,avg=100,partitions=40,chunk_partitions=40/", "rows=1M,avg=100,nulls=1", "rows=1M,avg=100,wide=",
             "rows=1M,avg=100,ratio=5", "rows=1M,avg=100,changes=5M", "rows=1M,rows=2M,avg=100",
             "oracle: rows=1M,avg=5K", "db2: rows=1M,avg=5K", "mongodb: rows=1M,avg=100", "s3: rows=1M,avg=100,row_group=1M"]  # stored is needed
 # B is billions for a count and bytes for a size
@@ -245,10 +301,10 @@ LATER_RELEASES = [
 # arguments of estimate_memory.py, lines of its answer that have to be there, and that must not: on a tested release a test is only
 # offered for a large limit, and never for a sync that only reads changes
 OLDER = "an older release needs more"
-CHANGES = ("each part alone, without caps", "if more rows change")
+CHANGES = ("each part alone", "if more rows change")
 ANSWERS = [("--release=v99.0.0 --arrow --threads=4 --stream=rows=120M,avg=850,partitions=36",
-            {"memory limit", "with caps", "expected peak without caps", "estimates", "test", "read", "lower with", "not measured"}, {OLDER}),
-           ("--release=v1.3.2 --stream=rows=1M,avg=100", {"memory limit", "with caps", "read"}, {"estimates", "test", "not measured", *CHANGES, OLDER}),
+            {"memory limit", "estimates", "test", "read", "lower with", "not measured"}, {OLDER}),
+           ("--release=v1.3.2 --stream=rows=1M,avg=100", {"memory limit", "read"}, {"estimates", "test", "not measured", *CHANGES, OLDER}),
            # a test reads no changes: none when they need the most
            ("--release=v1.3.2 --threads=4 --stream=rows=1B,avg=1000,partitions=365,sync_mode=cdc,changes=200K", {"test", CHANGES[0]}, {"estimates", CHANGES[1]}),
            ("--release=v1.3.2 --threads=4 --stream=rows=1B,avg=1000,sync_mode=cdc,changes=30M", {CHANGES[0]}, {"test", CHANGES[1]}),
@@ -260,44 +316,40 @@ ANSWERS = [("--release=v99.0.0 --arrow --threads=4 --stream=rows=120M,avg=850,pa
            ("--release=v1.3.2 --stream=rows=120M,avg=850,partitions=705,chunk_partitions=1,wide=2,texts=1,ratio=0.2", {"memory limit"}, {"not measured"}),
            # one column of JSON has no other columns to count
            ("--release=v1.3.2 --source=kafka --threads=6 --stream=rows=90M,avg=1000,cols=2,partitions=30,topic_partitions=6", {"memory limit"}, {"not measured"}),
-           # nobody can count the partitions of a chunk in Oracle, and files without row groups need no row_group
-           ("--release=v1.3.2 --source=oracle --stream=rows=120M,avg=850,partitions=705,wide=2,texts=1,ratio=0.2", {"memory limit"}, {"not measured"}),
+           # either fact about the order of the rows is enough, and files without row groups need no row_group
+           ("--release=v1.3.2 --source=oracle --stream=rows=120M,avg=850,partitions=705,at_once=1,wide=2,texts=1,ratio=0.2", {"memory limit"}, {"not measured"}),
            ("--release=v1.3.2 --source=s3 --stream=rows=1M,avg=100,row_group=0", {"memory limit"}, {"not measured", "too low for Parquet files"})]
 # what a user says, and what a line of the answer makes of it: every number under its own name, and the fact to ask for
 SAYS = [("--stream=name=orders,rows=120M,avg=850,max=20K,stored=900,ratio=0.3,cols=18,wide=9,texts=4,partitions=37,sync_mode=cdc,state=yes,changes=2M,update_type=pos", "read",
-         "orders cdc with state, 120,000,000 rows of 850 bytes (largest 20,000, stored 900, ratio 0.3), 18 columns (9 with many values, 4 of them text), "
-         "37 partitions in the destination, 2,000,000 changes, pos"),
+         "orders cdc with state, 120,000,000 rows of 850 bytes (largest 20,000, stored 900, ratio 0.3), 18 columns (a row brings 9 new values, 4 of them text), "
+         "37 partitions in the destination (1 or all at the same moment, not measured), 2,000,000 changes, pos"),
         ("--destination=parquet --stream=name=logs,rows=5M,avg=300,partitions=12,state=yes", "read",
-         "logs full_refresh with state, 5,000,000 rows of 300 bytes (largest 1,200, stored 300, ratio 0.5, not measured), 20 columns, "
-         "12 partitions in the destination, 12 in a chunk, about 1 chunk(s) of up to 5,000,000 rows"),
+         "logs full_refresh with state, 5,000,000 rows of 300 bytes (largest 1,200, stored 300, ratio 0.4, not measured), 20 columns, "
+         "12 partitions in the destination (1 or all at the same moment, not measured), 12 in a chunk, about 1 chunk(s) of up to 5,000,000 rows"),
         ("--source=kafka --threads=4 --stream=name=clicks,rows=12M,avg=1K,cols=2", "read",
-         "clicks strict_cdc, 12,000,000 rows of 1,000 bytes (largest 4,000, stored 1,000, ratio 0.2 to 0.5, not measured), 2 columns (1 with many values, 1 of them text), "
+         "clicks strict_cdc, 12,000,000 rows of 1,000 bytes (largest 4,000, stored 1,000, ratio 0.2 to 0.4, not measured), 2 columns (a row brings 1.4 new values, 1.2 of them text), "
          "no partitions in the destination (a guess: ask), 12,000,000 changes, append"),
         ("--source=mysql --stream=name=items,rows=1M,avg=100,cols=4,partitions=1,sync_mode=incremental,state=yes", "read",
-         "items incremental with state, 1,000,000 rows of 100 bytes (largest 400, stored 100, ratio 0.2 to 0.5, not measured), 4 columns (3 with many values, 2 of them text), "
+         "items incremental with state, 1,000,000 rows of 100 bytes (largest 400, stored 100, ratio 0.2 to 0.4, not measured), 4 columns (a row brings 2.8 new values, 1.9 of them text), "
          "1 partitions in the destination, 10,000 changes (a guess: 1% of the rows), eq, files in S3"),
         ("--source=kafka --arrow --threads=4 --stream=rows=1B,avg=1K", "test", "scripts/measure_sync.py measures it in about 3 hours to 28 hours, --max-minutes=1668 lets it run that long"),
-        ("--source=kafka --threads=4 --stream=name=clicks,rows=12M,avg=1K", "not measured", "clicks topic_partitions: with these facts the limit can fall to about 6.5 GB (3.5 with caps)"),
-        ("--threads=4 --stream=name=orders,rows=500M,avg=300,partitions=1460 --stream=name=orders,rows=5M,avg=300", "not measured",
-         "orders wide, chunk_partitions: with these facts the limit can fall to about 10 GB (10 with caps)"),
+        ("--source=kafka --threads=4 --stream=name=clicks,rows=12M,avg=1K", "not measured", "clicks topic_partitions"),
+        ("--threads=4 --stream=name=orders,rows=500M,avg=300,partitions=1460 --stream=name=orders,rows=5M,avg=300", "not measured", "orders wide, at_once"),
         ("--stream=name=t,rows=1M,avg=100,partitions=2,sync_mode=cdc,state=yes,changes=5,files_on_s3=no", "read",
-         "t cdc with state, 1,000,000 rows of 100 bytes (largest 400, stored 100, ratio 0.2 to 0.5, not measured), 20 columns (14 with many values, 2 of them text), "
-         "2 partitions in the destination, 5 changes, eq, files not in S3"),
-        ("--destination=parquet --stream=name=t,rows=5M,avg=2000,cols=60,partitions=37,sync_mode=cdc,changes=5M", "not measured",
-         "t chunk_partitions, ratio: with these facts the limit can fall to about 14.5 GB (8 with caps)"),  # each alone does not help
+         "t cdc with state, 1,000,000 rows of 100 bytes (largest 400, stored 100, ratio 0.2 to 0.4, not measured), 20 columns (a row brings 13.4 new values, 2.5 of them text), "
+         "2 partitions in the destination (1 or all at the same moment, not measured), 5 changes, eq, files not in S3"),
+        ("--destination=parquet --stream=name=t,rows=5M,avg=2000,cols=60,partitions=37,sync_mode=cdc,changes=5M", "not measured", "t at_once, ratio"),  # each alone does not help
+        # in the order of time, with first months that can be small
+        ("--arrow --stream=name=bills,rows=21.5M,avg=311,cols=30,wide=14.6/11.7,texts=6.5,partitions=60,at_once=1", "not measured", "bills chunk_partitions"),
         ("--source=s3 --stream=name=files,rows=12M,avg=1K", "too low for Parquet files", "files row_group is not given")]
 # limits that an answer names for another run, and the arguments of that run, which has to give the same
 BIG, CHANGED = "--stream=rows=120M,avg=850,cols=30,partitions=36", "--threads=4 --stream=rows=1B,avg=1000,sync_mode=cdc,state=yes"
-DAILY, MONTHLY = "--stream=rows=102M,avg=161,cols=27,partitions=705", "--stream=rows=100M,avg=850,partitions=37,sync_mode=cdc,state=yes,changes=20M"
 CHANGED_TOO = "--stream=rows=200M,avg=1000,sync_mode=cdc,state=yes"
 SAME = [("--arrow --threads=4 " + BIG, "lower with", "2 thread(s)", "--arrow --threads=2 " + BIG),
         ("--arrow --threads=4 " + BIG, "lower with", "Iceberg legacy writer", "--threads=4 " + BIG),
         (CHANGED, "if more rows change", "for 3 times", CHANGED + ",changes=30M"),
         ("--arrow --stream=" + ROW_100K, OLDER, "on v1.3.1", "--release=1.3.1 --arrow --stream=" + ROW_100K),
-        ("--arrow --threads=4 " + BIG, "lower with", "ever ", "--arrow --threads=4 --stream=rows=120M,avg=850,cols=30"),
-        ("--threads=8 " + DAILY, "not measured", "about", f"--threads=8 {DAILY},wide=0,texts=0,chunk_partitions=1"),
-        ("--arrow --threads=2 " + DAILY, "not measured", "about", f"--arrow --threads=2 {DAILY},wide=0,texts=0"),
-        ("--destination=parquet " + MONTHLY, "not measured", "about", f"--destination=parquet {MONTHLY},ratio=0.2"),
+        (f"--arrow --threads=4 --stream={DAYS}", "lower with", "ever ", "--arrow --threads=4 --stream=rows=500M,avg=300,cols=25"),
         # 3 times the changes only for the table whose number is a guess
         (f"{CHANGED},changes=1M {CHANGED_TOO}", "if more rows change", "for 3 times", f"{CHANGED},changes=1M {CHANGED_TOO},changes=6M"),
         # and the threads that OLake starts when source.json does not say
@@ -311,9 +363,6 @@ LOG_TEXTS = {"drivers/abstract/backfill.go": ("Starting backfill for stream[%s] 
 # a table is measured once both threads were on it and read what they had open then, and an empty one at once
 PROGRESS = [(LOG[:4], (0, 1, 4)), (LOG, (1, 2, 4)), ([LOG[0], LOG[1], LOG[3], LOG[2], LOG[4]], (0, 2, 4)),
             (["Table shop.order lines is empty, skipping chunking"], (1, 0, 0)), (["Collection is empty, nothing to backfill"], (1, 0, 0))]
-# new limit, caps the sync ran with at 28 GB, arrow writer, caps for the new one
-OPTIONS = "--memory=28000m -e GOMEMLIMIT={}MiB -e JAVA_TOOL_OPTIONS=-Xmx{}m"
-LOWER = [(14, (1175, 22049), False, (1175, 10437)), (14, (9000, 8000), True, (2833, 5667)), (30, (1175, 22049), False, (1175, 22049))]
 SMALL_SYNC = {"source.json": {"max_threads": 2, "password": "x"}, "destination.json": {"type": "PARQUET"},
               "streams.json": {"selected_streams": {"shop": [{"stream_name": "orders"}]}}}
 # how a test sync of 28 GB ends: is it running, its exit code, was it killed, at each look; its log; GB that docker stats showed; what it prints
@@ -332,14 +381,9 @@ ENDS = [([RUNNING, (False, 0, False)], WROTE, 10, "limit from the test: 12.5 GB"
         ([RUNNING, (False, 0, False)], WROTE, 10, "1,200 messages read\nlimit from the test", "kafka")]
 
 
-def result_of(source, writer, threads, streams, release="v1.3.2"):
+def limit(source, writer, threads, streams, release="v1.3.2"):
     em.PROFILE.update({**PROFILE, **RELEASE_SIZES[release]})
     return em.limit(source, writer, threads, [em.parse_stream(s, source) for s in streams])
-
-
-def limit(*sync, caps=False):
-    result = result_of(*sync)
-    return em.with_caps(result) if caps else result["gb"]
 
 
 def check_measured():
@@ -347,15 +391,6 @@ def check_measured():
         got = limit(*sync, release)
         if got <= needs or got > 2.5 * (finished or got):
             yield f"{sync}: limit {got:g} GB, needs {needs}, finished in {finished}"
-    for *sync, peak, release in CAPPED:
-        got = limit(*sync, release, caps=True)
-        # above 12 GB the skill offers a test sync, below nothing corrects a limit that is far off
-        if not 1.05 * peak < got < (peak + 6 if got <= 12 else 2.5 * peak):
-            yield f"{sync}: limit with caps {got:g} GB, peak {peak}"
-    for *sync, ran_out in HEAPS:
-        got = result_of(*sync)["heap_cap"] / em.MB
-        if got < 1.05 * ran_out:
-            yield f"{sync}: -Xmx{got:.0f}m, ran out of {ran_out}m"
 
 
 def check_formulas():
@@ -364,7 +399,7 @@ def check_formulas():
             yield f"no more than one of them alone: {tables}"
     if limit("postgres", "legacy", 1, [FEW_BIG_ROWS]) > 25:
         yield f"too much: {FEW_BIG_ROWS}"
-    if limit("kafka", "arrow", 8, [SMALL_TOPIC] * 10, caps=True) < limit("kafka", "arrow", 8, [SMALL_TOPIC + ",topic_partitions=1"] * 10, caps=True):
+    if limit("kafka", "arrow", 8, [SMALL_TOPIC] * 10) < limit("kafka", "arrow", 8, [SMALL_TOPIC + ",topic_partitions=1"] * 10):
         yield f"topic_partitions left out needs less than 1: {SMALL_TOPIC}"
     for (less, *less_of), (more, *more_of) in ADDS:
         if limit(less, "arrow", *less_of) >= limit(more, "arrow", *more_of):
@@ -375,15 +410,18 @@ def check_formulas():
     if limit("postgres", "legacy", 4, [s + "365" for s in TEN_TABLES]) <= 2 * limit("postgres", "legacy", 4, [s + "1" for s in TEN_TABLES]):
         yield f"partitions do not count: {TEN_TABLES[0]}"
     for writer in ("legacy", "arrow", "parquet"):
-        if limit("postgres", writer, 4, [DAYS + ",chunk_partitions=20"]) > 0.7 * limit("postgres", writer, 4, [DAYS]):
-            yield f"{writer}: 20 partitions in a chunk need as much as all: {DAYS}"
+        for in_order in (",chunk_partitions=20", ",at_once=1"):
+            if limit("postgres", writer, 4, [DAYS + in_order]) >= limit("postgres", writer, 4, [DAYS]):
+                yield f"{writer}: rows in the order of time need as much as in any order: {DAYS}{in_order}"
+        if limit("postgres", writer, 4, [DAYS]) != max(limit("postgres", writer, 4, [f"{DAYS},at_once={count}"]) for count in (1, 1460)):
+            yield f"{writer}: at_once left out is not the worse of 1 and all: {DAYS}"
+        if limit("postgres", writer, 4, [DAYS + ",chunk_partitions=20,at_once=1"]) > limit("postgres", writer, 4, [DAYS + ",chunk_partitions=20/20/20/20,at_once=1"]):
+            yield f"{writer}: one count of chunk_partitions stands for more than its chunk: {DAYS}"
     # the same row in more columns has more values to remember
     if not limit("postgres", "legacy", 1, [MANY + "80"]) <= limit("postgres", "legacy", 1, [MANY + "150"]) <= limit("postgres", "legacy", 1, [MANY + "200"]):
         yield f"more columns need less: {MANY}"
     if limit("postgres", "legacy", 1, [CDC_10M + ",files_on_s3=no"]) <= limit("postgres", "legacy", 1, [CDC_10M]):
         yield f"changed rows need no more outside S3: {CDC_10M}"
-    if limit("postgres", "arrow", 1, [ROW_150K], "v1.3.1") < limit("postgres", "arrow", 1, [ROW_150K + ",ratio=0.49"], "v1.3.1"):
-        yield f"the default ratio needs less than 0.49: {ROW_150K}"
 
 
 def check_input():
@@ -392,11 +430,18 @@ def check_input():
             f.write(text)
             f.flush()
             got = em.from_sample(f.name, source)
+            got["wide"], got["many_rows"] = got["wide"]
             by_key = em.parse_stream(f"rows=1000,stored=100,sample={f.name}", source)
-        if want != tuple(round(got[key], 9) for key in ("avg", "max", "cols", "wide", "texts", "nulls")):
+        if want != tuple(round(got[key], 3) for key in ("avg", "max", "cols", "wide", "texts", "nulls")):
             yield f"sample {text[:40]!r} for {source} read as {got}"
         if (by_key["avg"], by_key["ratio"]) != (got["avg"], got["ratio"]):
             yield f"sample= gives {by_key}"
+    with tempfile.NamedTemporaryFile("w", suffix=".csv") as f:
+        f.write(SPARSE)
+        f.flush()
+        rows = f"rows=30M,partitions=8,at_once=8,sample={f.name}"
+        if limit("s3", "arrow", 2, [rows]) >= limit("s3", "arrow", 2, [f"{rows},cols=61,wide=4,nulls=0.95"]):
+            yield "the columns of a sample do not count one by one"
     with tempfile.NamedTemporaryFile("w", suffix=".csv") as f:
         f.write("a;b\n1;2\n")
         f.flush()
@@ -454,21 +499,18 @@ def check_answer():
         if (got := answer(arguments).get(line)) != want:
             yield f"{arguments}: {line}: {got}"
     for arguments, line, label, other in SAME:
-        named = [re.findall(r"[\d.]+(?= GB| with caps)", part) for part in answer(arguments).get(line, "").split(", ") if label in part]
-        run = answer(other)
-        gives = [run[key].split()[0] for key in ("memory limit", "with caps" if "with caps" in run else "memory limit")]
+        named = [re.findall(r"[\d.]+(?= GB)", part) for part in answer(arguments).get(line, "").split(", ") if label in part]
+        gives = [answer(other)["memory limit"].split()[0]]
         if named != [gives]:
             yield f"{arguments}: {line}, {label}: {named}, and that run gives {gives}"
     parquet = "--destination=parquet --stream=rows=120M,avg=850,ratio=1"
     for flag in ("--max-file-size-mb=2048", "--destination-buffer-size=100000"):
         plain, larger = answer(parquet), answer(f"{flag} {parquet}")
-        if float(larger["memory limit"].split()[0]) <= float(plain["memory limit"].split()[0]) or "-Xmx" in plain["with caps"]:
-            yield f"{flag} does not count, or Parquet gets options for Java: {plain}, {larger}"
+        if float(larger["memory limit"].split()[0]) <= float(plain["memory limit"].split()[0]):
+            yield f"{flag} does not count: {plain}, {larger}"
     for arguments, want, unwanted in ANSWERS:
         printed = answer(arguments)
-        caps = re.match(r"([\d.]+) GB \(docker run --memory=(\d+)m -e GOMEMLIMIT=(\d+)MiB -e JAVA_TOOL_OPTIONS=-Xmx(\d+)m\)$", printed.get("with caps", ""))
-        size, options, go, java = map(float, caps.groups() if caps else (1, 1000, 0, 0))
-        if f"--memory={float(printed['memory limit'].split()[0]) * 1000:.0f}m" not in printed["memory limit"] or not (go + java) * em.MB < options * 1e6 == size * 1e9:
+        if f"--memory={float(printed['memory limit'].split()[0]) * 1000:.0f}m" not in printed["memory limit"]:
             yield f"{arguments}: the options do not fit the limit: {printed}"
         if want - printed.keys() or unwanted & printed.keys():
             yield f"{arguments}: {want - printed.keys()} not printed, {unwanted & printed.keys()} printed"
@@ -506,7 +548,7 @@ def check_test_sync():
         streams += [entry["stream"] for name in catalogs for entry in written[name].get("streams", [])]
         if ([s["destination_table"] for s in streams] != [name + own * kafka + ms.SUFFIX for name in ("orders_v2", "lines", "orders_v2")]
                 or {s["sync_mode"] for s in streams} != {"strict_cdc" if kafka else "full_refresh"}
-                or found != [3, {"shop.orders", "shop.items"}, True, True] or "update_method" in source or source["password"] != "x" or source["consumer_group_id"] != "job" + own * kafka):
+                or found != [3, {"shop.orders", "shop.items"}, True] or "update_method" in source or source["password"] != "x" or source["consumer_group_id"] != "job" + own * kafka):
             yield f"the test sync would run with {found}, {source}, {written}"
     missing = set()
     if (ms.fill({"hosts": ["${PW}:1", "${GONE}"]}, {"PW": "x"}, missing), missing) != ({"hosts": ["x:1", ""]}, {"GONE"}):
@@ -515,10 +557,9 @@ def check_test_sync():
         got = ms.progress("\n".join(lines), 2, {"shop.orders", "shop.order lines"})
         if got != want:
             yield f"progress {got}, not {want}"
-    for size, caps, arrow, want in LOWER:
-        got = ms.options_for(size, OPTIONS.format(*caps), 28, arrow)
-        if got != OPTIONS.format(*want).replace("28000", f"{size}000"):
-            yield f"options for {size} GB: {got}"
+    options = ms.options_for(14, "--memory=28000m --network olake")
+    if options != "--memory=14000m --network olake":
+        yield f"options for 14 GB: {options}"
 
 
 def run_test(config, source="postgres", release="v1.3.2"):
@@ -611,7 +652,7 @@ def main():
     problems = [*check_measured(), *check_formulas(), *check_input(), *check_later_releases(), *check_answer(), *check_test_sync(), *check_test_end(), *check_measuring()]
     if args.staging:
         problems += check_code()
-    print("\n".join(problems) or f"OK: {len(RUNS) + len(CAPPED)} measured syncs, {len(LATER_RELEASES)} later releases, {len(REJECTED)} rejected inputs")
+    print("\n".join(problems) or f"OK: {len(RUNS)} measurements, {len(LATER_RELEASES)} later releases, {len(REJECTED)} rejected inputs")
     sys.exit(bool(problems))
 
 

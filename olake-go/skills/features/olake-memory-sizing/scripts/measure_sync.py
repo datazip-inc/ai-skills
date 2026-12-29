@@ -2,7 +2,7 @@
 """Measure what a backfill, or a Kafka sync, needs and print a limit from it. Needs Docker and Python 3.9 or newer.
 
   python3 measure_sync.py --config <CONFIG_DIR> --source postgres --release v1.4.0 \\
-      --docker-options="--memory=28000m -e GOMEMLIMIT=1175MiB -e JAVA_TOOL_OPTIONS=-Xmx22049m"
+      --docker-options="--memory=28000m"
 
 It runs the selected tables of CONFIG_DIR once more as `full_refresh` into tables of their own, named <table>_olake_memory_test,
 until every table had all threads on it at one moment, or to the end, and drops these tables. A table is read from its first
@@ -12,7 +12,7 @@ Configs, state, real tables and the offsets of the job stay as they are, and rep
 Iceberg tables stay in the storage: the script prints their folders. The log of the test stays in CONFIG_DIR as memory_test.log.
 One test at a time per CONFIG_DIR.
 CONFIG_DIR: source.json, destination.json, and selected_streams.json with available_streams.json, or streams.json.
---docker-options: the options estimate_memory.py printed, and what the sync needs beside its configs: --network, -v, or -e NAME
+--docker-options: the limit estimate_memory.py printed, and what the sync needs beside its configs: --network, -v, or -e NAME
 for a variable of this shell. HOME is /tmp in the container, so ~/.aws belongs in /tmp/.aws.
 """
 import argparse, json, math, os, re, shlex, shutil, signal, subprocess, sys, tempfile, threading, time
@@ -49,7 +49,7 @@ def read_config(path):
 
 
 def test_configs(config, folder, secrets, kafka):
-    """Write the configs of the test into folder. Returns (threads, {table}, is it Iceberg, with the arrow writer, options for the catalog)."""
+    """Write the configs of the test into folder. Returns (threads, {table}, is it Iceberg, options for the catalog)."""
     missing = set()
     source, destination = (fill(read_config(config / name), secrets, missing) for name in ("source.json", "destination.json"))
     if missing:
@@ -83,9 +83,8 @@ def test_configs(config, folder, secrets, kafka):
     for name, content in {"source.json": source, "destination.json": destination, **catalogs}.items():
         (folder / name).write_text(json.dumps(content))
     iceberg = destination.get("type", "").upper() == "ICEBERG"
-    arrow = iceberg and bool(destination["writer"].get("arrow_writes"))
     options = [part for option, name in files.items() for part in (option, f"/mnt/config/{name}")]
-    return source.get("max_threads") or 3, tables, iceberg, arrow, options
+    return source.get("max_threads") or 3, tables, iceberg, options
 
 
 def docker(*args):
@@ -147,22 +146,9 @@ def progress(log, threads, tables):
     return measured, sum(map(len, read.values())), sum(map(sum, counts.values()))
 
 
-def options_for(limit, options, old_limit, arrow):
-    """The docker options with another limit in GB. A lower one lowers GOMEMLIMIT and -Xmx together as much. The larger of them gives
-    way: the smaller is all that Go beside Java, or Java beside Go, needs. With the arrow writer -Xmx stays, up to two thirds of
-    both: Java needs it only when all threads send a file at the same moment, which a test does not always see."""
-    options = re.sub(r"--memory=\d+m", f"--memory={limit * 1000:.0f}m", options)
-    caps = sorted(((int(size), name) for name, size in re.findall(r"(GOMEMLIMIT=|-Xmx)(\d+)", options)),
-                  key=lambda cap: (not (arrow and cap[1] == "-Xmx"), cap))
-    if limit >= old_limit or not caps:
-        return options
-    left = sum(size for size, _ in caps) * limit / old_limit
-    share = 2 / 3 if arrow and len(caps) > 1 else 1 / len(caps)
-    for size, name in caps:
-        size = min(size, left * share)
-        left, share = left - size, 1
-        options = re.sub(rf"{name}\d+", f"{name}{size:.0f}", options)
-    return options
+def options_for(limit, options):
+    """The docker options with another limit in GB."""
+    return re.sub(r"--memory=\d+m", f"--memory={limit * 1000:.0f}m", options)
 
 
 def clean_up(container, run, options, clear, iceberg, log_file):
@@ -231,13 +217,13 @@ def main():
     for stop in stops:
         signal.signal(stop, lambda *_: sys.exit("stopped"))
     try:
-        threads, tables, iceberg, arrow, catalog = test_configs(config, folder, secrets, kafka)
+        threads, tables, iceberg, catalog = test_configs(config, folder, secrets, kafka)
         docker_memory, needed = int(docker("info", "-f", "{{.MemTotal}}").stdout.strip() or 0), int(told[1]) * MB
         if 0 < docker_memory < needed:  # nothing or 0 when Docker does not say: docker run then tells why
             less = max(1, (docker_memory - 2 * GB) // (1000 * MB))  # 2 GB for the machine itself
             sys.exit(f"Docker has only {docker_memory / GB:.1f} GB on this machine and the test needs {needed / GB:.1f} GB. Use a larger one. Or try what "
                      f"this one has, when nothing else runs on it; the sync is killed when that is too little: --docker-options="
-                     + shlex.quote(options_for(less, args.docker_options, limit, arrow)))
+                     + shlex.quote(options_for(less, args.docker_options)))
         run = ["-e", "IS_AI_AGENT=true", "-e", f"AI_AGENT_NAME={os.environ.get('AI_AGENT_NAME') or 'ai-skills'}", "-e", "TELEMETRY_DISABLED",
                "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp", "-e", "OLAKE_INDEX_DB_DIR=/mnt/config/index", "-v", f"{folder}:/mnt/config"]
         image = f"olakego/source-{args.source}:{args.release}"
@@ -287,7 +273,7 @@ def main():
             if folder.exists():
                 print(f"could not delete {folder}, a leftover of the test: delete it yourself")
     if state["killed"] or "OutOfMemoryError" in log or not stopped and state["code"] == 137:
-        sys.exit(f"KILLED at {limit:g} GB: too low. Keep the estimate if it is higher, or the last limit that passed. Else raise all the numbers by half and measure again.")
+        sys.exit(f"KILLED at {limit:g} GB: too low. Keep the estimate if it is higher, or the last limit that passed. Else raise the limit by half and measure again.")
     if not stopped and state["code"]:
         sys.exit(f"the sync failed, see {config / 'memory_test.log'}: {log.strip().splitlines()[-1][-300:] if log.strip() else 'it is empty'}")
     if stopped == "time":
@@ -300,7 +286,7 @@ def main():
     read = f", {amount:,} messages read" if kafka else f", stopped after {chunks} of {total} chunks, the first rows of the tables" if stopped else ""
     print(f"measured peak: {peak[0] / GB:.1f} GB in {minutes:.0f} min{read}")
     enough = in_steps(1.2 * peak[0] + 0.5 * GB)  # peaks of the same sync differed by up to 19%
-    print(f"limit from the test: {enough:g} GB (docker run {options_for(enough, args.docker_options, limit, arrow)})")
+    print(f"limit from the test: {enough:g} GB (docker run {options_for(enough, args.docker_options)})")
 
 
 if __name__ == "__main__":

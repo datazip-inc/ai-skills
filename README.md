@@ -165,7 +165,7 @@ Skills in `olake-go/`:
 | `olake-go/skills/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
 | `olake-go/skills/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
 | `olake-go/skills/destination/olake-destination-parquet/` | `olake-destination-parquet` | Parquet destination: local or object storage, partition folders |
-| `olake-go/skills/features/olake-memory-sizing/` | `olake-memory-sizing` | Memory limit and expected peak of a sync |
+| `olake-go/skills/features/olake-memory-sizing/` | `olake-memory-sizing` | Memory limit of a sync |
 | `olake-go/skills/olake-troubleshoot/` | `olake-troubleshoot` | Logs, stage triage, error to fix |
 
 `olake-go/skills/features/` holds cross-cutting feature skills, and `olake-go/skills/experimental/` holds skills for features
@@ -220,9 +220,10 @@ A new OLake release needs no change here: `estimate_memory.py` of `olake-memory-
 changed lines from GitHub. When much changed, users get a higher limit, a table of estimates and the offer of a test sync. To
 give them one closer number again:
 
-1. Run the syncs of `RUNS` and `CAPPED` in `tools/check_memory_sizing.py` that the change affects, on that release
+1. Run the syncs of `RUNS` in `tools/check_memory_sizing.py` that the change affects, on that release
    (`docker run --memory`, then `memory.peak` of the cgroup), and add them there.
-2. When the check fails, correct the formulas and `references/memory-model.md`.
+2. When the check fails, correct the formulas and `references/memory-model.md`, from what the code does and not until the rows fit.
+   Then test the new formulas on syncs that are not in `RUNS`, with other tables each time: rows they were corrected on prove nothing.
 3. Put the release first in `TESTED`, with the sizes that its code has different from `PROFILE`. Never without step 1: the
    script trusts these releases and adds nothing for them.
 

@@ -10,13 +10,16 @@ Repeat --stream for every selected table. Only rows and avg (or sample) are requ
   stored       bytes per row as the source stores them: compressed, without the LOBs of oracle and db2 (avg, or an error where it is needed)
   big          rows over 1 MB (100, or fewer when avg and max leave no room for them)
   cols         columns in the destination (20); 2 when normalization is off
-  wide         columns with many different values, also when one stays for a few rows (70% of cols)
-  texts        those of them that hold text or a UUID, not numbers or dates (half of cols, fewer when avg is small)
-  nulls        average share of NULL in the wide columns, 0.9 when they are filled in every tenth row (0)
+  wide         new values that a row brings, all columns together: 1 for an id, 0.3 for a column with 3,000 different values, 0 for a
+               status. Counted in 10,000 rows, or in 10,000 and in 100,000, as 17.7/14.6 (70% of cols, less from 19 columns)
+  texts        how much of that is text or a UUID, not numbers or dates (half of it, less when avg is small)
+  nulls        Iceberg arrow writer: how empty the columns with those values are, 0.9 when every tenth row fills them (0)
   partitions   different partition values in the table (1)
+  at_once      how many of them get rows at the same moment while OLake reads: 1 for the day or month of rows that come in the order
+               of time, 5 for that and 5 regions, all of them for a customer or a city (the worse of 1 and all)
   chunk_partitions  different partition values in 2 GB of the table as OLake reads it: the most, or those of the --threads
-               pieces that hold the most, as 794/203 (partitions)
-  ratio        compressed size / source size in the destination (0.5; Iceberg legacy writer: 0.2 or 0.5, whichever needs more)
+               pieces that hold the most, as 794/203; other pieces share what is left (from partitions and at_once)
+  ratio        compressed size / source size in the destination (0.4; Iceberg legacy writer: 0.2 or 0.4, whichever needs more)
   sync_mode    full_refresh, incremental, cdc or strict_cdc (full_refresh; strict_cdc for kafka)
   state        yes when an earlier run finished the backfill of this table (no)
   primary_key  SQL Server: no when the table has none (yes)
@@ -31,7 +34,7 @@ Repeat --stream for every selected table. Only rows and avg (or sample) are requ
 Numbers take K, M, G. What each part of the formula stands for: references/memory-model.md
 """
 import argparse, csv, functools, http.client, json, math, re, sys, urllib.error, urllib.request, zlib
-from typing import NamedTuple
+from typing import Callable, NamedTuple
 
 MB, GB = 1 << 20, 1e9  # OLake's own sizes are in MB of 1024 x 1024 bytes. The limit is in decimal GB: Docker's m gives 5% more
 RELEASES = "https://github.com/datazip-inc/olake-go/releases/latest"
@@ -61,7 +64,7 @@ SYNC_MODES = ("full_refresh", "incremental", "cdc", "strict_cdc")
 UPDATE_TYPES = ("eq", "pos", "dv", "append")
 SIZES = ("avg", "max", "stored")
 COUNTS = ("rows", "big", "cols", "wide", "texts", "nulls", "partitions", "chunk_partitions", "ratio", "changes", "row_group", "file_rows",
-          "topic_partitions")
+          "topic_partitions", "at_once")
 YES_OR_NO = {"state": "no", "primary_key": "yes", "preserve_toast_values": "no", "files_on_s3": "yes"}  # and what they are when nobody says
 MAY_BE_ZERO = ("big", "wide", "texts", "nulls", "changes", "row_group", "file_rows")
 ONE_WRITER_PER_STREAM = ("postgres", "mysql")  # their CDC keeps every stream's writer open, whatever max_threads is
@@ -82,51 +85,76 @@ def number(key, text):
     return result
 
 
-NUMBER_OR_DATE = re.compile(r"-?\d*\.?\d*(e[-+]?\d+)?|\d{4}-\d\d-\d\d([ T].*)?", re.IGNORECASE)
+EMPTY = "", "null"
+WIDE_ROWS = 10_000, 100_000  # in so many rows wide is counted
+# More than 12 digits, or a 0 in front, are a code (an ISBN, a bar code), which a database stores as text
+NUMBER_OR_DATE = re.compile(r"-?(0|[1-9]\d{0,11})?(\.\d+)?(e[-+]?\d+)?|\d{4}-\d\d-\d\d([ T].*)?", re.IGNORECASE)
+
+
+class Column(NamedTuple):
+    """A column of the destination, or count columns that are alike."""
+    count: float
+    size: float  # bytes of a value
+    text: bool
+    filled: float  # the share of the rows that have a value
+    new: Callable  # how many new values a row brings, in so many rows
 
 
 def from_sample(path, source):
-    """Row size, columns, how many columns hold many different values, how many of those are text and how empty they are, and how
-    well the rows compress."""
+    """Row size, columns, how many new values a row brings, how many of them are text, how empty their columns are, and how well the
+    rows compress."""
     is_csv = path.lower().endswith(".csv")
     csv.field_size_limit(1 << 30)
     try:
         with open(path, newline="", encoding="utf-8") as f:
-            rows = list(csv.DictReader(f) if is_csv else map(json.loads, filter(str.strip, f)))
+            lines = [line for line in f if line.strip()]
+        rows = list(csv.DictReader(lines) if is_csv else map(json.loads, lines))
     except (ValueError, csv.Error) as error:
         raise ValueError(f"{path}: write one JSON row per line, or a .csv with a header ({error})") from None
-    rows = [{k: v if isinstance(v, str) else json.dumps(v) for k, v in row.items() if k} for row in rows if isinstance(row, dict)]
+    rows = [{k: v for k, v in row.items() if k} for row in rows if isinstance(row, dict)]
+    is_text = {k for row in rows for k, v in row.items() if isinstance(v, (dict, list)) or
+               isinstance(v, str) and v.lower() not in EMPTY and not NUMBER_OR_DATE.fullmatch(v)}
+    rows = [{k: v if isinstance(v, str) else json.dumps(v) for k, v in row.items()} for row in rows]
     if not any(any(row.values()) for row in rows):
         raise ValueError(f"{path}: no rows found, write one JSON row per line, or a .csv with a header")
-    columns = {}
-    for row in rows:
-        for key, value in row.items():
-            columns.setdefault(key, []).append(value)
-    if is_csv and len(columns) == 1 and re.search(r"[;|\t]", *columns):
+    values = {key: [row.get(key, "") for row in rows] for key in dict.fromkeys(key for row in rows for key in row)}
+    if is_csv and len(values) == 1 and re.search(r"[;|\t]", *values):
         raise ValueError(f"{path}: separate the columns with commas")
-    count_names = source in ("kafka", "mongodb", "s3") and not is_csv  # whole JSON documents are read, field names included
-    sizes = [sum(len(v.encode()) + (len(k) + 4 if count_names else 0) for k, v in row.items()) for row in rows]
-    filled = [[v for v in values if v.lower() not in ("", "null")] for values in columns.values()]
+    if source in ("kafka", "mongodb", "s3"):  # OLake reads whole lines, with the names of the fields, quotes and commas
+        sizes = [len(line.encode()) for line in (lines[1:] if is_csv else lines)]
+    else:
+        sizes = [sum(len(v.encode()) for v in row.values()) for row in rows]
+    columns = []
+    for key, column in values.items():
+        filled = [v for v in column if v.lower() not in EMPTY]
+        if filled:
+            size = len("".join(filled).encode()) / len(filled) if key in is_text else 8
+            columns.append(Column(1, size, key in is_text, len(filled) / len(rows), new_values(column)))
+    new, new_100k = ([c.new(count) for c in columns] for count in WIDE_ROWS)
+    compressed = sum(len(zlib.compress("\n".join(column).encode(), 1)) for column in values.values())
+    return {"avg": sum(sizes) / len(rows), "max": max(sizes), "cols": len(values), "wide": [sum(new), sum(new_100k)],
+            "texts": sum(count for count, c in zip(new, columns) if c.text),
+            "nulls": sum(new) and 1 - sum(new) / sum(count / c.filled for count, c in zip(new, columns)),
+            "ratio": min(1, compressed / sum(sizes)), "columns": columns}
 
-    def varies(values):
-        """Rows near each other share values, as the lines of an order or the events of a session do. So a column counts when its values
-        go on changing: more than half of those in the second half of the rows are not in the first."""
-        half = len(values) // 2
-        first, second = set(values[:half]), set(values[half:])
-        return len(first | second) > len(values) / 20 and len(second - first) > len(second) / 2
 
-    varied = [values for values in filled if varies(values)]
-    raw = ["\n".join(values).encode() for values in columns.values()]
-    return {"avg": sum(sizes) / len(sizes), "max": max(sizes), "cols": len(columns),
-            "wide": len(varied), "texts": sum(not all(map(NUMBER_OR_DATE.fullmatch, v)) for v in varied),
-            "nulls": 1 - sum(map(len, varied)) / len(rows) / len(varied) if varied else 0,
-            "ratio": sum(len(zlib.compress(r, 1)) for r in raw) / sum(map(len, raw))}
+def new_values(column):
+    """A function: how many new values each of so many rows brings to a column. The first and the last third of the sample tell: they share
+    none when the values go on changing, as ids or the orders of order lines do, and the more, the shorter the list that the values come
+    from."""
+    third = max(1, len(column) // 3)
+    whole, first, last = ({v for v in part if v.lower() not in EMPTY} for part in (column, column[:third], column[third:][-third:]))
+    if not first & last:
+        return lambda rows: len(whole) / len(column)
+    one = (len(first) + len(last)) / 2
+    again = len(first | last) / one - 1  # the share of a third that the one before did not have
+    return lambda rows: one / (1 - again) * (1 - again ** (rows / third)) / rows
 
 
 def parse_stream(text, source):
-    """One --stream as a dict: the keys of the help above with the defaults filled in, and four more. backfill: this run reads the whole
-    table. given: the sizes and counts that somebody gave. in_table: the partitions, which stay here when limit() tries fewer of them.
-    filled: the wide columns without their NULLs."""
+    """One --stream as a dict: the keys of the help above with the defaults filled in, and more. backfill: this run reads the whole
+    table. given: the sizes and counts that somebody gave. columns: a Column for each one of a sample, unless they were described. in_table: the partitions, which stay here when limit() tries fewer of them.
+    many_rows: wide in a file of many rows."""
     parts = [part.strip() for part in text.split(",")]
     if not all("=" in part for part in parts):
         raise ValueError("write key=value,key=value, and numbers without thousands separators")
@@ -144,9 +172,11 @@ def parse_stream(text, source):
     unknown = set(given) - set(SIZES + COUNTS)
     if unknown:
         raise ValueError(f"unknown keys {sorted(unknown)}")
-    if "chunk_partitions" in given:
-        s["chunk_partitions"] = sorted((number("chunk_partitions", n) for n in given.pop("chunk_partitions").split("/")), reverse=True)
+    lists = {key: sorted((number(key, n) for n in given.pop(key).split("/")), reverse=True) for key in ("wide", "chunk_partitions") if key in given}
+    s.update(lists)
     s.update({key: number(key, value) for key, value in given.items()})
+    if {"cols", "wide", "texts", "nulls"} & {*lists, *given}:  # somebody described them
+        s.pop("columns", None)
     if "rows" not in s or "avg" not in s:
         raise ValueError("rows and avg (or sample) are required")
     if "changes" in s and s["sync_mode"] == "full_refresh":
@@ -154,44 +184,69 @@ def parse_stream(text, source):
     if "chunk_partitions" in s and "partitions" not in s:
         raise ValueError("chunk_partitions needs partitions, the number in the whole table")
     if s.get("nulls", 0) >= 1 or "ratio" in given and s["ratio"] > 1:
-        raise ValueError("nulls is a share from 0 to below 1, ratio one from above 0 to 1: 0.2 for rows that shrink to a fifth")
+        raise ValueError("ratio and nulls are shares: ratio=0.2 for rows that shrink to a fifth, nulls below 1")
     s["backfill"] = s["sync_mode"] == "full_refresh" or not s["state"] and s["sync_mode"] != "strict_cdc"
     if s["backfill"] and "stored" not in s and (s["avg"] > STORED_NEEDED.get(source, math.inf) or source == "s3" and s.get("row_group")):
         raise ValueError("add stored=<bytes per row on disk> (oracle and db2: without LOB columns), OLake cuts chunks by it; not known: "
                          "200 for oracle and db2, else avg / 4")
+    if "wide" in s:
+        s["wide"], s["many_rows"] = s["wide"][0], s["wide"][-1]
     s["given"] = set(s)
     s.setdefault("stored", s["avg"])
     s["max"] = max(s.get("max", 4 * s["avg"]), s["avg"])
     s.setdefault("cols", 20)
-    s["wide"] = min(s.get("wide", 0.7 * s["cols"]), s["cols"]) + 1  # _olake_id differs in every row
-    s["filled"] = 1 + (s["wide"] - 1) * (1 - s.get("nulls", 0))  # wide columns that would hold the same values without a NULL
-    s["texts"] = min(s.get("texts", min(s["cols"] / 2, max(0, s["avg"] - 4 * s["cols"]) / 8)), s["wide"])
+    s["wide"] = min(s.get("wide", min(0.7 * s["cols"], max(3 * math.sqrt(s["cols"]), s["cols"] / 4))), s["cols"]) + 1  # _olake_id
+    s["many_rows"] = min(s["wide"], s.get("many_rows", 0.85 * s["wide"]) + 1)
+    s["texts"] = min(s.get("texts", min(s["wide"] / 2, max(0, s["avg"] - 4 * s["cols"]) / 8)), s["wide"])
+    s.setdefault("nulls", 0)
     s["cols"] += 3  # _olake_id, _op_type and _olake_timestamp
-    s.setdefault("ratio", 0.5)
+    s["names"] = 14 if source in ("kafka", "mongodb") else 0  # bytes of a field name in a document, which no column holds
+    values = max(0.25, 1 - s["names"] * (s["cols"] - 3) / s["avg"])  # their share of a document
+    s.setdefault("ratio", min(0.4 * values, s["stored"] / s["avg"] if source in ("mongodb", "s3") else 1))
     s.setdefault("changes", s["rows"] if source == "kafka" else 0.01 * s["rows"])
     s.setdefault("big", min(100, s["rows"] * s["avg"] / s["max"]))
     if s["max"] <= MB:
         s["big"] = 0
     s.setdefault("partitions", 1)
     s["in_table"] = s["partitions"]
+    s.setdefault("at_once", s["partitions"])
+    s["place"], s["object_ids"] = 0, source == "mongodb"
     s.setdefault("row_group", 0)
     s.setdefault("file_rows", 0)
     return s
 
 
 def chunk_rows(source, s):
-    """Rows of one backfill chunk: about 2 GB as the source stores them. MongoDB: up to 4 GB of documents. S3: at least one file."""
+    """Rows of one backfill chunk: about 2 GB as the source stores them. MongoDB, when every _id is an ObjectId: 4 GB of documents, or
+    2 million of them. S3: at least one file."""
     size = PROFILE["chunk_mb"] * MB
-    return min(s["rows"], max(1, size / s["stored"], 2 * size / s["avg"] if source == "mongodb" else 0, s["file_rows"]))
+    in_chunk = min(2 * size / s["avg"], 2e6) if s["object_ids"] else max(size / s["stored"], s["file_rows"])
+    return min(s["rows"], max(1, in_chunk))
 
 
-def chunk_partitions(s, rows, threads):
-    """Partition values in the backfill chunks that the threads read at one moment, the most first: all of them, or as measured, but the
-    first no less than its share of the table. Chunks that were not given hold no more than the last one that was."""
-    most, *others = s.get("chunk_partitions", [s["partitions"]])
-    counts = [max(most, s["partitions"] * rows / s["rows"]), *others]
-    counts += counts[-1:] * (min(threads, math.ceil(s["rows"] / rows)) - len(counts))
-    return [min(s["partitions"], count) for count in counts[:threads]]
+PLACES = 0, 1 / 4, 1  # in a table: its start, where a chunk holds an average number of partition values, and its end
+# A row on disk as somebody told it, or with 10% of its page free and a header of 30 bytes: the chunks are smaller then, but more of them
+ROW_ON_DISK = (1, 0), (1.1, 30)
+
+
+def open_chunks(source, s, threads):
+    """[(rows, partition values)] of the backfill chunks that are open at the same moment, at one of PLACES. A table grows, so its first
+    months are small: the first chunk holds many of them, and the last ones half of their share, but large ones. Measured counts replace
+    that."""
+    size, given = chunk_rows(source, s), s.get("chunk_partitions", [])
+    chunks = s["rows"] / size
+    total = max(int(chunks), min(threads, math.ceil(chunks)))  # what is left after the last full chunk counts when all are open together
+    count = min(threads, total)
+    first = int(s["place"] * (total - count))
+    result = []
+    for n in range(first, first + count):
+        values = s["in_table"] * (math.sqrt(min(1, (n + 1) / chunks)) - math.sqrt(n / chunks)) + 2 * s["at_once"]
+        if n < len(given):
+            values = given[n]
+        elif given:  # the other chunks share the partitions that are left, and some go on in the next chunk
+            values = min(given[-1], (s["in_table"] - sum(given)) / (chunks - len(given)) + 2 * s["at_once"])
+        result.append((min(size, s["rows"] - n * size), max(1, min(s["partitions"], s["in_table"], values))))
+    return result
 
 
 def reader(source, s, n, batch):
@@ -212,18 +267,75 @@ def binlog_queue(streams):
     return max(min(0.5 * GB, min(2 * s["changes"], 10240 * max(1, 8192 / s["avg"])) * (s["avg"] + 28 * s["cols"])) for s in streams)
 
 
+def arrow_files(s, per_file, parts, growing, batch_rows, text_size):
+    """What the open files of an arrow writer hold in Go, and the compressed bytes of one that has all its rows. growing: how many of the
+    files get rows at the same moment, the others are complete and wait for the end. The sizes are those of the arrow-go library."""
+    full = PROFILE["arrow_file_mb"] * MB
+    written = batch_rows * s["avg"] * s["ratio"]
+    if "columns" in s:  # and those of OLake: every _olake_id is new
+        columns = [*s["columns"], Column(1, 8, False, 1, lambda _: 1), Column(2, 8, False, 1, lambda _: 0)]
+    else:
+        fewer, many = WIDE_ROWS
+        wide = s["wide"] - (s["wide"] - s["many_rows"]) * min(1, max(0, math.log(per_file / fewer, many / fewer)))
+        filled = max(1 - s["nulls"], wide / s["cols"])  # the share of the rows in which a column with new values has one
+        texts = s["texts"] / s["wide"] * wide / filled
+        columns = [Column(wide / filled - texts, 8, False, filled, lambda _: filled),
+                   Column(texts, max(8, text_size), True, filled, lambda _: filled),
+                   Column(s["cols"] - wide / filled, 8, False, 1, lambda _: 0)]
+    new = [c.new(per_file) for c in columns]
+    all_values = sum(c.count * c.size * share for c, share in zip(columns, new))
+
+    def compressed(rows):
+        """The size of a file is checked after each batch, and a batch that ends just under it takes one more: twice the size with 1 GB
+        batches."""
+        return min(full + written, max(2 * full, written), rows * s["avg"] * s["ratio"])
+
+    def numbers(values):
+        """A column that remembers its values holds the number of each in 4 bytes and in a buffer that doubles, until its
+        page has 1 MB: after 2 million when few of them differ. Those need about a byte each more."""
+        values = max(1, min(values, 2 * MB))
+        return 4 * 2 ** math.ceil(math.log2(values)) + values
+
+    def remembered(c):
+        """Bytes of a value that is remembered. Numbers need more: what is short may be one."""
+        return c.size + 4 if c.text and ("texts" in s["given"] or c.size > 64) else 8
+
+    def held_by(c, rows, share):
+        """A column remembers its values until they fill 2 MB: in 1,024 slots of 24 bytes for a number and 16 for a text, four times as many
+        whenever half are taken. From then on it holds an open page, which closes at 1 MB and after a whole batch, in about five
+        copies, and its compressed pages in a buffer that doubles when it is full."""
+        values, size = rows * share, remembered(c)  # share: of the rows that bring a new value
+        if values * size > 2 * MB:
+            return min(2.7 * rows * c.filled * c.size, max(5 * MB, 7 * batch_rows / growing * c.size)) + 1.5 * compressed(rows) * c.size * share / all_values
+        slots = 1024
+        while 2 * values >= slots:
+            slots *= 4
+        return (share > 0) * slots * (24 if size == 8 else 16) + (0 if size == 8 else 2 * values * size) + numbers(rows * c.filled)
+
+    def held(rows):
+        """No two files are the same: a third of them have 15% less rows, a third 15% more."""
+        return sum(c.count * held_by(c, rows * part, share) for c, share in zip(columns, new) for part in (0.85, 1, 1.15)) / 3
+
+    # a file that grows holds the most at its end, or just before columns forget their values. Of many such moments a few are enough
+    moments = sorted({min(per_file, 2 * MB / remembered(c) / share / 1.15) for c, share in zip(columns, new) if share})
+    most = max(map(held, [per_file, *moments[::len(moments) // 4 or 1]]))
+    return growing * most + (parts - growing) * held(per_file), compressed(per_file)
+
+
+PAGE = 250e3  # of a Parquet destination
+
+
 def page_bounds(size):
     """Every Parquet page (250 KB, or one value) keeps its smallest and largest value until the files are closed: their share of the rows."""
-    return 9 if size > 32 * MB else 4.2 / math.ceil(250e3 / size)
+    return 9 if size > 32 * MB else 4.2 / math.ceil(PAGE / size)
 
 
 class Writer(NamedTuple):
     """Live bytes that one open writer needs."""
     go: float
-    go_capped: float  # Go when it is told a cap: without what is reserved and never used
     java: float = 0
-    full: float = 0  # Java during the upload of a full file, at any moment
-    last: float = 0  # Java during the upload of a file that is not full, when the writer closes
+    full: float = 0  # a full file, which can be on its way to Java at any moment
+    last: float = 0  # a file that is not full, sent when the writer closes
     batch: float = 0  # one batch on its way to Java
 
 
@@ -231,47 +343,32 @@ def writer(kind, s, n, changed):
     """The need of one writer that writes n rows before it closes its files."""
     avg, cols, ratio, parts = s["avg"], s["cols"], s["ratio"], min(s["partitions"], n)
     per_file = n / parts
-    text = max(0, avg - 8 * (cols - s["wide"] + s["filled"]))  # bytes of long values in a row
-    texts = min(s["texts"], s["filled"])  # as if they had no NULL
+    growing = min(parts, 2 * s["at_once"])  # files that get rows at the same moment
+    text = max(0, avg - (8 + s["names"]) * cols)  # bytes of long values in a row
+    texts = s["texts"]
     batch_rows = min(n, PROFILE["batch_rows"], max(1, PROFILE["batch_mb"] * MB / avg))
     batch = max(batch_rows * avg, s["max"] if s["max"] > PROFILE["batch_mb"] * MB else 0)
     go = 2.2 * batch + 120 * batch_rows * cols + (s["max"] if s["max"] > MB else 0)
     raw = n * avg
 
     if kind == "parquet":
-        unflushed = min(1, parts * cols * MB / 2 / raw)  # share of the rows in pages that are not full yet
+        # share of the rows in pages that are not full yet, one for each column of a file
+        unflushed = min(1, parts * ((cols - texts) * min(8 * per_file, PAGE) + texts * min(text / max(1, texts) * per_file, PAGE)) / raw)
         files = 1.06 * min(min(1, 1.25 * ratio) * raw, parts * PROFILE["parquet_file_mb"] * MB)
         bounds = max(page_bounds(avg) * raw, page_bounds(s["max"]) * min(raw, s["big"] * s["max"]))
         # A column of an open file has 3 to 5 buffers that start at 4 KB and double. Beside the values they hold 5 bytes for every
         # row, NULL or not, and 8 more for a text: with the doubling, 18 fits the measured files. About 16,000 rows fill its pages.
         open_files = 5e5 * parts + cols * max(20e3 * parts, 2e3 * parts + 18 * min(n, 16e3 * parts))
         go += open_files + unflushed * 1.4 * raw + (1 - unflushed) * files + bounds
-        return Writer(go, go, batch=batch)
+        return Writer(go, batch=batch)
 
     changed_keys = changed and s["update_type"] == "eq"  # every one is remembered until the commit: arrow in Go, legacy in Java
     index = 140 * n if s["update_type"] in ("pos", "dv") or changed_keys and kind == "arrow" else 0
     if kind == "arrow":
-        written, full = batch * ratio, PROFILE["arrow_file_mb"] * MB
-        # the size is checked after each batch, and a batch that ends just under it takes one more: twice the size with 1 GB batches
-        file = min(full + written, max(2 * full, written), raw * ratio / parts)
-        long_values = min(n * text, parts * cols / 3 * MB)  # not yet a full 1 MB page
-        # A column remembers its different values in a hash table until they fill 2 MB: 262,000 numbers, or texts with 4 bytes more
-        # than their length. The table grows fourfold when it is half full, up to 25 MB: 48 to 192 bytes per value. 135 was enough
-        # at every step in the measured syncs, and a few rows more do not look like four times the memory.
-        text_values = max(6e4, 2 * MB / (12 + text / max(1, texts)))
-        text_columns = s["texts"] if "texts" in s["given"] else 0  # numbers need more
-        of_number, of_text = min(135 * per_file, 25.2e6), min(135 * per_file, 135 * text_values, 25.2e6)
-        dictionaries = parts * min(135 * per_file * s["filled"], (s["wide"] - text_columns) * of_number + text_columns * of_text)
-        # A page closes after a whole batch, and an open file keeps several times what it gets of one, however well it is compressed.
-        # Rows in the order of the partitions go to one file: all partitions / chunks files in a chunk are of that kind. Changed
-        # rows come in the order in which they were written.
-        files_of_batch = 1 if changed else max(1, parts - s["in_table"] * n / s["rows"])
-        pages = min(raw, GB, GB * avg / 8192)
-        more = max(0, parts * min(7 * batch_rows * avg / files_of_batch, 2.7 * per_file * avg) - pages)
-        # the batch is copied once more, into an Arrow record
-        go += batch + index + dictionaries + 2.5 * long_values + (parts + 1.4) * file + pages + more + 32e3 * parts * cols
-        fills = n * avg * ratio > 0.75 * full  # a sample gives the ratio a quarter too small
-        return Writer(go, go - 0.43 * more, full=6 * file * fills, last=6 * file * (not fills), batch=batch)
+        held, file = arrow_files(s, per_file, parts, growing, batch_rows, text / max(1, texts))
+        go += batch + index + held + 32e3 * parts * cols  # the batch is copied once more, into an Arrow record
+        fills = n * avg * ratio > 0.75 * PROFILE["arrow_file_mb"] * MB  # a sample gives the ratio a quarter too small
+        return Writer(go, full=file * fills, last=file * (not fills), batch=batch)
 
     check = PROFILE["check_rows"]  # Parquet looks at the size of its pages and row groups once in so many rows
     group = min(per_file, max(check, 128 * MB / (avg * ratio)))  # rows of an open row group
@@ -285,34 +382,31 @@ def writer(kind, s, n, changed):
     # A dictionary of up to 2 MB stays when it saves space: for values that come back on a few rows (order ids, seconds), taken as
     # nearly half of the wide columns or 15% of all, whichever is more, and for texts that come from a list (ids of another table),
     # taken as every third text
-    repeated = 150 * min(s["filled"], max(0.15 * cols, 0.45 * s["filled"])) * min(group / 4, MB / 8) + 230 * texts / 3 * max(0, min(group, 52e3) - values)
-    java = 3 * batch + parts * (values * (60 * s["filled"] + 110 * texts) + repeated + 20e3 * cols + 1.2e6) + pages
+    repeated = 150 * min(s["wide"], max(0.15 * cols, 0.45 * s["wide"])) * min(group / 4, MB / 8) + 230 * texts / 3 * max(0, min(group, 52e3) - values)
+    # after that page a complete file lets go of its numbers, and keeps texts, which come back more often
+    numbers = (parts if per_file <= 20000 else growing) * 60 * s["wide"]
+    java = 3 * batch + values * (numbers + parts * 110 * texts) + parts * (repeated + 20e3 * cols + 1.2e6) + pages
     if changed_keys:
         java += 260 * n * (1 if s["files_on_s3"] else 1.7)  # files outside S3: each key can hold a copy of the path
-    return Writer(go + index, go + index, java, batch=batch)
+    return Writer(go + index, java, batch=batch)
 
 
-def need(kind, writers, threads, beside=0, overlap=1, old_values=0):
-    """Expected peak and safe limit for writers that are open at the same moment, and for the live Go bytes beside them. The last
-    files are sent by up to threads writers at once. old_values: Java, for reading old values back. go_cap and heap_cap:
-    the sizes at which Go and Java can be told to clean up, off_heap: all beside those two (the JVM's own memory, batches on their
-    way to Java, file pages). kind parquet: Go alone, without Java."""
-    def live(sizes):
-        return 0.17 * GB + beside + max(sizes) + overlap * (sum(sizes) - max(sizes))
-
-    go = 0.05 * GB + 2.25 * live([w.go for w in writers])  # Go frees memory when the heap has doubled
-    go_cap = 0.3 * GB + 1.2 * live([w.go_capped for w in writers])
-    disk = 0.5 * GB  # file pages on their way to a busy disk: a capped sync was killed with 0.26 GB of them
+def need(kind, writers, threads, beside=0, overlap=0.9, old_values=0):
+    """The limit in bytes for writers that are open at the same moment, and for the live Go bytes beside them. The last files are
+    sent by up to threads writers at once. old_values: Java, for reading old values back. kind parquet: Go alone, without
+    Java."""
+    sizes = [w.go for w in writers]
+    uploads = [w.full for w in writers] + sorted((w.last for w in writers), reverse=True)[:threads]
+    sent = 0.4 * max(uploads) + 0.6 * sum(uploads)  # further ones at the same moment have not all arrived
+    live = 0.17 * GB + beside + max(sizes) + overlap * (sum(sizes) - max(sizes)) + 1.5 * sent  # Go copies a file into a buffer that doubles
+    go = 0.05 * GB + (2.1 if kind == "parquet" else 2.25) * live  # Go frees memory when the heap has doubled
     if kind == "parquet":
-        return {"go": go, "java": 0, "limit": 1.15 * go + 0.1 * GB, "go_cap": go_cap, "heap_cap": 0, "off_heap": disk}
+        return 1.15 * go + 0.1 * GB
     if kind == "arrow":
-        uploads = [w.full for w in writers] + sorted((w.last for w in writers), reverse=True)[:threads]
-        java = 0.35 * GB + 0.4 * max(uploads) + 0.6 * sum(uploads) + old_values
-        # All threads can send a file at the same moment. The JVM holds each about 2.4 times in its heap and as often beside it.
-        # With four files a heap of 9 times the size of one failed at once, one of 10.7 times in one of about 12 syncs: 13 times and a bit.
-        return {"go": go, "java": java, "limit": 1.15 * (go + java), "go_cap": go_cap,
-                "heap_cap": 0.5 * GB + 0.55 * sum(uploads) + old_values, "off_heap": disk + 0.4 * GB + 0.4 * sum(uploads)}
-    java = 0.1 * GB + sum(w.java for w in writers)
+        java = 0.35 * GB + 6 * sent + old_values
+        return 1.15 * (go + java)
+    heaps = [w.java for w in writers]
+    java = 0.1 * GB + max(heaps) + overlap * (sum(heaps) - max(heaps))
     busy = min(threads, len(writers))
     outside_heap = go + 0.17 * GB + 0.04 * GB * busy + sum(w.batch for w in writers)  # a batch of each writer is on its way to Java
     # The JVM may grow its heap to 75% of the limit, so the other 25% should hold Go and the JVM's own memory, which grows
@@ -320,41 +414,33 @@ def need(kind, writers, threads, beside=0, overlap=1, old_values=0):
     # When those are large, room for the heap the JVM really grows to is enough.
     spare = min(1.7 * java, 3 * GB) + (2 + 0.5 * busy) * GB
     room = min(4.6 * outside_heap, 1.15 * outside_heap + 1.3 * java + spare)
-    limit = max(room, 1.3 * java / 0.75)
-    # without a cap the JVM lets the heap grow before it cleans up
-    return {"go": go, "java": min(java + 1.5 * GB, 0.75 * limit), "limit": limit,
-            "go_cap": go_cap, "heap_cap": 0.5 * GB + 1.3 * java, "off_heap": disk + outside_heap - go}
+    return max(room, 1.3 * java / 0.75)
 
 
 def estimate(source, kind, threads, streams):
-    """The results of need() for each phase of the sync."""
+    """The limit in bytes for each phase of the sync."""
     def open_writer(s, rows, changed=False):
         w = writer(kind, s, max(1, rows), changed)
         read = reader(source, s, rows, w.batch)
-        return w._replace(go=w.go + read, go_capped=w.go_capped + read)
+        return w._replace(go=w.go + read)
 
     def of_one_table(writers):
         """A table closes one writer at a time, so only one of them sends its last file."""
         return writers[:1] + [w._replace(last=0) for w in writers[1:]]
 
     def of_one_topic(s):
-        """A Kafka partition is read by one reader, so a few of them can get most rows of a topic: as many files as the topic
-        fills can be full at the same moment, or all of a small one is one last file. In Go an even share for all readers is
-        the most."""
+        """A Kafka partition is read by one reader. Keys can bring twice its share to one of them."""
         readers = min(threads, math.ceil(s.get("topic_partitions", threads)))
-        whole = open_writer(s, s["changes"], True)
-        files = s["changes"] * s["avg"] * s["ratio"] // (0.75 * PROFILE["arrow_file_mb"] * MB)
-        first, *others = of_one_table([open_writer(s, s["changes"] / readers, True)] * readers)
-        writers = [first._replace(last=max(first.last, whole.last)), *others]
-        return [w._replace(full=whole.full if i < files else 0) for i, w in enumerate(writers)]
+        shares = [max(1 / readers, min(0.5, 2 / readers)), *[1 / readers] * (readers - 1)]
+        return of_one_table([open_writer(s, s["changes"] * share, True) for share in shares])
 
     # pos and dv open a row index for every table when the sync starts
     indexes = sum(0.2 * GB if source == "kafka" else min(90 * s["rows"], 0.2 * GB)
                   for s in streams if kind != "parquet" and s["update_type"] in ("pos", "dv"))
-    if source == "kafka":  # no backfill: every reader has 150 MB of fetch buffers and keeps a writer open for every topic
+    if source == "kafka":  # no backfill: the readers have fetch buffers, and each keeps a writer open for every topic
         writers = [w for s in streams for w in of_one_topic(s)]
         closing = threads * min(threads, len(streams))  # at the end every reader closes up to max_threads writers at once
-        return [need(kind, writers, closing if kind == "arrow" else threads, indexes + 0.15 * GB * threads)]
+        return [need(kind, writers, closing if kind == "arrow" else threads, indexes + (0.3 + 0.04 * threads) * GB)]
 
     def largest(writers, count):
         """count writers with the most Go, Java, upload and batch bytes found in any of them: safe for every choice of writers."""
@@ -365,8 +451,8 @@ def estimate(source, kind, threads, streams):
         one_cdc_thread = source in ONE_WRITER_PER_STREAM and "cdc" in s["sync_mode"]
         writers = []
         if s["backfill"]:
-            rows = chunk_rows(source, s)
-            writers += of_one_table([open_writer({**s, "partitions": count}, rows) for count in chunk_partitions(s, rows, threads)])
+            chunks = [open_writer({**s, "partitions": count}, rows) for rows, count in open_chunks(source, s, threads)]
+            writers += of_one_table(largest(chunks, threads))
         if s["sync_mode"] != "full_refresh":
             (shared if one_cdc_thread else writers).append(open_writer(s, s["changes"], True))
         in_turn += writers
@@ -377,21 +463,19 @@ def estimate(source, kind, threads, streams):
     # grows. It does so for all tables at the same moment, and beside the chunks of those that are ready.
     page_lists = sum(8 * s["rows"] * s["stored"] / 8192 for s in streams if source == "mssql" and s["backfill"] and not s["primary_key"])
     if page_lists:
-        phases.append(need("parquet", [Writer(go=page_lists, go_capped=2 * page_lists)], 1))
+        phases.append(need("parquet", [Writer(go=page_lists)], 1))
     if in_turn:  # the backfills, and the changes of tables that a thread reads one after the other
-        # Without partitions an arrow file closes at 512 MB, and threads get there at different moments: 4 threads held 2.8 times one.
-        overlap = 0.8 if kind == "arrow" and all(s["partitions"] == 1 and s["sync_mode"] == "full_refresh" for s in streams) else 1
         beside = indexes + (page_lists if len(streams) > 1 else 0)
-        phases.append(need(kind, largest(in_turn, threads), threads, beside, overlap))
+        phases.append(need(kind, largest(in_turn, threads), threads, beside))
     if shared:  # the CDC of all tables together
         queue = binlog_queue([s for s in streams if "cdc" in s["sync_mode"]]) if source == "mysql" else 0
         # Java reads the old values of unchanged large columns from four files at the same moment
         old_values = 5.5 * GB if source == "postgres" and any(s["preserve_toast_values"] for s in streams) else 0
-        phases.append(need(kind, shared + largest(beside_cdc, threads - 1), threads, indexes + queue, old_values=old_values))
+        phases.append(need(kind, shared + largest(beside_cdc, threads - 1), threads, indexes + queue, 1, old_values))
     return phases
 
 
-def in_steps(size, least=0.0):
+def in_steps(size, least=0):
     """Bytes as GB, the next half up."""
     return max(least, math.ceil(size / GB * 2) / 2)
 
@@ -402,45 +486,25 @@ def shrunk(streams):
 
 
 def limit(source, kind, threads, streams):
-    """What a sync needs in the worst case: the rows of a chunk in 1, 2, 4 ... or all partitions of a table, and all threads on one
-    table or on the largest of all tables. gb is the limit and gb_capped the one with caps, the other parts are those of need()
-    in bytes."""
+    """The limit of a sync in GB, for the worst case: the rows of a chunk in 1, 2, 4 ... or all partitions of a table, chunks from its
+    start or its end, and all threads on one table or on the largest of all tables."""
+    def most(tables):
+        return max(estimate(source, kind, threads, tables))
+
     powers = range(int(max(s["partitions"] for s in streams)).bit_length() + 1)
-    spreads = [[{**s, "partitions": min(s["partitions"], 2 ** power)} for s in streams] for power in powers]
-    # rows in the order of the partitions: a chunk holds its share of them
-    spreads.append([{**s, "partitions": math.ceil(s["partitions"] * chunk_rows(source, s) / s["rows"])} for s in streams])
+    spreads = [[{**s, "partitions": min(s["partitions"], 2 ** power), "at_once": s["at_once"] if "at_once" in s["given"] else at_once,
+                 "place": place, "stored": filled * s["stored"] + header, "object_ids": object_ids} for s in streams]
+               for power in powers for at_once in (1, math.inf) for place in PLACES for filled, header in ROW_ON_DISK
+               for object_ids in {False, source == "mongodb"}]
     if kind == "legacy":  # the better they compress, the more rows one row group holds, with all their different values
         spreads = [*spreads, *map(shrunk, spreads)]
     # every table in the spread that needs the most for this table alone
-    worst = [max(tables, key=lambda table: max(phase["limit"] for phase in estimate(source, kind, threads, [table]))) for tables in zip(*spreads)]
-    phases = [phase for tables in [*spreads, worst] for phase in estimate(source, kind, threads, tables)]
-    # the largest of everything, which can come from different phases
-    peak = max(phases, key=lambda phase: phase["go"] + phase["java"])
-    result = {part: max(phase[part] for phase in phases) for part in ("limit", "go_cap", "heap_cap", "off_heap")}
-    result = {part: size * PROFILE["growth"] for part, size in {**result, "go": peak["go"], "java": peak["java"]}.items()}
-    # 5% room, and 4.5% of its heap is what Java needs beside it
-    result["capped"] = 1.05 * (result["go_cap"] + 1.045 * result["heap_cap"] + result["off_heap"])
-    return {**result, "gb": in_steps(result["limit"], 2), "gb_capped": in_steps(result["capped"], 1)}
-
-
-def with_caps(result):
-    """The limit in GB when Go and Java are told their caps. A small sync can need more with them than without."""
-    return min(result["gb"], result["gb_capped"])
-
-
-def in_words(result):
-    return f"{result['gb']:g} GB ({with_caps(result):g} with caps)"
-
-
-def caps(result):
-    """The limit with caps and the options that set them."""
-    java = f" -e JAVA_TOOL_OPTIONS=-Xmx{result['heap_cap'] / MB:.0f}m" if result["heap_cap"] else ""
-    size = result["gb_capped"]
-    return f"{size:g} GB (docker run --memory={size * 1000:.0f}m -e GOMEMLIMIT={result['go_cap'] / MB:.0f}MiB{java})"
+    worst = [max(tables, key=lambda table: most([table])) for tables in zip(*spreads)]
+    return in_steps(max(map(most, [*spreads, worst])) * PROFILE["growth"], 2)
 
 
 def limits_alone(source, kind, threads, streams):
-    """What the backfills and the changes of a sync need when each is alone: two results of limit(). None when it has only one of them."""
+    """What the backfills and the changes of a sync need when each is alone: two limits. None when it has only one of them."""
     reads = [{**s, "backfill": False} for s in streams if s["sync_mode"] != "full_refresh"]
     if source == "kafka" or not reads or not any(s["backfill"] for s in streams):
         return None
@@ -551,12 +615,14 @@ def load_profile(release, source, kind):
 
 
 def not_measured(source, kind, s):
-    """{fact: its value when the limit is lowest} for the facts of a table that only the user can look up and that nobody gave."""
+    """{fact: a value that needs little} for the facts of a table that only the user can look up and that nobody gave."""
     partitioned = s["partitions"] > 1
     many_values = partitioned and kind != "parquet" and s["cols"] > 5  # normalization off: 2 columns and those of OLake
-    facts = {"ratio": {"ratio": 0.2}, "wide": many_values and {"wide": 1, "filled": 1, "texts": 0},
-             # nobody can count them in Oracle
-             "chunk_partitions": partitioned and s["backfill"] and source != "oracle" and {"chunk_partitions": [1]},
+    chunks_known = "chunk_partitions" in s["given"]
+    even = s["partitions"] * chunk_rows(source, s) / s["rows"] + 2 * s["at_once"]  # in a chunk, when all partitions are of the same size
+    facts = {"ratio": {"ratio": 0.2}, "wide": many_values and {"wide": s["wide"] / 2, "many_rows": s["many_rows"] / 2, "texts": s["texts"] / 2},
+             "at_once": partitioned and not chunks_known and {"at_once": 1},
+             "chunk_partitions": s["backfill"] and "at_once" in s["given"] and even < s["partitions"] and {"chunk_partitions": [even]},
              "topic_partitions": source == "kafka" and {"topic_partitions": 1}}
     return {fact: best for fact, best in facts.items() if best and fact not in s["given"]}
 
@@ -577,15 +643,18 @@ def what_was_read(source, kind, threads, s):
     chunk = ""
     if s["backfill"]:
         rows = chunk_rows(source, s)
-        counts = "/".join(dict.fromkeys(f"{count:,.0f}" for count in chunk_partitions(s, rows, threads)))
-        chunk = (f", {counts} in a chunk" if s["partitions"] > 1 else "") + f", about {math.ceil(s['rows'] / rows):,} chunk(s) of up to {rows:,.0f} rows"
+        counts = [count for place in PLACES for _, count in open_chunks(source, {**s, "place": place}, threads)]
+        spread = " to ".join(dict.fromkeys(f"{count:,.0f}" for count in (min(counts), max(counts))))
+        chunk = (f", {spread} in a chunk" if s["partitions"] > 1 else "") + f", about {math.ceil(s['rows'] / rows):,} chunk(s) of up to {rows:,.0f} rows"
     # the need of a Parquet destination does not depend on these
-    values = "" if kind == "parquet" else f" ({s['wide'] - 1:.0f} with many values, {s['texts']:.0f} of them text)"
+    values = "" if kind == "parquet" else f" (a row brings {s['wide'] - 1:.3g} new values, {s['texts']:.2g} of them text)"
     update_type = "" if kind == "parquet" else f", {s['update_type']}"
     if changes and kind == "legacy" and s["update_type"] == "eq":
         update_type += ", files in S3" if s["files_on_s3"] else ", files not in S3"
     partitions = f"{s['partitions']:,.0f} partitions in the destination" if "partitions" in s["given"] else "no partitions in the destination (a guess: ask)"
-    ratio = f"{s['ratio']:.2g}" if "ratio" in s["given"] else "0.2 to 0.5, not measured" if kind == "legacy" else f"{s['ratio']:.2g}, not measured"
+    if s["partitions"] > 1:
+        partitions += f" ({s['at_once']:,.0f} at the same moment)" if "at_once" in s["given"] else " (1 or all at the same moment, not measured)"
+    ratio = f"{s['ratio']:.2g}" if "ratio" in s["given"] else "0.2 to 0.4, not measured" if kind == "legacy" else f"{s['ratio']:.2g}, not measured"
     return (f"{s['name']} {s['sync_mode']}{' with state' if s['state'] else ''}, {s['rows']:,.0f} rows of {s['avg']:,.0f} bytes "
             f"(largest {s['max']:,.0f}, stored {s['stored']:,.0f}, ratio {ratio}), {s['cols'] - 3:.0f} columns{values}, "
             f"{partitions}{chunk}{changes}{update_type}")
@@ -626,65 +695,60 @@ def main():
     release, sizes, unseen, unsure = load_profile(args.release, args.source, kind)
     tested = {tag: on(different) for tag, different in TESTED.items()}
     expected = on(sizes)
-    needed = on({**sizes, "growth": sizes.get("growth", 1) * unseen})  # the last call: all lines below work with these sizes
-    safe, capped = needed["gb"], with_caps(needed)
+    safe = on({**sizes, "growth": sizes.get("growth", 1) * unseen})  # the last call: all lines below work with these sizes
     print(f"memory limit: {safe:g} GB with {args.threads} thread(s) (docker run --memory={safe * 1000:.0f}m, Kubernetes {safe * 1000:.0f}M)")
-
-    if needed["gb_capped"] <= safe:
-        print(f"with caps: {caps(needed)}")
-    print(f"expected peak without caps: {(needed['go'] + needed['java']) / GB:.1f} GB: Go {needed['go'] / GB:.1f}, Java {needed['java'] / GB:.1f}")
     reads = [s for s in streams if s["sync_mode"] != "full_refresh" and args.source != "kafka"]
     alone = limits_alone(args.source, kind, args.threads, streams)
     if alone:
         backfill, change_read = alone
         room = ""
-        if max(backfill["gb"], change_read["gb"]) < safe:
+        if max(alone) < safe:
             room = "; the limit is higher, for a table that reads its changes while the backfill of another one still runs"
-        print(f"each part alone, without caps: backfill {backfill['gb']:g} GB, then {sum(s['changes'] for s in reads):,.0f} changes {change_read['gb']:g} GB{room}")
+        print(f"each part alone: backfill {backfill:g} GB, then {sum(s['changes'] for s in reads):,.0f} changes {change_read:g} GB{room}")
     guessed = [s for s in reads if "changes" not in s["given"]]
     if guessed:
         more = {n: need_of([{**s, "changes": n * s["changes"]} if s in guessed else s for s in streams]) for n in (3, 10)}
         names = ", ".join(s["name"] for s in guessed)
-        print("if more rows change: " + ", ".join(f"{in_words(result)} for {n} times as many" for n, result in more.items()) + f", in {names}")
+        print("if more rows change: " + ", ".join(f"{gb:g} GB for {n} times as many" for n, gb in more.items()) + f", in {names}")
     print(f"for OLake {release}")
     if args.release == "latest":  # nobody said which release runs
-        most = max(tested, key=lambda tag: tested[tag]["gb"])
-        if tested[most]["gb"] > safe:
-            print(f"an older release needs more: {in_words(tested[most])} on {most}")
+        most = max(tested, key=tested.get)
+        if tested[most] > safe:
+            print(f"an older release needs more: {tested[most]:g} GB on {most}")
     if unsure:
         table = {f"as on {NEWEST}": tested[NEWEST]}
         if expected != tested[NEWEST]:
             table["for this release"] = expected
         if unseen > 1:
-            table[f"with {unseen - 1:.0%} more, the limit above"] = needed
-        print("estimates: " + ", ".join(f"{in_words(result)} {label}" for label, result in table.items()))
+            table[f"with {unseen - 1:.0%} more, the limit above"] = safe
+        print("estimates: " + ", ".join(f"{gb:g} GB {label}" for label, gb in table.items()))
 
-    def clearly_lower(result):
-        return result["gb"] < 0.8 * safe or with_caps(result) < 0.8 * capped
+    def clearly_lower(gb):
+        return gb < 0.8 * safe
 
     def at_best(facts):
-        """The limit when these facts are measured and turn out as good as they can."""
+        """The limit when these facts are measured and need little."""
         tables = [dict(s) for s in streams]
         for table in tables:
             for fact, best in not_measured(args.source, kind, table).items():
                 if fact in facts:
-                    table.update(best)
+                    table.update(best, given=table["given"] | {fact})
         return need_of(tables)
 
-    facts = ["wide", "chunk_partitions", "topic_partitions"]
+    facts = ["wide", "at_once", "chunk_partitions", "topic_partitions"]
     if safe > 12:  # a file of sample rows is not worth it for a few GB
         facts.append("ratio")
     unknown = [fact for fact in facts if clearly_lower(at_best([fact]))]
     if not unknown and clearly_lower(at_best(facts)):  # some help only together
         unknown = facts
-    # Limits up to 12 GB were at most 5 GB above the peak of a sync, larger ones up to 64 GB (with caps 23 GB): tables rarely need
-    # their most at the same moment. One of 5 GB or less cannot be far off. A test only repeats backfills and Kafka syncs: none when
+    # Limits up to 12 GB were at most 7 GB above the peak of a sync, larger ones up to 62 GB: tables rarely need their most at
+    # the same moment. One of 5 GB or less cannot be far off. A test only repeats backfills and Kafka syncs: none when
     # the changes need more. Else what they need comes on top, because a table can read them beside the backfill of another.
     if (safe > 12 or (unsure or unknown) and safe > 5) and (args.source == "kafka" or all(s["backfill"] for s in streams)) and (
-            not alone or backfill["gb"] > change_read["gb"]):
+            not alone or backfill > change_read):
         least, most = minutes_to_test(args.source, args.threads, streams)
         note = f", --max-minutes={most} lets it run that long" if most > 60 else ""
-        add = f"; it reads no changes: add {change_read['gb']:g} GB for them, with caps {caps(change_read)}" if alone else ""
+        add = f"; it reads no changes: add {change_read:g} GB for them" if alone else ""
         least, most = (f"{minutes} minutes" if minutes < 120 else f"{minutes / 60:.0f} hours" for minutes in (least, most))
         print(f"test: scripts/measure_sync.py measures it in about {least} to {most}{note}{add}")
     for s in streams:
@@ -693,20 +757,19 @@ def main():
     if not any(s["state"] and s["sync_mode"] != "full_refresh" for s in streams):
         # a table that already holds data needs clear-destination and a new backfill for these
         note = "" if all(s["sync_mode"] == "full_refresh" for s in streams) else " (only before the very first run)"
-        options["no partitions, ever" + note] = need_of([{**s, "partitions": 1} for s in streams])
+        options["no partitions, ever" + note] = need_of([{**s, "partitions": 1, "in_table": 1} for s in streams])
         if kind == "parquet":
             for other in ("legacy", "arrow"):
                 options[f"Iceberg {other} writer{note}"] = need_of(streams, other)
     if kind != "parquet":
         other = "arrow" if kind == "legacy" else "legacy"
         options[f"Iceberg {other} writer"] = need_of(streams, other)
-    cheaper = [f"{option} {in_words(result)}" for option, result in options.items() if clearly_lower(result)]
+    cheaper = [f"{option} {gb:g} GB" for option, gb in options.items() if clearly_lower(gb)]
     if cheaper:
         print("lower with: " + ", ".join(cheaper))
     if unknown:
         asked = [(s["name"], [fact for fact in unknown if fact in not_measured(args.source, kind, s)]) for s in streams]
-        print(f"not measured: {'; '.join(f'{name} ' + ', '.join(facts) for name, facts in asked if facts)}: "
-              f"with these facts the limit can fall to about {in_words(at_best(unknown))}")
+        print(f"not measured: {'; '.join(f'{name} ' + ', '.join(facts) for name, facts in asked if facts)}")
     for s in streams:
         if args.source == "s3" and "row_group" not in s["given"]:
             print(f"too low for Parquet files: {s['name']} row_group is not given")
