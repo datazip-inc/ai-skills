@@ -384,6 +384,8 @@ Check: `kubectl --kubeconfig ~/olake-helm/kubeconfig -n olake logs deploy/olake-
 
 ## Usage stats
 
+On by default. Leave them on unless the user asks to turn them off. Then set:
+
 ```yaml
 global:
   env:

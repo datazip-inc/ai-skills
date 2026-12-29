@@ -13,7 +13,7 @@ Add it once, the first time a shared setting is needed:
 
 ```yaml
 x-olake-env: &olakeEnv
-  TELEMETRY_DISABLED: "true"
+  <SETTING>: "<value>"         # from the sections below
 
 services:
   olake-ui:
@@ -194,7 +194,8 @@ x-olake-env: &olakeEnv
 
 ## Usage stats
 
-Add to `x-olake-env`:
+On by default. Leave them on unless the user asks to turn them off.
+Then add to `x-olake-env`:
 
 ```yaml
 x-olake-env: &olakeEnv

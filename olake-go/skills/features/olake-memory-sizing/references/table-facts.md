@@ -73,7 +73,7 @@ FROM all_tables t WHERE owner = '<SCHEMA>' AND table_name = '<TABLE>';
 SELECT AVG(LENGTH(<LOB_COLUMN>)), MAX(LENGTH(<LOB_COLUMN>)) FROM <SCHEMA>.<TABLE> SAMPLE BLOCK (1);
 ```
 
-An empty `num_rows` means no statistics: the owner of the table gathers them with `DBMS_STATS.GATHER_TABLE_STATS`, or count the rows (full scan). `avg_row_len` leaves out LOB data. Give it as `stored`, and as `avg` its sum with the average length of every LOB column. `LENGTH` of a CLOB counts characters: double it for text that is not mostly English.
+An empty `num_rows` means no statistics: the owner of the table gathers them with `DBMS_STATS.GATHER_TABLE_STATS`, or count the rows (full scan). `avg_row_len` leaves out LOB data. Give it as `stored`, and as `avg` its sum with the average length of every LOB column. `LENGTH` of a CLOB counts characters. OLake writes UTF-8: add a twentieth for languages with accents (German, French), double it for Cyrillic, Greek or Arabic, three times for Chinese, Japanese or Korean.
 
 ## SQL Server
 
@@ -91,7 +91,7 @@ SELECT MAX(DATALENGTH(<BIG_COLUMN>)) FROM <SCHEMA>.<TABLE> TABLESAMPLE (1 PERCEN
 ## DB2
 
 ```sql
-SELECT CARD, AVGROWSIZE AS STORED, COLCOUNT FROM SYSCAT.TABLES WHERE TABSCHEMA = '<SCHEMA>' AND TABNAME = '<TABLE>';
+SELECT CARD, AVGROWSIZE AS STORED, COLCOUNT, COMPRESSION FROM SYSCAT.TABLES WHERE TABSCHEMA = '<SCHEMA>' AND TABNAME = '<TABLE>';
 SELECT AVG(LENGTH(<LOB_COLUMN>)), MAX(LENGTH(<LOB_COLUMN>)) FROM <SCHEMA>.<TABLE> TABLESAMPLE SYSTEM (1);
 ```
 
@@ -110,18 +110,18 @@ kafka-console-consumer --bootstrap-server <BROKER> --consumer.config client.prop
   --partition 0 --offset <OFFSET_OF_PARTITION_0_MINUS_500> --max-messages 500 --timeout-ms 30000 >> sample.jsonl
 ```
 
-Kafka before 3.0 has the first one as `kafka-run-class kafka.tools.GetOffsetShell --broker-list <BROKER> --topic <TOPIC>`. It prints one line per partition of the topic: their number is `topic_partitions`, and their offsets added up are `rows` for a first sync. Then `--stream "rows=<MESSAGES>,topic_partitions=<PARTITIONS>,sample=sample.jsonl,cols=2"`, without `cols=2` when normalization is on. The sample has to be the first and the last 500 messages: in 1,000 that stand together the values of open sessions or orders come back all the time, and their columns would not count. `--threads` is the number of partitions of all selected topics together: the OLake UI sets `threads_equal_total_partitions: true`, which ignores `max_threads`. When it is `false` or not in `source.json`, it is `max_threads`, but no more than there are partitions.
+Kafka before 3.0 has the first one as `kafka-run-class kafka.tools.GetOffsetShell --broker-list <BROKER> --topic <TOPIC>`. It prints one line per partition of the topic: their number is `topic_partitions`, and their offsets added up are `rows` for a first sync. Then `--stream "rows=<MESSAGES>,topic_partitions=<PARTITIONS>,sample=sample.jsonl,cols=2"`, without `cols=2` when normalization is on. The sample has to be the first and the last 500 messages: in 1,000 that stand together the values of open sessions or orders come back all the time, and their columns would count too little. `--threads` is the number of partitions of all selected topics together: the OLake UI sets `threads_equal_total_partitions: true`, which ignores `max_threads`. When it is `false` or not in `source.json`, it is `max_threads`, but no more than there are partitions.
 
 ## S3
 
-- `rows=<ROWS_OF_THE_SYNC>,sample=<FILE>` with 500 rows from the start and 500 from the end of one file (`.csv` with its header, or one JSON row per line). For JSON and XML add `cols=2`, unless normalization is on. Files that are not Parquet: `row_group=0`.
+- `rows=<ROWS_OF_THE_SYNC>,sample=<FILE>` with 500 rows from the start and 500 from the end of one file (`.csv` with its header, or one JSON row per line). Files often lie in a folder for each day: list them with `--recursive` (`aws s3 ls`, `mc ls`). For JSON and XML add `cols=2`, unless normalization is on. Files that are not Parquet: `row_group=0`.
 - A file over 2 GB is read by one thread as a whole: give the rows of the largest one as `file_rows`.
 - `.gz` and Parquet files: `stored` is the size of the files divided by their rows. OLake gives a thread 2 GB of files, however large the rows in them are. `avg` is the size of a row as CSV or JSON: from a sample, not known: 4 x `stored`.
-- Parquet files: `row_group` is the number of rows in the largest row group, which OLake decodes in one piece. A `parquet` block in `source.json` without `streaming_enabled: true` reads whole files into memory: give the rows of the largest file.
+- Parquet files: `row_group` is the number of rows in the largest row group, which OLake decodes in one piece. That holds without a `parquet` block in `source.json`, or with `streaming_enabled: true` in it. A block without that line reads whole files into memory: give the rows of the largest file.
 
 ## Partitioned tables
 
-Give the user the queries for everything in the `not measured:` line together. The `chunk_partitions` query reads about 0.5 GB of a table, all of a smaller one: minutes, not seconds. Of one over 50 GB it reads 1%, 100 GB of 10 TB: run that on a replica. A filter of the sync goes as `WHERE` into those that read the table, not into the one that reads statistics.
+Give the user the queries for everything in the `not measured:` line together. The `chunk_partitions` query, only for a user who does not know the order of the rows or how many of them the oldest partitions have, reads about 0.5 GB of a table, all of a smaller one: minutes, not seconds. Of one over 50 GB it reads 1%, 100 GB of 10 TB: run that on a replica. A filter of the sync goes as `WHERE` into those that read the table, not into the one that reads statistics.
 
 `partitions`: for a time column the years, months or days from the first to the last value, both counted. For other columns ask how many different values there are. Two columns: multiply.
 
@@ -129,41 +129,48 @@ Give the user the queries for everything in the `not measured:` line together. T
 SELECT MIN(<PARTITION_COLUMN>), MAX(<PARTITION_COLUMN>) FROM <SCHEMA>.<TABLE>;   -- full scan without an index on the column
 ```
 
-`wide`: the columns with more than 5,000 different values, `texts`: those of them that are text or UUID, `nulls`: the average share of NULL in the `wide` columns. An empty result means no statistics: let the user write them, or leave all out.
+`wide`: the new values that a row brings, all columns added up, in 10,000 rows and in 100,000, as `17.7/14.6`. A column counts its different values divided by the rows, at most the share of rows that fill it. `texts`: the part of the first number that is text or UUID. `nulls`: how empty those columns are. An empty result means no statistics: let the user write them, or leave all out.
 
 ```sql
 -- Postgres, reads the statistics that ANALYZE writes
-SELECT nullif(count(*), 0) AS wide, sum((typcategory NOT IN ('N', 'D', 'B'))::int) AS texts,
-       floor(100 * avg(null_frac)) / 100 AS nulls
-FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid
-  JOIN pg_type t ON t.oid = a.atttypid
-  JOIN pg_stats s ON s.schemaname = nspname AND s.tablename = relname AND s.attname = a.attname AND inherited = (relkind = 'p')
-WHERE c.oid = '<SCHEMA>.<TABLE>'::regclass AND null_frac < 1 AND (n_distinct <= 0 OR n_distinct > 5000);
+SELECT round(sum(least(filled, d / 1e4))::numeric, 1) || '/' || round(sum(least(filled, d / 1e5))::numeric, 1) AS wide,
+       coalesce(round(sum(least(filled, d / 1e4)) FILTER (WHERE typcategory NOT IN ('N', 'D', 'B'))::numeric, 1), 0) AS texts,
+       floor(100 * (1 - sum(least(filled, d / 1e4)) / sum(least(1, d / 1e4 / filled)))) / 100 AS nulls
+FROM (SELECT typcategory, 1 - null_frac AS filled, CASE WHEN n_distinct > 0 THEN n_distinct WHEN n_distinct = 0 THEN 1e9
+               ELSE -n_distinct * greatest(reltuples, 1e6) END AS d
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid
+        JOIN pg_type t ON t.oid = a.atttypid
+        JOIN pg_stats s ON s.schemaname = nspname AND s.tablename = relname AND s.attname = a.attname AND inherited = (relkind = 'p')
+      WHERE c.oid = '<SCHEMA>.<TABLE>'::regclass AND null_frac < 1) columns;
 
 -- Oracle, reads statistics
-SELECT NULLIF(COUNT(*), 0) AS wide, SUM(CASE WHEN data_type LIKE '%CHAR%' OR data_type = 'RAW' THEN 1 ELSE 0 END) AS texts,
-       FLOOR(100 * AVG(num_nulls / num_rows)) / 100 AS nulls
-FROM all_tab_columns JOIN all_tables USING (owner, table_name)
-WHERE owner = '<SCHEMA>' AND table_name = '<TABLE>' AND num_distinct > 5000;
+SELECT ROUND(SUM(LEAST(filled, d / 1e4)), 1) || '/' || ROUND(SUM(LEAST(filled, d / 1e5)), 1) AS wide,
+       ROUND(SUM(CASE WHEN data_type LIKE '%CHAR%' OR data_type = 'RAW' THEN LEAST(filled, d / 1e4) ELSE 0 END), 1) AS texts,
+       FLOOR(100 * (1 - SUM(LEAST(filled, d / 1e4)) / SUM(LEAST(1, d / 1e4 / filled)))) / 100 AS nulls
+FROM (SELECT data_type, num_distinct AS d, 1 - num_nulls / num_rows AS filled
+      FROM all_tab_columns JOIN all_tables USING (owner, table_name)
+      WHERE owner = '<SCHEMA>' AND table_name = '<TABLE>' AND num_distinct > 0);
 
 -- DB2, reads the statistics that RUNSTATS writes
-SELECT NULLIF(COUNT(*), 0) AS wide,
-       SUM(CASE WHEN c.TYPENAME LIKE '%CHAR%' OR c.TYPENAME LIKE '%GRAPHIC' THEN 1 ELSE 0 END) AS texts,
-       FLOOR(100 * AVG(DOUBLE(c.NUMNULLS) / t.CARD)) / 100 AS nulls
-FROM SYSCAT.COLUMNS c JOIN SYSCAT.TABLES t ON t.TABSCHEMA = c.TABSCHEMA AND t.TABNAME = c.TABNAME
-WHERE c.TABSCHEMA = '<SCHEMA>' AND c.TABNAME = '<TABLE>' AND c.COLCARD > 5000;
+SELECT DECIMAL(SUM(LEAST(FILLED, D / 1e4)), 9, 1) || '/' || DECIMAL(SUM(LEAST(FILLED, D / 1e5)), 9, 1) AS wide,
+       DECIMAL(SUM(CASE WHEN TYPENAME LIKE '%CHAR%' OR TYPENAME LIKE '%GRAPHIC' THEN LEAST(FILLED, D / 1e4) ELSE 0 END), 9, 1) AS texts,
+       FLOOR(100 * (1 - SUM(LEAST(FILLED, D / 1e4)) / SUM(LEAST(1, D / 1e4 / FILLED)))) / 100 AS nulls
+FROM (SELECT c.TYPENAME, DOUBLE(c.COLCARD) AS D, 1 - DOUBLE(c.NUMNULLS) / t.CARD AS FILLED
+      FROM SYSCAT.COLUMNS c JOIN SYSCAT.TABLES t ON t.TABSCHEMA = c.TABSCHEMA AND t.TABNAME = c.TABNAME
+      WHERE c.TABSCHEMA = '<SCHEMA>' AND c.TABNAME = '<TABLE>' AND c.COLCARD > 0);
 
--- MySQL, and SQL Server with TOP in place of LIMIT. Every column of the table, large texts left out. The second number of a
--- column divided by the first number of the row is its share of filled rows, the rest is NULL.
-SELECT COUNT(*), COUNT(DISTINCT <COLUMN_1>), COUNT(<COLUMN_1>), COUNT(DISTINCT <COLUMN_2>), COUNT(<COLUMN_2>)
-FROM (SELECT <COLUMNS> FROM <TABLE> LIMIT 1000000) t;
+-- MySQL, and SQL Server with TOP in place of LIMIT: the newest rows. All columns of the table in the first sum, large texts left
+-- out, and those that are text or UUID in the second. Then again with 100000 rows for the second number of wide.
+SELECT 1.0 * (COUNT(DISTINCT <COLUMN_1>) + COUNT(DISTINCT <COLUMN_2>)) / COUNT(*) AS wide,
+       1.0 * (COUNT(DISTINCT <TEXT_COLUMN_1>) + COUNT(DISTINCT <TEXT_COLUMN_2>)) / COUNT(*) AS texts
+FROM (SELECT * FROM <TABLE> ORDER BY <KEY_COLUMN> DESC LIMIT 10000) t;
 ```
 
-Column names not known: let the user save 1,000 random rows as a .csv with a header, `sample=<FILE>` counts them. MySQL: `SELECT * FROM <TABLE> WHERE RAND() * <ROWS_OF_THE_TABLE> < 1000`, a full scan; SQL Server in its own words. Not the first 1,000 rows: with many lines per order, which stand together there, its columns would not count. Do not give a query that builds the one above: MySQL cuts its text at 1,024 characters and loses columns. Give the file to the script and do not print it, it can hold personal data.
+MySQL and SQL Server, and every table with many columns that are mostly empty: let the user save 1,000 random rows as a .csv with a header. `sample=<FILE>` counts each column by itself, and nobody has to write out the last query above, which is for users who cannot save rows. MySQL: `SELECT * FROM <TABLE> WHERE RAND() * <ROWS_OF_THE_TABLE> < 1000`, a full scan; SQL Server in its own words. Not the first 1,000 rows: with many lines per order, which stand together there, its columns would count too little. Do not give a query that builds the one above: MySQL cuts its text at 1,024 characters and loses columns. Give the file to the script and do not print it, it can hold personal data.
 
 MongoDB, Kafka and S3 with normalization on: `sample=<FILE>` with 1,000 rows counts them. Without it `cols=2` is enough.
 
-`chunk_partitions`, only for a backfill: a thread reads 2 GB of the table in one piece, and a table that grows with time holds only a few days or months in them. The Postgres query counts them for the `<THREADS>` pieces that hold the most, as `794/203`: give the script exactly that. A single number stands for all pieces. `<PARTITION_VALUE>` is what the partition regex makes of a row, for example `date_trunc('day', created_at)`. For two columns it is `(date_trunc('day', created_at), region)` in Postgres, `CONCAT(DATE(created_at), '|', region)` elsewhere.
+`chunk_partitions`, only for a backfill: a thread reads 2 GB of the table in one piece, and a table that grows with time holds only a few days or months in them. The Postgres query counts them for the `<THREADS>` pieces that hold the most, as `794/203`: give the script exactly that. A single number is the most that one piece holds: the others share what is left. `<PARTITION_VALUE>` is what the partition regex makes of a row, for example `date_trunc('day', created_at)`. For two columns it is `(date_trunc('day', created_at), region)` in Postgres, `CONCAT(DATE(created_at), '|', region)` elsewhere.
 
 ```sql
 -- Postgres, reads about 0.5 GB of the table, or 1% of one over 50 GB. A value found once stands for one that the sample missed.
@@ -183,4 +190,4 @@ FROM (SELECT <PARTITION_COLUMNS> FROM <TABLE> ORDER BY <KEY_COLUMNS> LIMIT <ROWS
 
 - SQL Server and DB2: write the key columns in alphabetical order. OLake cuts its chunks that way.
 - MongoDB is read by `_id` and S3 by file name: count the values in the first `<ROWS>` rows in that order.
-- Oracle, a table without a primary key (except in Postgres), or not sure: leave it out and say that the limit is for rows in any order.
+- Oracle, a table without a primary key (except in Postgres), or not sure: leave it out. Without `at_once` too, say that the limit is for rows in any order.
