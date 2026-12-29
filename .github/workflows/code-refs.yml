@@ -2,6 +2,7 @@ name: code-refs
 
 # The olake-develop references name files in olake-go, olake-ui, olake-helm and olake-docs by path.
 # A refactor in one of those repos can move a file; this check finds the stale rows every day.
+# The scripts of olake-memory-sizing read sizes, memory tests and log messages of olake-go, and are checked the same way.
 on:
   schedule:
     - cron: "30 5 * * *"
@@ -13,6 +14,8 @@ on:
       - "root/olake-dev/skills/olake-review/references/**"
       - "root/olake-dev/skills/olake-vuln-fix/references/**"
       - "tools/check_code_refs.py"
+      - "olake-go/skills/features/olake-memory-sizing/scripts/**"
+      - "tools/check_memory_sizing.py"
       - ".github/workflows/code-refs.yml"
 
 permissions:
@@ -30,15 +33,21 @@ jobs:
       - name: Every path in the olake-develop references exists
         id: check
         run: python tools/check_code_refs.py | tee check-output.txt; exit "${PIPESTATUS[0]}"
+      - name: olake-memory-sizing still finds what it reads of olake-go
+        if: always()
+        run: python tools/check_memory_sizing.py --staging | tee -a check-output.txt; exit "${PIPESTATUS[0]}"
       - name: Open an issue when the daily run finds a moved path
         if: failure() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Two titles: a memory issue can stay open for weeks and must not hide a moved path
           title="olake-develop references point at moved files"
+          [ "${{ steps.check.outcome }}" = failure ] || title="olake-memory-sizing no longer fits olake-go"
           if [ -z "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[].number')" ]; then
-            { echo "The daily check found paths that no longer exist on the OLake repos' base branches."
-              echo "Update the rows in root/olake-dev/skills/olake-develop/references/ and bump olake-dev."
+            { echo "The daily check found code that the skills name and the OLake repos' base branches no longer have."
+              echo "A path: update the rows in root/olake-dev/skills/olake-develop/references/ and bump olake-dev."
+              echo "TESTED or staging of olake-go: update the scripts of olake-memory-sizing and bump olake-go."
               echo; echo '```'; cat check-output.txt; echo '```'
               echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > body.md
             gh issue create --title "$title" --body-file body.md

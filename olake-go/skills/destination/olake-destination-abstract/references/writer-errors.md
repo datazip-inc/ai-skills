@@ -14,7 +14,7 @@ first `error` line in `olake.log`; for Iceberg the cause is the Java exception n
 | `CommitFailedException`, `ConcurrentModificationException`, `LockException` | Conflict | Another job writes the same table. Run one job per table; rerun with `--state`. |
 | `CommitStateUnknownException` | Catalog | The commit may or may not have landed. Check the table, then rerun with `--state`. |
 | `ValidationException` | Schema | Records do not fit the table: incompatible type change. See [columns.md](columns.md#schema-changes). |
-| `OutOfMemoryError` | Resources | Give the container more memory, or lower `--destination-buffer-size`. |
+| `OutOfMemoryError` | Resources | Give the container more memory (`olake-memory-sizing` says how much), or lower `--destination-buffer-size`. |
 | `failed to start iceberg java writer` | Writer start | The Java writer did not start: memory, or port `50051` already in use. |
 | `no matches found for partition regex` | Config | [partitioning.md](partitioning.md). |
 

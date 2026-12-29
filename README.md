@@ -40,6 +40,7 @@ this session.
 Then use the skill for the task and follow it:
 
 - Run OLake with the CLI or Docker (a POC, a sync, a deploy): `olake-go/skills/olake-protocol/`.
+- Size the memory of a sync: `olake-go/skills/features/olake-memory-sizing/`.
 - Install, configure or upgrade the OLake UI with docker compose: `olake-ui/skills/olake-ui-deploy/`.
 - Create sources, destinations and jobs, or run and follow syncs, in the OLake UI or its API: `olake-ui/skills/olake-ui-manage/`.
 - Manage sources, destinations and jobs as code with GitOps (file mode on docker compose, ConfigMaps on Kubernetes): `olake-ui/skills/olake-ui-gitops/`.
@@ -164,6 +165,7 @@ Skills in `olake-go/`:
 | `olake-go/skills/destination/olake-destination-abstract/` | `olake-destination-abstract` | Shared writer behaviour: normalization, partitioning, writer errors |
 | `olake-go/skills/destination/olake-destination-iceberg/` | `olake-destination-iceberg` | Iceberg destination: catalogs, storage, deletes |
 | `olake-go/skills/destination/olake-destination-parquet/` | `olake-destination-parquet` | Parquet destination: local or object storage, partition folders |
+| `olake-go/skills/features/olake-memory-sizing/` | `olake-memory-sizing` | Memory limit of a sync |
 | `olake-go/skills/olake-troubleshoot/` | `olake-troubleshoot` | Logs, stage triage, error to fix |
 
 `olake-go/skills/features/` holds cross-cutting feature skills, and `olake-go/skills/experimental/` holds skills for features
@@ -191,10 +193,11 @@ that are on `staging` and not yet released.
    python tools/validate.py --base origin/master
    python tools/gen_matrix.py --check
    python tools/check_links.py
+   python tools/check_memory_sizing.py   # the limits of olake-memory-sizing against measured syncs
    python tools/check_code_refs.py   # olake-dev only: the code paths in the olake-develop references still exist
    ```
 
-The skills keep no OLake version. They always run the latest release, like other agent skills:
+The skills keep no OLake version, except the releases `olake-memory-sizing` was measured on. They always run the latest release, like other agent skills:
 
 - `run_sync.sh` runs the image tag `olake_tag.sh` prints: the latest
   [OLake release](https://github.com/datazip-inc/olake-go/releases), asked from GitHub on every run.
@@ -210,3 +213,24 @@ say from which release it applies, so users on an older release get the right an
 
 `validate.py` accepts a release only in these forms (from, since, before, below, older than, minimum,
 at least, or later); a release named any other way, such as "tested with v1.2.7", fails.
+
+### Memory estimates
+
+For a new OLake release, `estimate_memory.py` of `olake-memory-sizing` reads its sizes, its memory tests and its changed code from
+GitHub, and the agent judges whether that code holds more memory. When it cannot tell, users get a rough limit, a table of
+estimates and the offer of a test sync. To give them one closer number again:
+
+1. Run the syncs of `RUNS` in `tools/check_memory_sizing.py` that the change affects, on that release
+   (`docker run --memory`, then `memory.peak` of the cgroup), and add them there.
+2. When the check fails, correct the formulas and `references/memory-model.md`, from what the code does and not until the rows fit.
+   Then test the new formulas on syncs that are not in `RUNS`, with other tables each time: rows they were corrected on prove nothing.
+3. Put the release first in `TESTED`, with the sizes that its code has different from `PROFILE`. Never without step 1: the
+   script trusts these releases and adds nothing for them.
+
+The daily `code-refs` workflow runs `python tools/check_memory_sizing.py --staging` and opens an issue when:
+
+- `TESTED` does not match the code of its releases. Fix it first: until then limits can be too low.
+- olake-go moved or renamed a size or a memory test (`SIZES_IN_CODE`, `MEMORY_TESTS`). Until that is fixed the script says
+  `NOT CHECKED` and adds a quarter, which is too little only when that size grew by more.
+- olake-go runs its memory tests with other sizes. The script says the same, and only steps 1 to 3 for that release help.
+- olake-go changed a message or a number that `measure_sync.py` reads: a test sync no longer stops early, or measures nothing.

@@ -50,7 +50,8 @@ BODY="## OLake
 For any OLake task (setup, sync, streams, sync modes, destination or catalog config, state, errors), load
 the skill for the task with your skill tool and follow it: \`olake-protocol\` for the CLI or Docker,
 \`olake-ui-deploy\` to install or upgrade the OLake UI, \`olake-ui-manage\` for sources, destinations,
-jobs and syncs in the OLake UI, and \`olake-helm-deploy\` for the Helm chart. For an error or a pasted
+jobs and syncs in the OLake UI, \`olake-helm-deploy\` for the Helm chart, and \`olake-memory-sizing\`
+for the memory a sync needs. For an error or a pasted
 log, load \`olake-troubleshoot\`. For a source or a destination, load its \`olake-driver-*\` or
 \`olake-destination-*\` skill too. Do not read the skill files from disk when the skills are installed.
 A skill the task needs is not installed, and no skills clone is named below: tell the user once that

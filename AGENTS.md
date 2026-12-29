@@ -10,6 +10,7 @@ Iceberg or Parquet, then verify and troubleshoot the run.
 1. Start from the skill for the task:
    - Run OLake with the CLI or Docker (a POC, a sync, a deploy): [`olake-protocol`](olake-go/skills/olake-protocol/SKILL.md).
      It routes to the right source, destination and deploy skill and runs every step with `olake-go/skills/olake-protocol/scripts/run_sync.sh`.
+   - Size the memory of a sync: [`olake-memory-sizing`](olake-go/skills/features/olake-memory-sizing/SKILL.md).
    - Install, configure or upgrade the OLake UI with docker compose: [`olake-ui-deploy`](olake-ui/skills/olake-ui-deploy/SKILL.md).
    - Create sources, destinations and jobs, or run and follow syncs, in the OLake UI or its API: [`olake-ui-manage`](olake-ui/skills/olake-ui-manage/SKILL.md).
    - Manage sources, destinations and jobs as code with GitOps (file mode on docker compose, ConfigMaps on Kubernetes): [`olake-ui-gitops`](olake-ui/skills/olake-ui-gitops/SKILL.md).

@@ -184,7 +184,7 @@ For a failed, hanging or waiting task, start with the worker's own message: [ref
 | `Job.batch "olake-signup-init" is invalid: ... field is immutable` on upgrade | The Job from the last run still exists, and the new chart changes its pod template | `kubectl --kubeconfig ~/olake-helm/kubeconfig -n olake delete job olake-signup-init`, then upgrade again |
 | `ErrImagePull` or `ImagePullBackOff` on a task pod | The driver image cannot be pulled: no internet access, or a private registry without credentials | Private registry settings in [references/values.md](references/values.md) |
 | A sync pod `Pending` with `volume node affinity conflict` | The job's index volume is in another zone than the nodes the job may use | Align the job's node placement with that zone ([references/values.md](references/values.md), job index storage) |
-| A sync fails with `OOMKilled` (exit code 137) | The task pod hit its memory limit | Raise it in `global.jobProfiles` |
+| A sync fails with `OOMKilled` (exit code 137) | The task pod hit its memory limit | Raise it in `global.jobProfiles`; `olake-memory-sizing` (`olake-go` plugin) says how much |
 | `x509: certificate signed by unknown authority` in the UI or worker log | A TLS-inspecting proxy | Custom CA in [references/values.md](references/values.md) |
 | `curl: (7) Failed to connect to localhost port 8000` | The port-forward stopped, usually because the UI pod restarted | Start it again |
 

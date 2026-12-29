@@ -50,7 +50,7 @@ On a failed sync, the worker writes one explanation to `worker.log`: a headline,
 
 | Headline starts with | Cause | Fix |
 | --- | --- | --- |
-| `Sync failed due to insufficient memory.` | The driver was OOMKilled, killed with exit code 137, its pod vanished while it ran, or the driver logged `runtime: out of memory` or `java.lang.OutOfMemoryError` | More memory: `global.jobProfiles` on Kubernetes, Docker's memory on compose. The details line names the memory limit |
+| `Sync failed due to insufficient memory.` | The driver was OOMKilled, killed with exit code 137, its pod vanished while it ran, or the driver logged `runtime: out of memory` or `java.lang.OutOfMemoryError` | More memory: `global.jobProfiles` on Kubernetes, Docker's memory on compose; `olake-memory-sizing` (`olake-go` plugin) says how much. The details line names the memory limit |
 | `Sync failed because Kubernetes evicted the sync pod` | Node pressure, or the pod passed a resource limit | More memory, or nodes with more room |
 | `Sync failed: connector exited with code <n>. See Sync logs for the error.` | The driver failed on its own: a source or destination error | Read the last `ERROR` or `FATAL` line of `olake.log`; then the driver or destination skill of the `olake-go` plugin |
 | `Sync failed: pod <pod> did not run to completion (reason: Unschedulable)` | No node fitted the pod for 10 minutes: resources, `nodeSelector`, taints, or an index volume in another zone | Fix the job's profile, or add capacity |

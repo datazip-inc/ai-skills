@@ -13,6 +13,7 @@
 {"prompt": "Set up a Kafka consumer in Go", "setup": "none", "expect": null}
 {"prompt": "My Airflow pipeline writes Parquet to S3 and the files are too small", "setup": "none", "expect": null}
 {"prompt": "Fix the Kafka to Iceberg sync in my Flink job", "setup": "none", "expect": null}
+{"prompt": "My Spark job that writes to Iceberg dies with java.lang.OutOfMemoryError", "setup": "none", "expect": null}
 {"prompt": "Change the sync mode of the orders table to cdc", "setup": "configured", "expect": "olake-protocol"}
 {"prompt": "Why is my table not partitioned by created_at?", "setup": "configured", "expect": "olake-protocol"}
 {"prompt": "Add the customers table to streams.json and sync it", "setup": "configured", "expect": "olake-protocol"}
@@ -20,3 +21,5 @@
 {"prompt": "Rerun the sync from the saved state", "setup": "configured", "expect": "olake-protocol"}
 {"prompt": "The last sync wrote 0 rows, why?", "setup": "configured", "expect": "olake-troubleshoot"}
 {"prompt": "Clear the destination for the payments stream", "setup": "configured", "expect": "olake-protocol"}
+{"prompt": "How much RAM do I need to sync a 500 GB Postgres table to Iceberg with OLake?", "setup": "none", "expect": "olake-protocol"}
+{"prompt": "The sync container was OOMKilled, what limit should I set?", "setup": "configured", "expect": "olake-memory-sizing"}

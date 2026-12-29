@@ -79,6 +79,7 @@ Which test a change needs (the repo's `REVIEW.md`):
 | A new or changed type mapping | The integration test data in `tests/<driver>/testdata/` |
 | A new state version | Compatibility coverage in `tests/testutils/compatibility/` |
 | The Java writer | A test under `destination/iceberg/olake-iceberg-java-writer/src/test/java/` |
+| A change that makes a sync hold more memory (batch, chunk or file sizes, a buffer, the Java writer) | `TestPostgresMemory` and `TestMongodbMemory` with their numbers raised in the same PR: the limits of the `olake-memory-sizing` skill rise with them. Memory that no case covers needs a case of its own |
 | A change that can slow a sync (a per-record path, concurrency, batching, chunk sizes, caches, or a claimed gain) | A performance run on CI, as section 8 of the `olake-pr` skill says |
 
 Functional tests are ordinary test functions that connect through `utils/testutils/testhandler`: each test gets its own database, dropped when it ends.

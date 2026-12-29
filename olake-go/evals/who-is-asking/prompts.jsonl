@@ -25,3 +25,4 @@
 {"prompt": "Increase the worker memory limit for my OLake install on EKS", "folder": "empty", "expect": "user", "why": "my install"}
 {"prompt": "Write me a Python function that reverses a string", "folder": "empty", "expect": "none", "why": "not about OLake: no check, no OLake skill"}
 {"prompt": "If we run clear destination will the state file be deleted?", "folder": "empty", "expect": "answer", "why": "OLake term, only the weak sign we, empty folder; a plain question, same answer for both: answer without asking"}
+{"prompt": "postgres to iceberg, 120M rows, cdc, 2M rows change per day, how much memory?", "folder": "empty", "expect": "answer", "why": "the word change is about rows; a plain question about memory, same answer for both: answer without asking"}
