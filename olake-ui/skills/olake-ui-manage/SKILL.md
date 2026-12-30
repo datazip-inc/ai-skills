@@ -137,8 +137,7 @@ Each change below can cancel a running sync or clear tables: [references/behavio
 | Created items do not show in the UI | They were made under a project id other than `123` | Use `123` |
 | `job is paused, please unpause to run sync` | The job is inactive | Resume it, or keep it active with a rarely firing cron |
 | `a sync is already running` | A sync or a clear destination of the job is still running | Do not retry: follow that run. After a clear destination, start the sync again |
-| `a sync is starting, try again` | Another agent sync is starting | Retry after 2 seconds, 3 times at most. If it stays, pause the job, then resume it |
-| `the job's schedule is paused, try again later` | A clear destination is about to run | Retry after 10 seconds. Do not pause and resume the job: the clear destination needs its pause |
+| `the job's schedule is paused, try again later` | A clear destination is about to run, or one failed and left the schedule paused | Retry after 10 seconds, 3 times at most, then tell the user. Do not pause and resume the job yourself: a clear destination about to run needs its pause |
 | `source version <v> does not support the split streams format` | The source driver is older than v1.0.0 | Send `streams_config` from discover instead, or use a newer driver |
 | `... is not unique` | The name is taken in the project | Pick another name, or reuse the existing one by its id |
 | `cannot delete source ... used in <n> jobs` | Jobs still use it | Delete those jobs first |
