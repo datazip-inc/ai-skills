@@ -95,7 +95,7 @@ Docs work: <starts after the user approves it>
 
 Written by `olake-test-change`; `olake-pr` commits only when it is here and its change id matches the tree.
 
-Change id: <per repo: commit + hash, computed as olake-test-change section 4 says>
+Change id: <per repo: git tree id, computed as olake-test-change section 4 says>
 Battle: <runs path; asserted n/n passed; staging fails <cases> (fix only); faults caught n/n; green runs <RUN_ID>, <RUN_ID>>
 Compatibility olake: <upgrade run from <release tag>: assertions n/n; harness: in CI after the push; or not applicable: reason>
 Compatibility olake-ui and worker: <compat-checklist.md; live run assertions n/n, or not needed: reason>

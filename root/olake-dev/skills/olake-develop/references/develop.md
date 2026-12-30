@@ -23,7 +23,9 @@ One test function per function under test, with every scenario as a case inside 
 - Name it after the function: `Test<Function>`, and `Test<Type><Method>` for a method. A driver's method carries the driver name: `TestPostgresGetOrSplitChunks`.
 - Never `Test<Function><Case>`: a new behaviour is a new case in that function's table.
 - Search for the function's existing test first (`git grep -n 'func Test<Function>'`) and add cases to it.
-- A table of keyed structs, run in a loop with `t.Run`. The case name is a sentence that says what must happen.
+- A table of keyed structs, run in a loop with `t.Run`, each case with one field per line. The case name is a sentence that says what must happen.
+- Test through the exported API, never an unexported helper: a path the exported API cannot reach stays untested.
+- A new integration test has no single function to be named after: ask the user whether its case joins an existing test and what a new one is called.
 - Use what the file and its package already use: the table's variable names, the assertion library, the fakes and the helpers. Write fakes by hand; no repo uses a mock library.
 - Each case ties to a requirement of the work order, and covers the expected behaviour and the failures a user can hit. Do not add cases that test nothing new.
 
@@ -35,8 +37,15 @@ func TestWriteFailure(t *testing.T) {
 		err     error
 		wantNil bool
 	}{
-		{name: "marks the error and keeps its message and cause", err: encodeErr},
-		{name: "nil stays nil", err: nil, wantNil: true},
+		{
+			name: "marks the error and keeps its message and cause",
+			err:  encodeErr,
+		},
+		{
+			name:    "nil stays nil",
+			err:     nil,
+			wantNil: true,
+		},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -115,11 +124,11 @@ Rules the repo states (`AGENTS.md`, `REVIEW.md`):
 Server (`server/`):
 
 - A function's test goes in `<file>_test.go` beside its file, under `server/internal/`.
-- Never run `go test ./...` in `server/`: `server/tests/` holds `TestDinDIntegration`, which has no build tag and starts a Docker-in-Docker stack.
+- Never run `go test ./...` in `server/` without `-skip TestDinDIntegration`: `server/tests/` holds it, with no build tag, and it starts a Docker-in-Docker stack.
 - A handler, route or DTO change: run `make swagger` and commit `server/docs/`; update `api-contract.md` by hand.
 
 ```bash
-cd server && go test -race -count=1 ./internal/...
+cd server && go test -race -count=1 -skip TestDinDIntegration ./...
 make build         # gofmt, then the server build
 make swagger       # after a change to a handler's annotations or a DTO
 ```
@@ -128,7 +137,7 @@ Server lint runs in CI; do not run `make golangci` locally.
 
 Frontend (`ui/`):
 
-- There is no unit test runner. A change to a screen is checked on the running stack, and its Playwright page object in `ui/tests/pages/` is kept in step.
+- The only frontend tests are the Playwright specs in `ui/tests/flows/`, run with `pnpm test` against a running stack. A change to a screen keeps its page object in `ui/tests/pages/` in step.
 - CI runs one Playwright spec, `ui/tests/flows/job-end-to-end.spec.ts`, through `TestDinDIntegration`. A change that breaks its flow must update it.
 - Imports use the `@/` alias beyond two levels, in the order ESLint enforces. New code is TypeScript, with function components and hooks, Tailwind, Ant Design and Phosphor icons.
 
@@ -142,10 +151,10 @@ A change to any screen needs screenshots or a recording in the PR: the `olake-pr
 
 Worker (`worker/`):
 
-- Never run `go test ./...` in `worker/`: `worker/tests/` holds `TestDinDIntegration`, which has no build tag and starts a privileged container.
+- Never run `go test ./...` in `worker/` without `-skip TestDinDIntegration`: `worker/tests/` holds it, with no build tag, and it starts a privileged container.
 
 ```bash
-cd worker && go test -count=1 $(go list ./... | grep -v /tests)
+cd worker && go test -count=1 -skip TestDinDIntegration ./...
 cd worker && gofmt -l . && go vet ./... && go build ./...
 ```
 

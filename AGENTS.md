@@ -18,6 +18,9 @@ Iceberg or Parquet, then verify and troubleshoot the run.
    - Test an OLake code change across the olake, olake-ui and olake-helm repos: [`olake-e2e-test`](root/olake-dev/skills/olake-e2e-test/SKILL.md).
    - Battle-test an OLake code change and check backward compatibility before its PR: [`olake-test-change`](root/olake-dev/skills/olake-test-change/SKILL.md).
    - Commit an OLake code change and open or update its pull request: [`olake-pr`](root/olake-dev/skills/olake-pr/SKILL.md).
+   - Review an OLake pull request against its issue, its CI results and a battle test: [`olake-review`](root/olake-dev/skills/olake-review/SKILL.md).
+   - Find why a check on an OLake PR is red, and rerun or fix it: [`olake-ci-triage`](root/olake-dev/skills/olake-ci-triage/SKILL.md).
+   - Fix a security finding or upgrade a dependency or the Go version in an OLake repo: [`olake-vuln-fix`](root/olake-dev/skills/olake-vuln-fix/SKILL.md).
 2. On an error, a failed run or a pasted log, from the CLI or the UI, use
    [`olake-go/skills/olake-troubleshoot/SKILL.md`](olake-go/skills/olake-troubleshoot/SKILL.md).
 3. Open a skill's `references/` file only when a step points to it. Run its `scripts/` instead of reading
@@ -33,6 +36,9 @@ Iceberg or Parquet, then verify and troubleshoot the run.
   the user. `<agent>` is your own short name in lower case (`claude-code`, `codex`, `cursor`); OLake reports
   it as `ai_agent_name`. `run_sync.sh` and `compose-gate.sh` do this for you when `AI_AGENT_NAME` is set in
   their shell.
+- Leave OLake's telemetry (its usage stats) on, also for toy data and benchmarks. OLake is open source, and
+  these stats show its team which sources, versions and errors need work. Set `TELEMETRY_DISABLED=true` only when
+  the user asks for it or has set it themselves, and write no user skill, script or sample that turns it off by default.
 - Skills run the latest OLake release (`olake-go/skills/olake-protocol/scripts/olake_tag.sh`); never hardcode a version.
 
 ## Working on the skills

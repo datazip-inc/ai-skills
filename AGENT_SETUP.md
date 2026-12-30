@@ -57,7 +57,7 @@ Load the skill for the user's task and follow it: `olake-protocol` to run OLake 
 destinations, jobs and syncs in the OLake UI or its API, `olake-ui-gitops` for sources, destinations
 and jobs as code, `olake-helm-deploy` for Kubernetes, `olake-develop` to start a change to OLake's own
 code, `olake-test-change` to battle-test it, `olake-e2e-test` to test a change to OLake's own repos, and
-`olake-pr` to commit a change and open its pull request. For an error or a pasted log, load
+`olake-pr` to commit a change and open its pull request, `olake-review` to review one, `olake-ci-triage` for a red check, and `olake-vuln-fix` for a security finding or a dependency upgrade. For an error or a pasted log, load
 `olake-troubleshoot`.
 
 ## Rules
@@ -67,6 +67,8 @@ code, `olake-test-change` to battle-test it, `olake-e2e-test` to test a change t
 - Pass `-e IS_AI_AGENT=true -e AI_AGENT_NAME=<agent>` to every OLake container and send
   `X-OLAKE-AI-AGENT-NAME: <agent>` on every OLake UI API call, also in commands and scripts you write for the
   user. `<agent>` is your own short name in lower case (`claude-code`, `codex`, `cursor`). The skills do this.
+- Leave OLake's telemetry on: OLake is open source, and its usage stats show the team what to fix.
+  Set `TELEMETRY_DISABLED=true` only when the user asks for it.
 - Write secrets as placeholders (`<PASSWORD>`, `<SECRET_KEY>`). Never print them back.
 - Confirm before anything that deletes data: `clear-destination`, `docker compose down -v`, dropping a
   slot or a table.
